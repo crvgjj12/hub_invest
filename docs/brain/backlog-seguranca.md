@@ -1,4 +1,4 @@
-# Backlog de segurança
+﻿# Backlog de segurança
 
 Itens abertos por Cibersegurança que ainda não têm tarefa. Cada um vira tarefa
 ou ADR antes de ser considerado resolvido. **Não são opcionais.**
@@ -92,6 +92,21 @@ O logger de requisição registra método, caminho **sem query string**, status,
 Motivo de omitir a query: `?email=...` ou `?access_token=...` transformaria o log em arquivo com dado pessoal. Motivo de omitir o `user_id`: correlacionar requisições pelo sujeito é conveniência, e conveniência não justifica identificador de pessoa em disco.
 
 **Provado em teste:** `TestLogNaoVazaTokenNemEmail` captura a saída real do logger durante uma requisição autenticada e falha se aparecer token, payload do token, e-mail, cookie, `sub` ou query.
+
+### SEG-10 · O dashboard não pode somar conta arquivada nem excluída
+
+**Origem:** revisão do B05 · **Vale antes de:** B10 (dashboard mensal)
+
+As consultas de agregado hoje somam todas as transações do usuário. No dashboard, isso somaria saldo de conta **arquivada** e de conta **excluída** — e o usuário veria um total que não corresponde a nada que ele usa.
+
+Regra para B10:
+
+- `saldo por conta`: só contas com `archived = false` e `deleted_at is null`.
+- `total de receitas/despesas do mês`: só transações cuja conta (ou cartão) esteja ativa. Transação órfã de conta excluída fica fora do resumo.
+- `limite por cartão`: cartão excluído não aparece; arquivado é decisão do CTO (cartão não tem `archived` no esquema).
+- Teste: conta arquivada e conta excluída com transações não mudam o total do mês, e o saldo delas não entra na lista.
+
+O histórico continua acessível: o filtro é do **dashboard**, não da transação. Uma transação de conta excluída ainda aparece se o usuário consultar o histórico daquela conta por id.
 
 ## Resolvido
 
