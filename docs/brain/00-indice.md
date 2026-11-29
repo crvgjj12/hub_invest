@@ -16,6 +16,7 @@ Vault Obsidian em Markdown puro, versionado no Git. Qualquer agente consulta ant
 | [[decisoes/_indice]] | decisões D1–D8 e propostas P1–P8 |
 | [[dominio]] | regras de dinheiro, parcelas, fatura e saldo |
 | [[contrato-api]] | contrato OpenAPI, convenções e estado de cada rota |
+| [[banco-de-dados]] | RLS, papéis, migrations, TLS e como migrar |
 | [[como-sincronizar]] | quando e como atualizar este Vault |
 
 ## Regra de ouro

@@ -65,3 +65,18 @@ máquina. O `.graphifyignore` continua decidindo o que entra no grafo.
 ## Liberado agora
 
 B01-local (Postgres de teste via Docker) não depende do Supabase nem do S0 v3.
+
+## B01-local — banco local (worktree `hub_invest-b01local`)
+
+| Item | Estado |
+|---|---|
+| `pgxpool` com TLS `verify-full` obrigatório | feito |
+| Migrations goose embutidas, repetíveis | feito |
+| Schema `app`, papéis `hub_app`/`hub_migrator` sem senha no repo | feito |
+| RLS ligado e forçado em toda tabela | provado em teste |
+| FK composta `(id, user_id)` | provado em teste |
+| `sqlc` gerado e funcionando sob RLS | feito |
+| `hubctl migrate`/`status`/`check` | feito |
+| 32 testes, 29 contra Postgres real em Docker | ok |
+
+Branch `backend/b01-local-db` em worktree separado.

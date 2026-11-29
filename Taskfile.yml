@@ -6,18 +6,35 @@ vars:
 
 tasks:
   gen:
-    desc: Gera código Go e tipos TS a partir de api/openapi.yaml
+    desc: Gera código Go, tipos TS e o código do sqlc
     cmds:
       - oapi-codegen -config api/oapi-codegen.yaml {{.OPENAPI}}
       - cmd: cd web && pnpm exec openapi-typescript ../{{.OPENAPI}} -o src/api/schema.gen.ts
         platforms: [windows, linux, darwin]
+      - cmd: cd internal/store && sqlc generate
+        platforms: [windows, linux, darwin]
 
   check-gen:
-    desc: Falha se o contrato mudou sem regerar o código
+    desc: Falha se o contrato ou a migration mudou sem regerar o código
     cmds:
       - task: gen
-      - cmd: git diff --exit-code -- internal/httpapi/api.gen.go web/src/api/schema.gen.ts
+      - cmd: git diff --exit-code -- internal/httpapi/api.gen.go web/src/api/schema.gen.ts internal/store/sqldb
         ignore_error: false
+
+  migrate:
+    desc: Aplica as migrations pendentes (pede a credencial do migrator)
+    cmds:
+      - go run ./cmd/hubctl migrate
+
+  migrate-status:
+    desc: Lista as migrations pendentes
+    cmds:
+      - go run ./cmd/hubctl status
+
+  db-check:
+    desc: Confere conexão e esquema com a credencial do app
+    cmds:
+      - go run ./cmd/hubctl check
 
   lint:
     desc: Lint Go e Web
