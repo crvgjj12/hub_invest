@@ -1,47 +1,75 @@
 # hub_invest — instruções para agentes
 
-App local de finanças pessoais. Roda só na máquina do usuário, em `127.0.0.1`, sem nuvem e sem telemetria.
+App de finanças pessoais de um usuário. API em **Go** (binário único, `127.0.0.1`), front em **React + TypeScript**, dados no **Supabase Postgres** (schema `app`, RLS). Nenhum cliente fala com o banco.
+
+## Antes de começar
+
+1. Leia o Vault `docs/brain/` — comece por `00-indice.md`.
+2. Leia a spec em `openspec/changes/fase-1-mvp/`.
+3. Consulte o grafo: `graphify query "<sua dúvida>"`.
+
+## Ao terminar
+
+Atualize o Vault (`docs/brain/`) na mesma branch e rode `graphify update .`.
 
 ## Regras obrigatórias (valem para todo agente)
 
 ### 1. Dinheiro, datas e entrada
 
-1. Dinheiro SHALL ser tratado apenas em **centavos inteiros**; nenhum float em valor monetário.
+1. Dinheiro SHALL ser tratado apenas em **centavos inteiros** (`int64` no Go, `bigint` no banco, inteiro no JSON); nenhum float.
 2. Data SHALL ser `YYYY-MM-DD`; competência SHALL ser `YYYY-MM`.
-3. Toda entrada SHALL ser validada com Zod na borda; todas as queries SHALL ser parametrizadas.
-4. Logs SHALL NOT conter valores financeiros, descrições, nomes, senha, chave, cookie ou corpo de requisição/resposta.
-5. Testes, fixtures, seeds e screenshots SHALL usar apenas dados fictícios. Nunca copiar valores ou nomes do HTML antigo.
-6. `Planejamento_Financeiro.html` SHALL NOT ser alterado, movido nem versionado: contém dados pessoais.
-7. Concluída = revisão aprovada de **Cibersegurança** e de **Auditor/QA**.
-8. Falhou 2 vezes (nos critérios ou na revisão): parar e escalar ao CTO com a evidência.
-9. `packages/shared` é do Backend; o Frontend pede mudança de contrato, não duplica regra nem schema.
+3. Toda entrada SHALL ser validada **no Go** (Zod no front é só UX); SQL SHALL ser só via `sqlc` ou parâmetros.
+4. Logs SHALL NOT conter valores financeiros, descrições, nomes, e-mail, senha, token, connection string, cookie ou corpo de requisição/resposta.
+5. Testes, fixtures, seeds e screenshots SHALL usar apenas dados fictícios. Nunca copiar valores ou nomes do HTML antigo; nunca testar contra o projeto de produção.
+6. `Planejamento_Financeiro.html` SHALL NOT ser alterado, movido nem versionado.
+7. Concluída = revisão aprovada de **Cibersegurança** e **Auditor/QA**.
+8. Falhou 2 vezes: parar e escalar ao CTO com a evidência.
+9. `api/openapi.yaml` é a fonte da verdade e pertence ao Backend. Código gerado não se edita à mão. O Frontend pede mudança de contrato; não escreve tipo de API nem regra financeira em TS.
+10. Nenhum cliente SHALL receber credencial do banco nem a chave `service_role`; dados só pela API Go.
+11. Toda tarefa que muda arquitetura, decisão, segurança, tarefa ou status SHALL atualizar o Vault `docs/brain/` na mesma branch.
 
 ### 2. Git e branches
 
 - Uma branch por agente e tarefa: `backend/b05-contas`, `frontend/f03-contas`, `seguranca/<assunto>`, `qa/<assunto>`.
 - Nenhum commit direto na `main`; entra só por merge, após aprovação de Cibersegurança e Auditor/QA.
-- Exceção única: o commit inicial vazio que cria a `main` (B00).
+- Exceção única: o commit inicial vazio que criou a `main` (B00).
 - Trabalho em paralelo usa um `git worktree` por frente.
+- Remote: `origin` = `https://github.com/crvgjj12/hub_invest.git`.
 
 ### 3. Ferramentas
 
 | Ferramenta | Uso | Evidência na entrega |
 |---|---|---|
-| `/ponytail full` | ativo ao iniciar a sessão; solução mínima | declarado na entrega |
-| OpenSpec (`openspec/`) | proposta antes do código; spec e tasks atualizadas | caminho da mudança e `openspec validate` passando |
-| graphify | consultar o grafo antes de explorar; atualizar depois de mudar | grafo atualizado |
-| context-mode | saídas grandes processadas por ele | declarado na entrega |
+| `/ponytail full` | ativo ao iniciar a sessão; solução mínima | declarado |
+| OpenSpec (`openspec/`) | proposta antes do código; spec e tasks atualizadas | caminho e `openspec validate` |
+| graphify | consultar antes de explorar; atualizar depois | grafo atualizado |
+| context-mode | saídas grandes processadas por ele | declarado |
 | caveman | comunicação curta entre agentes | relatório curto |
 
 - Ferramenta que falhar ou não existir: avisar antes de seguir, nunca pular em silêncio.
-- Nenhuma ferramenta SHALL ler, indexar ou enviar para fora o HTML antigo, o JSON exportado, o banco ou segredos.
+- Nenhuma ferramenta SHALL ler, indexar ou enviar para fora o HTML antigo, o JSON exportado, dados do banco ou segredos.
 
 ## Estrutura
 
-- `openspec/changes/fase-1-mvp/` — proposta, specs, design e tarefas da Fase 1.
+```
+api/openapi.yaml          contrato (fonte da verdade)
+cmd/hub_invest/           servidor + embed do web/dist
+cmd/hubctl/               migrate, config, import, check
+internal/domain/          regras puras
+internal/app/             casos de uso
+internal/store/           pgx, sqlc, migrations goose, papéis/RLS
+internal/auth/            JWT Supabase, user_id no contexto
+internal/secure/          DPAPI e ACL
+internal/httpapi/         handlers e middlewares
+internal/legacyimport/    importador do HTML antigo
+web/                      React + Vite
+testdata/                 fixtures fictícios
+docs/brain/               Vault Obsidian (memória do projeto)
+openspec/                 specs e mudanças
+```
 
 ## Estado atual
 
-- B00 concluído.
-- Stack do backend em revisão: usuário pediu **Go + TypeScript**. B01+ parados até o plano do CTO/Tech Lead ser atualizado.
-- B02+ parados até S0 (Cibersegurança) aprovar D5–D7 e o desenho de sessão.
+- B00, B00A e B00B concluídos, aguardando revisão e merge.
+- **Bloqueado:** B01/B02 aguardam S0 v3 (P1–P8) e a criação dos projetos Supabase pelo usuário.
+- Detalhes em `docs/brain/status-fases.md`.

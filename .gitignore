@@ -36,3 +36,8 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Estado local do Obsidian (nao versionar)
+docs/brain/.obsidian/workspace*
+docs/brain/.obsidian/cache
+docs/brain/.trash/

@@ -1,20 +1,33 @@
-# Tarefas: Fase 1 (MVP) do hub_invest
+# Tarefas: Fase 1 (MVP) do hub_invest — v3
 
-## B00 — Setup de Git e do protocolo de trabalho
+Critérios de aceite completos: plano do Tech Lead v3. Fonte de requisitos: `specs/`.
 
-- [x] 1.1 `git init -b main` local, sem remoto.
-- [x] 1.2 `.gitignore` cobrindo HTML antigo, `.env*`, bancos e exportações — antes de adicionar qualquer arquivo.
-- [x] 1.3 Commit inicial vazio na `main`.
-- [x] 1.4 Branch de trabalho `backend/b00-setup`.
-- [x] 1.5 `openspec init` e mudança `fase-1-mvp` com proposal, specs e design válidos.
-- [x] 1.6 `.graphifyignore` excluindo dados pessoais.
-- [x] 1.7 Instruções do projeto (`AGENTS.md`) com as regras 0 e 0.1.
+## Onda 0 — setup
 
-## B01 — Monorepo (BLOQUEADO)
+- [x] 1.1 B00 — `git init`, `.gitignore`, `.graphifyignore`, commit vazio na `main`, branch, `openspec init`, primeiro grafo.
+- [x] 1.2 B00 — remote `origin` e push de `main` e `backend/b00-setup`.
+- [x] 1.3 B00A — Vault `docs/brain/` (índice, visão, arquitetura, decisões, tarefas, segurança, status, sincronização).
+- [x] 1.4 B00A — `AGENTS.md` v3 apontando o Vault.
+- [x] 1.5 B00A — mudança OpenSpec v3 (proposal, spec e design atualizados; D7 removida).
+- [x] 1.6 B00B — Go instalado, `go mod init`, estrutura de pastas do plano v3.
+- [x] 1.7 B00B — `web/` Vite + TS strict.
+- [x] 1.8 B00B — Taskfile com `gen`, `lint`, `test`, `build`, `check-gen`.
+- [x] 1.9 B00B — `api/openapi.yaml` inicial (health, config pública, erro único) + codegen Go e TS.
 
-- [ ] 2.1 Aguardar o plano atualizado do CTO/Tech Lead para a stack **Go + TypeScript**.
-- [ ] 2.2 Estrutura de monorepo, TS strict, lint e testes conforme a stack final.
+## Onda 1 — domínio e base de dados
 
-## B02–B13 (BLOQUEADOS)
+- [ ] 2.1 B01 — Supabase: pgxpool com `verify-full`, migrate (goose), papéis, schema `app`, RLS forçado. **Bloqueado:** S0 v3 + projetos Supabase.
+- [ ] 2.2 B02 — Auth JWT por JWKS, `app.user_id` por transação, `hubctl config` com DPAPI, `Host`/`Origin`, rate limit. **Bloqueado:** B01, S0 v3.
+- [ ] 2.3 B03 — `internal/domain`: money, parcelas, fatura, saldo, limite + goldens. Liberado.
+- [ ] 2.4 B04 — Schema, sqlc, OpenAPI das rotas B05–B14. **Bloqueado:** B02, B03.
 
-- [ ] 3.1 Aguardar aprovação de S0 (Cibersegurança) e dos D1–D8.
+## Ondas 2–5
+
+B05–B14 e F01–F10 conforme o plano v3, seção 4. Detalhe em `docs/brain/tarefas.md`.
+
+## Condições herdadas do S0 v3 (para B01/B02)
+
+- [ ] 3.1 `ALTER TABLE ... FORCE ROW LEVEL SECURITY` + teste com outro `user_id` retornando 0 linhas.
+- [ ] 3.2 Supabase Auth com confirmação de e-mail + rate limit.
+- [ ] 3.3 Teste provando que o PostgREST não expõe o schema `app`.
+- [ ] 3.4 Teste provando que a connection string via DPAPI nunca vaza em log, erro ou config.
