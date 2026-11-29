@@ -37,7 +37,21 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params Lis
 		return
 	}
 
-	filtros := app.FiltrosConta{Arquivada: params.IncludeDeleted}
+	// Semântica decidida pelo Tech Lead (ADR B05-filtro-arquivadas):
+	//
+	//   omitido ou false → só não arquivadas (Arquivada = &false)
+	//   true             → arquivadas e não arquivadas (Arquivada = nil)
+	//
+	// O filtro é sobre `archived`, nunca sobre `deleted_at`: conta excluída
+	// não volta em listagem nenhuma.
+	filtros := app.FiltrosConta{}
+	incluirArquivadas := params.IncludeArchived != nil && *params.IncludeArchived
+	if !incluirArquivadas {
+		naoArquivada := false
+		filtros.Arquivada = &naoArquivada
+	}
+	// `true` deixa Arquivada nil: sem filtro, o SQL devolve as duas.
+
 	contas, proximo, err := s.contas.ListarContas(r.Context(), userID, pagina, filtros)
 	if err != nil {
 		responderErroApp(w, err)
@@ -227,6 +241,12 @@ func responderErroApp(w http.ResponseWriter, err error) {
 			}{{Field: campoErr.campo, Message: campoErr.Error()}})
 	case errors.Is(err, app.ErrCampoInvalido):
 		WriteError(w, http.StatusBadRequest, "campo_invalido", err.Error())
+	case errors.Is(err, app.ErrCursorInvalido):
+		// Cursor inventado ou corrompido é erro do cliente, não do servidor.
+		// Sem este caso, cai no default e devolve 500 — que faz o cliente
+		// achar que a API quebrou.
+		WriteError(w, http.StatusBadRequest, "cursor_invalido",
+			"cursor inválido: refaça a listagem sem cursor")
 	case errors.Is(err, app.ErrNaoEncontrado):
 		WriteError(w, http.StatusNotFound, "nao_encontrado", "registro não encontrado")
 	case errors.Is(err, app.ErrConflito):

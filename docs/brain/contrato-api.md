@@ -52,3 +52,22 @@ Regras: `task gen` regenera; `task check-gen` falha se o contrato mudar sem rege
 - Contrato: `api/openapi.yaml`
 - Configuração do gerador Go: `api/oapi-codegen.yaml`
 - Spec: `openspec/changes/b04a-contrato-api/`
+
+## Filtro de arquivadas
+
+Só recurso com campo `archived` tem `includeArchived`. Decisão em
+`decisoes/B05-filtro-arquivadas.md`.
+
+| `includeArchived` | Devolve |
+|---|---|
+| omitido | só não arquivadas |
+| `false` | só não arquivadas |
+| `true` | arquivadas **e** não arquivadas |
+
+- Conta excluída (soft delete) **nunca** aparece, com ou sem o parâmetro.
+- `GET /api/v1/accounts/{id}` devolve conta arquivada; excluída dá 404.
+- Não existe `includeDeleted`: exclusão não volta em listagem nenhuma.
+- Categorias não têm arquivamento: nenhum parâmetro.
+
+Próximas rotas seguem o mesmo padrão: o filtro tem o nome do campo, e o
+`default` do OpenAPI é o mesmo comportamento de quando o parâmetro é omitido.

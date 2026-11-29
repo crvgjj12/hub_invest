@@ -82,8 +82,16 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
-        - name: includeDeleted
+        - name: includeArchived
           in: query
+          description: |
+            Inclui contas arquivadas no resultado.
+
+            Omitido ou `false`: apenas contas não arquivadas.
+            `true`: arquivadas **e** não arquivadas.
+
+            Conta excluída (soft delete) nunca aparece, com ou sem este
+            parâmetro. Não existe `includeDeleted`: exclusão não volta.
           schema:
             type: boolean
             default: false

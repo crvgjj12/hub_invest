@@ -26,11 +26,13 @@ type contaFalsa struct {
 	excluiu    bool
 	pagina     app.Pagina
 	proximo    *app.ProximoCursor
+	filtros    app.FiltrosConta
 }
 
 func (c *contaFalsa) ListarContas(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosConta) ([]app.Conta, *app.ProximoCursor, error) {
 	c.ultimoUser = userID
 	c.pagina = pagina
+	c.filtros = filtros
 	return c.contas, c.proximo, c.erro
 }
 

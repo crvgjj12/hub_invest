@@ -1076,7 +1076,16 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Itens por página. Máximo 200. */
                 limit?: components["parameters"]["Limit"];
-                includeDeleted?: boolean;
+                /**
+                 * @description Inclui contas arquivadas no resultado.
+                 *
+                 *     Omitido ou `false`: apenas contas não arquivadas.
+                 *     `true`: arquivadas **e** não arquivadas.
+                 *
+                 *     Conta excluída (soft delete) nunca aparece, com ou sem este
+                 *     parâmetro. Não existe `includeDeleted`: exclusão não volta.
+                 */
+                includeArchived?: boolean;
             };
             header?: never;
             path?: never;

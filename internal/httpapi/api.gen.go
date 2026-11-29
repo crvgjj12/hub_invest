@@ -997,8 +997,16 @@ type ListAccountsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Itens por página. Máximo 200.
-	Limit          *Limit `form:"limit,omitempty" json:"limit,omitempty"`
-	IncludeDeleted *bool  `form:"includeDeleted,omitempty" json:"includeDeleted,omitempty"`
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// IncludeArchived Inclui contas arquivadas no resultado.
+	//
+	// Omitido ou `false`: apenas contas não arquivadas.
+	// `true`: arquivadas **e** não arquivadas.
+	//
+	// Conta excluída (soft delete) nunca aparece, com ou sem este
+	// parâmetro. Não existe `includeDeleted`: exclusão não volta.
+	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
 }
 
 // ListCardsParams defines parameters for ListCards.
@@ -1334,15 +1342,15 @@ func (siw *ServerInterfaceWrapper) ListAccounts(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	// ------------- Optional query parameter "includeDeleted" -------------
+	// ------------- Optional query parameter "includeArchived" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeDeleted", r.URL.Query(), &params.IncludeDeleted, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeArchived", r.URL.Query(), &params.IncludeArchived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
 	if err != nil {
 		var requiredError *runtime.RequiredParameterError
 		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeDeleted"})
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeArchived"})
 		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeDeleted", Err: err})
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeArchived", Err: err})
 		}
 		return
 	}
