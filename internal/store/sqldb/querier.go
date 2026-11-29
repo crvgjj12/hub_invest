@@ -8,9 +8,14 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	// Saldo da conta calculado das transacoes efetivadas. Receita soma, despesa
+	// subtrai, estorno soma; transferencia sai da origem e entra no destino.
+	// Nunca gravado em coluna: saldo em coluna vira duas verdades.
+	AccountBalance(ctx context.Context, accountID pgtype.UUID) (int64, error)
 	// Limite usado por cartão: compras menos estornos, tudo que não foi pago,
 	// inclusive parcelas futuras. O estorno libera limite, então subtrai.
 	CardUsage(ctx context.Context) ([]CardUsageRow, error)

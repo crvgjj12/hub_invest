@@ -13,6 +13,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountBalance = `-- name: AccountBalance :one
+select coalesce(sum(
+  case
+    when kind = 'income'  then amount
+    when kind = 'refund'  then amount
+    when kind = 'expense' then -amount
+    when kind = 'transfer' and account_id = $1 then -amount
+    when kind = 'transfer' and transfer_account_id = $1 then amount
+    else 0
+  end
+), 0)::bigint as saldo
+from app.transactions
+where deleted_at is null
+  and status = 'posted'
+  and (account_id = $1 or transfer_account_id = $1)
+`
+
+// Saldo da conta calculado das transacoes efetivadas. Receita soma, despesa
+// subtrai, estorno soma; transferencia sai da origem e entra no destino.
+// Nunca gravado em coluna: saldo em coluna vira duas verdades.
+func (q *Queries) AccountBalance(ctx context.Context, accountID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, accountBalance, accountID)
+	var saldo int64
+	err := row.Scan(&saldo)
+	return saldo, err
+}
+
 const cardUsage = `-- name: CardUsage :many
 select card_id,
        coalesce(sum(case when kind = 'refund' then -amount else amount end), 0)::bigint as usado

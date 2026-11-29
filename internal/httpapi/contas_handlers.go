@@ -1,0 +1,239 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/google/uuid"
+
+	"github.com/crvgjj12/hub_invest/internal/app"
+)
+
+// Handlers de contas.
+//
+// Regra desta camada: só traduzir. Validação de regra é do `app`; o handler
+// valida formato (UUID, corpo) e converte erro de aplicação em status.
+//
+// O `user_id` vem **sempre** do contexto, que o `withAuth` preencheu a partir
+// do token. Nunca de query, corpo ou header.
+
+// ListAccounts devolve as contas do usuário da sessão.
+func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params ListAccountsParams) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.contas == nil {
+		notImplemented(w)
+		return
+	}
+
+	contas, err := s.contas.ListarContas(r.Context(), userID)
+	if err != nil {
+		responderErroApp(w, err)
+		return
+	}
+
+	itens := make([]Account, 0, len(contas))
+	for _, c := range contas {
+		itens = append(itens, contaParaContrato(c, nil))
+	}
+
+	// Paginação simples nesta etapa: a lista cabe numa página. O contrato já
+	// publica cursor, e a paginação real entra quando houver volume.
+	writeJSON(w, http.StatusOK, AccountPage{Items: itens})
+}
+
+// CreateAccount cria uma conta.
+func (s *Server) CreateAccount(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.contas == nil {
+		notImplemented(w)
+		return
+	}
+
+	var corpo AccountCreate
+	// 1 MiB e campo desconhecido recusado: fecha mass assignment.
+	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
+		WriteErrorComCampos(w, http.StatusBadRequest, "corpo_invalido",
+			"corpo inválido: "+err.Error(),
+			[]struct {
+				Field   string `json:"field"`
+				Message string `json:"message"`
+			}{})
+		return
+	}
+
+	entrada := app.ContaEntrada{
+		Nome:        corpo.Name,
+		Tipo:        string(corpo.Kind),
+		Instituicao: corpo.Institution,
+	}
+	if corpo.OpeningBalance != nil {
+		entrada.SaldoInicial = int64(*corpo.OpeningBalance)
+	}
+
+	conta, err := s.contas.CriarConta(r.Context(), userID, entrada)
+	if err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, contaParaContrato(*conta, nil))
+}
+
+// GetAccount devolve uma conta.
+func (s *Server) GetAccount(w http.ResponseWriter, r *http.Request, id Id) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.contas == nil {
+		notImplemented(w)
+		return
+	}
+
+	contaID, err := uuid.Parse(id.String())
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "id_invalido", "identificador não é um UUID")
+		return
+	}
+
+	conta, err := s.contas.ObterConta(r.Context(), userID, contaID)
+	if err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, contaParaContrato(*conta, nil))
+}
+
+// UpdateAccount edita uma conta, aplicando só os campos enviados.
+func (s *Server) UpdateAccount(w http.ResponseWriter, r *http.Request, id Id) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.contas == nil {
+		notImplemented(w)
+		return
+	}
+
+	contaID, err := uuid.Parse(id.String())
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "id_invalido", "identificador não é um UUID")
+		return
+	}
+
+	var corpo AccountUpdate
+	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
+		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		return
+	}
+
+	edicao := app.ContaEdicao{
+		Nome:        corpo.Name,
+		Instituicao: corpo.Institution,
+		Arquivada:   corpo.Archived,
+	}
+	if corpo.Kind != nil {
+		v := string(*corpo.Kind)
+		edicao.Tipo = &v
+	}
+	if corpo.OpeningBalance != nil {
+		v := int64(*corpo.OpeningBalance)
+		edicao.SaldoInicial = &v
+	}
+
+	conta, err := s.contas.EditarConta(r.Context(), userID, contaID, edicao)
+	if err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, contaParaContrato(*conta, nil))
+}
+
+// DeleteAccount exclui a conta (soft delete).
+func (s *Server) DeleteAccount(w http.ResponseWriter, r *http.Request, id Id) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.contas == nil {
+		notImplemented(w)
+		return
+	}
+
+	contaID, err := uuid.Parse(id.String())
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "id_invalido", "identificador não é um UUID")
+		return
+	}
+
+	if err := s.contas.ExcluirConta(r.Context(), userID, contaID); err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// contaParaContrato converte a visão de aplicação para o schema do contrato.
+func contaParaContrato(c app.Conta, saldo *int64) Account {
+	kind := AccountKind(c.Tipo)
+	out := Account{
+		Id:          c.ID,
+		Name:        c.Nome,
+		Kind:        kind,
+		Institution: c.Instituicao,
+		Archived:    &c.Arquivada,
+		CreatedAt:   c.CriadaEm,
+		UpdatedAt:   c.AtualizadaEm,
+	}
+	if c.SaldoInicial != 0 {
+		v := Cents(c.SaldoInicial)
+		out.OpeningBalance = &v
+	}
+	if saldo != nil {
+		v := Cents(*saldo)
+		out.Balance = &v
+	}
+	return out
+}
+
+// responderErroApp traduz erro de aplicação em status. Sem expor detalhe
+// interno: erro inesperado vira 500 com mensagem genérica, e o detalhe vai só
+// para o log — que não tem conteúdo sensível.
+func responderErroApp(w http.ResponseWriter, err error) {
+	var campoErr *erroDeCampo
+	switch {
+	case errors.As(err, &campoErr):
+		WriteErrorComCampos(w, http.StatusBadRequest, "campo_invalido",
+			campoErr.Error(),
+			[]struct {
+				Field   string `json:"field"`
+				Message string `json:"message"`
+			}{{Field: campoErr.campo, Message: campoErr.Error()}})
+	case errors.Is(err, app.ErrCampoInvalido):
+		WriteError(w, http.StatusBadRequest, "campo_invalido", err.Error())
+	case errors.Is(err, app.ErrNaoEncontrado):
+		WriteError(w, http.StatusNotFound, "nao_encontrado", "registro não encontrado")
+	case errors.Is(err, app.ErrConflito):
+		WriteError(w, http.StatusConflict, "conflito", err.Error())
+	default:
+		WriteError(w, http.StatusInternalServerError, "erro_interno", "erro ao processar a requisição")
+	}
+}
+
+// erroDeCampo é um erro com o nome do campo, para a resposta 400.
+type erroDeCampo struct {
+	campo string
+	msg   string
+}
+
+func (e *erroDeCampo) Error() string { return e.msg }

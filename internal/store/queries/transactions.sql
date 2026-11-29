@@ -73,3 +73,22 @@ where deleted_at is null
   and card_id is not null
   and kind in ('expense', 'refund')
 group by card_id;
+
+-- name: AccountBalance :one
+-- Saldo da conta calculado das transacoes efetivadas. Receita soma, despesa
+-- subtrai, estorno soma; transferencia sai da origem e entra no destino.
+-- Nunca gravado em coluna: saldo em coluna vira duas verdades.
+select coalesce(sum(
+  case
+    when kind = 'income'  then amount
+    when kind = 'refund'  then amount
+    when kind = 'expense' then -amount
+    when kind = 'transfer' and account_id = $1 then -amount
+    when kind = 'transfer' and transfer_account_id = $1 then amount
+    else 0
+  end
+), 0)::bigint as saldo
+from app.transactions
+where deleted_at is null
+  and status = 'posted'
+  and (account_id = $1 or transfer_account_id = $1);

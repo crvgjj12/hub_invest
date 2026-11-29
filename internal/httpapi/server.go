@@ -1,21 +1,45 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/crvgjj12/hub_invest/internal/app"
 )
 
 // Version é informada pelo main no build.
 var Version = "dev"
 
 // Server implementa ServerInterface gerada de api/openapi.yaml.
-type Server struct{}
+type Server struct {
+	// contas é o serviço de contas. Nil significa "ainda não ligado": as rotas
+	// respondem 501 em vez de fingir sucesso.
+	contas ServicoDeContas
+}
 
-// New devolve o servidor.
+// ServicoDeContas é o contrato que o handler precisa. Interface aqui para o
+// handler não depender de pgxpool e para o teste usar dublê.
+type ServicoDeContas interface {
+	ListarContas(ctx context.Context, userID string) ([]app.Conta, error)
+	ObterConta(ctx context.Context, userID string, id uuid.UUID) (*app.Conta, error)
+	CriarConta(ctx context.Context, userID string, in app.ContaEntrada) (*app.Conta, error)
+	EditarConta(ctx context.Context, userID string, id uuid.UUID, in app.ContaEdicao) (*app.Conta, error)
+	ExcluirConta(ctx context.Context, userID string, id uuid.UUID) error
+}
+
+// New devolve o servidor sem serviços: todas as rotas de dados respondem 501.
 func New() *Server { return &Server{} }
+
+// NewComContas devolve o servidor com o serviço de contas ligado.
+func NewComContas(contas ServicoDeContas) *Server {
+	return &Server{contas: contas}
+}
 
 func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, Health{Status: Ok})

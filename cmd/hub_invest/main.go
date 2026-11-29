@@ -13,8 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/crvgjj12/hub_invest/internal/app"
 	"github.com/crvgjj12/hub_invest/internal/auth"
 	"github.com/crvgjj12/hub_invest/internal/httpapi"
+	"github.com/crvgjj12/hub_invest/internal/secure"
+	"github.com/crvgjj12/hub_invest/internal/store"
 	"github.com/crvgjj12/hub_invest/internal/webui"
 )
 
@@ -66,9 +71,20 @@ func run(addr string) error {
 	}
 
 	mux := http.NewServeMux()
+
+	// Serviço de contas só se liga com banco configurado. Sem banco, a rota
+	// responde 501 honesto em vez de falhar em tempo de execução.
+	var servidor *httpapi.Server
+	if pool := abrirBancoSeConfigurado(); pool != nil {
+		defer pool.Close()
+		servidor = httpapi.NewComContas(app.NovoContasService(pool))
+	} else {
+		servidor = httpapi.New()
+	}
+
 	// O logger de requisição fica por fora de todas as defesas: registra a
 	// requisição que chegou, inclusive a que foi recusada por Host.
-	apiHandler := httpapi.WithRequestLog(slog.Default(), httpapi.NewHandler(httpapi.New(), op))
+	apiHandler := httpapi.WithRequestLog(slog.Default(), httpapi.NewHandler(servidor, op))
 	mux.Handle("/api/", apiHandler)
 
 	ui, ok := webui.Handler()
@@ -140,6 +156,49 @@ func configurarAuth() httpapi.AuthConfig {
 		Verifier: auth.NewVerifier(cfg, base+"/auth/v1/.well-known/jwks.json", nil),
 		Limiter:  httpapi.NovoLimiteTentativas(10, time.Minute),
 	}
+}
+
+// abrirBancoSeConfigurado abre o pool com o segredo do cofre, se houver.
+//
+// Devolve nil quando não há configuração: nesse caso as rotas de dados
+// respondem 501 e o resto do app continua funcionando. Falhar aqui derrubaria
+// o app antes de o usuário conseguir configurar qualquer coisa.
+func abrirBancoSeConfigurado() *pgxpool.Pool {
+	if !secure.Existe() {
+		slog.Warn("cofre sem segredo: rotas de dados respondem 501; rode 'hubctl config'")
+		return nil
+	}
+	dsn, err := secure.Carregar()
+	if err != nil {
+		slog.Warn("não foi possível ler o cofre: rotas de dados respondem 501", "err", err)
+		return nil
+	}
+
+	// A CA vem do ambiente; sem ela não há TLS verificado, e o pool recusa.
+	caminhoCA := os.Getenv("HUB_DB_CA_FILE")
+	if caminhoCA == "" {
+		slog.Warn("HUB_DB_CA_FILE ausente: rotas de dados respondem 501")
+		return nil
+	}
+	ca, err := os.ReadFile(caminhoCA)
+	if err != nil {
+		slog.Warn("CA ilegível: rotas de dados respondem 501", "err", err)
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	pool, err := store.NewPool(ctx, store.Config{
+		ConnectionString: dsn,
+		RootCertPEM:      ca,
+		MaxConns:         8,
+	})
+	if err != nil {
+		slog.Warn("banco indisponível: rotas de dados respondem 501", "err", err)
+		return nil
+	}
+	return pool
 }
 
 func authCfgAtiva(c httpapi.AuthConfig) string {
