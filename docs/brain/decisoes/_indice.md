@@ -35,3 +35,9 @@ Não estão no plano v3; aguardam CTO e S0 v3.
 | # | Decisão | ADR |
 |---|---|---|
 | SEG-1 | Exclusão LGPD por função `SECURITY DEFINER` sem parâmetros, dono `hub_privacy_owner` (NOLOGIN); `hub_app` só tem EXECUTE, nunca DELETE | [[SEG1-exclusao-lgpd]] |
+
+## Contrato
+
+| # | Decisão | ADR |
+|---|---|---|
+| B05 | `includeArchived` substitui `includeDeleted`; excluído nunca volta em listagem | [[B05-filtro-arquivadas]] |
