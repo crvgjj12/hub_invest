@@ -22,7 +22,7 @@ Não estão no plano v3; aguardam CTO e S0 v3.
 | # | Proposta | ADR |
 |---|---|---|
 | P1 | Sessão do `supabase-js` só em memória (`persistSession: false`) | [[P1-sessao-em-memoria]] |
-| P2 | Auto-lock: 5 min sem uso encerra sessão e limpa a tela | [[P2-auto-lock]] |
+| P2 | Auto-lock: sem uso, encerra sessão e limpa a tela (padrão 15 min, de 5 a 60) | [[P2-auto-lock]] |
 | P3 | Cadastro público desligado; um usuário criado pelo painel | [[P3-cadastro-fechado]] |
 | P4 | MFA TOTP obrigatório; API exige `aal2` | [[P4-mfa-obrigatorio]] |
 | P5 | Porta local fixa e configurável (padrão 3333) | [[P5-porta-fixa]] |

@@ -175,7 +175,7 @@ Exportação e exclusão da conta estão no contrato da API, mas **ainda não fo
 
 - A exclusão apaga os dados do usuário no schema `app`.
 - **Ela não apaga o usuário de login (`auth.users`).** Na Fase 1, é preciso removê-lo **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões.
-- **Backups do provedor retêm os dados até expirar, por cerca de 7 dias.** Excluir a conta não os remove na hora. Confirme a retenção do plano contratado.
+- **Backups do provedor:** Se o plano contratado tiver backups, eles retêm os dados conforme a política do plano (confirme no painel); no plano gratuito o Supabase não guarda backup acessível — resta o que você mesmo exportou.
 - Arquivos que você mesmo tenha exportado ou copiado não são alcançados pela exclusão.
 
 Os dados ficam em um serviço de terceiro e são legíveis por quem administra o projeto no Supabase. Não há modo offline.
