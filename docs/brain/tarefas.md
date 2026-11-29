@@ -14,9 +14,10 @@ Critérios completos: plano do Tech Lead (v3). Fonte de requisitos: `openspec/ch
 
 ## Domínio e dados
 
-| ID | Tarefa | Depende |
-|---|---|---|
-| B03 | Domínio puro (`internal/domain`) | B00B |
+| ID | Tarefa | Depende | Status |
+|---|---|---|---|
+| B03 | Domínio puro (`internal/domain`) | B00B | feito |
+| B04a | Contrato OpenAPI completo + 501 | B03 | liberado |
 | B04 | Schema, queries (sqlc), contrato OpenAPI | B02, B03 |
 
 ## API

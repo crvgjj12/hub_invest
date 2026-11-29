@@ -14,6 +14,7 @@ Vault Obsidian em Markdown puro, versionado no Git. Qualquer agente consulta ant
 | [[tarefas]] | mapa das tarefas B/F e dependências |
 | [[seguranca]] | regras de segurança e portões (S0 v3) |
 | [[decisoes/_indice]] | decisões D1–D8 e propostas P1–P8 |
+| [[dominio]] | regras de dinheiro, parcelas, fatura e saldo |
 | [[como-sincronizar]] | quando e como atualizar este Vault |
 
 ## Regra de ouro
