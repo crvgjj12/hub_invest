@@ -29,3 +29,9 @@ Não estão no plano v3; aguardam CTO e S0 v3.
 | P6 | Só chaves JWT assimétricas; recusar HS256 e `none` | [[P6-jwt-assimetrico]] |
 | P7 | FKs compostas com `user_id` | [[P7-fk-composta]] |
 | P8 | Credencial `hub_migrator` pedida a cada migração, não guardada | [[P8-migrator-sem-disco]] |
+
+## Segurança
+
+| # | Decisão | ADR |
+|---|---|---|
+| SEG-1 | Exclusão LGPD por função `SECURITY DEFINER` sem parâmetros, dono `hub_privacy_owner` (NOLOGIN); `hub_app` só tem EXECUTE, nunca DELETE | [[SEG1-exclusao-lgpd]] |
