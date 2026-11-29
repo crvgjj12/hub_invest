@@ -1,4 +1,4 @@
-# Status das fases
+﻿# Status das fases
 
 Atualizado: 2026-11-29
 
@@ -6,11 +6,18 @@ Atualizado: 2026-11-29
 
 | Tarefa | Status | Branch | Commit |
 |---|---|---|---|
-| B00 — Git, OpenSpec, graphify | feito | `backend/b00-setup` | `969c4df` |
-| B00A — Vault Obsidian e docs v3 | feito | `backend/b00a-vault-docs` | `2888425` |
-| B00B — Go, estrutura, web, contrato | feito | `backend/b00b-go-base` | `78e0aa4` |
+| B00 — Git, OpenSpec, graphify | feito e na `main` | `backend/b00-setup` | `969c4df` |
+| B00A — Vault Obsidian e docs v3 | feito e na `main` | `backend/b00a-vault-docs` | `2888425` |
+| B00B — Go, estrutura, web, contrato | feito e na `main` | `backend/b00b-go-base` | `78e0aa4` |
 
-Todas aguardando revisão de Cibersegurança e Auditor/QA para merge na `main`.
+## Onda 1 — domínio e front
+
+| Tarefa | Status | Branch | Observação |
+|---|---|---|---|
+| B03 — Domínio puro (`internal/domain`) | aprovado (Cyber + QA) | `backend/b03-dominio` | `Cents` int64, parcelas, fatura D1/D2, saldos D3/D4, pureza provada |
+| F01 — Base do app (`web/`) | aprovado e na `main` | `frontend/f01-design-shell` | Tokens, claro/escuro, modo discreto, AppShell, rotas lazy, TanStack Query + `openapi-fetch`, `money.ts` |
+
+`testdata/money_vectors.json` (B03) é o contrato de BRL que o `web/src/lib/money.ts` verifica.
 
 ## Verificado em B00B
 
@@ -19,6 +26,14 @@ Todas aguardando revisão de Cibersegurança e Auditor/QA para merge na `main`.
 - Build não depende de `web/dist` pré-existente: o front vai para `internal/webui/dist` e é embutido.
 - Servidor recusa endereço fora de `127.0.0.1` e Host/Origin estranhos (teste).
 - `/api/config/public` devolve só URL e chave `anon`; sem configuração, responde 503.
+
+## Verificado em B03
+
+- `go test ./internal/domain` ok, cobertura 93,5%.
+- Véspera, dia e dia seguinte ao fechamento; fevereiro 28/29; dia 31; 2028, 2000 e 2100.
+- Soma das parcelas igual ao total em varredura de 1 a 500 centavos.
+- Estouro de `int64` vira erro em toda soma.
+- Teste de pureza quebra o build se o domínio importar `net`, `sql`, `os`, `log` ou usar `time.Now`.
 
 ## Ambiente instalado
 
@@ -39,19 +54,7 @@ Todas aguardando revisão de Cibersegurança e Auditor/QA para merge na `main`.
 |---|---|---|
 | S0 v3 em revisão (P1–P8) | B01, B02 e dependentes | Cibersegurança / CTO |
 | Projetos Supabase `dev`/`prod` não criados | B01 | usuário |
-| Aguardando merge do setup na `main` | F01 (Frontend) | Cibersegurança + Auditor/QA |
 
 ## Liberado agora
 
-B03 (domínio puro) não depende do S0 v3. F01 libera quando B00B entrar na `main`.
-
-## B03 � dominio financeiro (worktree `hub_invest-b03`)
-
-| Item | Estado |
-|---|---|
-| Pacote `internal/domain` | feito |
-| Vetores `testdata/money_vectors.json` | publicado |
-| `go test ./internal/domain -cover` | ok, 93,5% |
-| `openspec validate --all` | 2 passed, 0 failed |
-
-Branch `backend/b03-dominio` em worktree separado, para nao conflitar com o Frontend na pasta principal.
+B04a (contrato OpenAPI) não depende do S0 v3.

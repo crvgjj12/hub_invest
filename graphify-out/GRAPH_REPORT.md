@@ -1,17 +1,17 @@
 # Graph Report - hub_invest-b03  (2026-11-28)
 
 ## Corpus Check
-- 74 files · ~18,266 words
+- 107 files · ~23,354 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 585 nodes · 953 edges · 47 communities (42 shown, 5 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.89)
+- 725 nodes · 1275 edges · 56 communities (47 shown, 9 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 80 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `594be522`
+- Built from commit: `b39d476f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,7 +24,7 @@
 - api.gen.go
 - package.json
 - fase-1-mvp/README.md
-- main.go
+- testing.T
 - 00-indice.md
 - tasks
 - compilerOptions
@@ -47,45 +47,54 @@
 - P8 — Credencial de migração não fica no disco
 - Segurança — regras e portões
 - testing.T
-- D5 — Banco: Supabase Postgres + Auth
-- P2 — Auto-lock por inatividade
+- Requirement: Compra no cartão cai na fatura correta
+- f01-base-app/proposal.md
 - pnpm-workspace.yaml
 - React + TypeScript + Vite
-- Decisões — índice
+- Design: B03 — Domínio financeiro puro
 - tsconfig.json
 - github.com/crvgjj12/hub_invest
 - money_test.go
 - Requirement: Compra no cartão cai na fatura correta
 - Domínio financeiro (`internal/domain`)
 - Design: B03 — Domínio financeiro puro
-- D2 — Competência de compra no cartão
+- D5 — Banco: Supabase Postgres + Auth
 - D7 — Removida
 - Tarefas: B03 — Domínio financeiro puro
 - b03-dominio-financeiro/README.md
+- D7 — Removida
+- scripts
+- P2 — Auto-lock por inatividade
+- Tarefas: B03 — Domínio financeiro puro
+- D2 — Competência de compra no cartão
+- Decisões — índice
+- DESIGN.md
+- b03-dominio-financeiro/README.md
+- f01-base-app/design.md
 
 ## God Nodes (most connected - your core abstractions)
 1. `comp()` - 29 edges
-2. `Cents` - 24 edges
-3. `compilerOptions` - 22 edges
-4. `BalanceMonth()` - 15 edges
-5. `compilerOptions` - 15 edges
-6. `Calendar` - 14 edges
-7. `tx()` - 13 edges
-8. `Transaction` - 13 edges
-9. `ParseBRL()` - 13 edges
-10. `InvoiceFor()` - 12 edges
+2. `Cents` - 25 edges
+3. `compilerOptions` - 24 edges
+4. `cn()` - 19 edges
+5. `EmptyState()` - 16 edges
+6. `BalanceMonth()` - 15 edges
+7. `compilerOptions` - 15 edges
+8. `Calendar` - 14 edges
+9. `react` - 14 edges
+10. `tx()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Onda 1 — domínio e front` --references--> `Cents`  [INFERRED]
+  docs/brain/status-fases.md → internal/domain/money.go
 - `O que muda` --references--> `Cents`  [INFERRED]
   openspec/changes/b03-dominio-financeiro/proposal.md → internal/domain/money.go
 - `Trade-off` --references--> `ParseBRL()`  [INFERRED]
   openspec/changes/b03-dominio-financeiro/design.md → internal/domain/money.go
-- `Funções` --references--> `SplitInstallments()`  [INFERRED]
-  docs/brain/dominio.md → internal/domain/installments.go
-- `Implementação` --references--> `SplitInstallments()`  [INFERRED]
-  openspec/changes/b03-dominio-financeiro/tasks.md → internal/domain/installments.go
-- `Funções` --references--> `ParseBRL()`  [INFERRED]
-  docs/brain/dominio.md → internal/domain/money.go
+- `O que muda` --references--> `ErrorBoundary`  [INFERRED]
+  openspec/changes/f01-base-app/proposal.md → web/src/components/ui/ErrorBoundary.tsx
+- `Requirement: Rotas Navegáveis e Estados da Interface` --references--> `ErrorBoundary`  [INFERRED]
+  openspec/changes/f01-base-app/specs/base-app/spec.md → web/src/components/ui/ErrorBoundary.tsx
 
 ## Import Cycles
 - 2-file cycle: `internal/domain/balances_test.go -> internal/domain/installments_test.go -> internal/domain/balances_test.go`
@@ -109,7 +118,7 @@
 - 3-file cycle: `internal/domain/invoice_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go`
 - 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/overflow_test.go -> internal/domain/balances_test.go`
 
-## Communities (47 total, 5 thin omitted)
+## Communities (56 total, 9 thin omitted)
 
 ### Community 0 - "hub_invest — instruções para agentes"
 Cohesion: 0.20
@@ -132,20 +141,20 @@ Cohesion: 0.33
 Nodes (5): Condições herdadas do S0 v3 (para B01/B02), Onda 0 — setup, Onda 1 — domínio e base de dados, Ondas 2–5, Tarefas: Fase 1 (MVP) do hub_invest — v3
 
 ### Community 5 - "api.gen.go"
-Cohesion: 0.09
-Nodes (22): Error, Health, HealthStatus, InvalidParamFormatError, MiddlewareFunc, PublicConfig, RequiredHeaderError, RequiredParamError (+14 more)
+Cohesion: 0.05
+Nodes (40): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), Error, Health, HealthStatus (+32 more)
 
 ### Community 6 - "package.json"
-Cohesion: 0.06
-Nodes (41): openapi-fetch, openapi-typescript, oxlint, react, react-dom, @types/node, @types/react, @types/react-dom (+33 more)
+Cohesion: 0.17
+Nodes (11): oxlint, @types/react-dom, oxlint@^1.94.0, @types/react-dom@^19.3.0, engines, node, name, packageManager (+3 more)
 
-### Community 8 - "main.go"
-Cohesion: 0.09
-Nodes (18): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), Server, allowedHost(), allowedOrigin() (+10 more)
+### Community 8 - "testing.T"
+Cohesion: 0.06
+Nodes (77): Funções, Tipos, Calendar, Card, Cents, Installment, InvoiceRef, Kind (+69 more)
 
 ### Community 9 - "00-indice.md"
-Cohesion: 0.06
-Nodes (30): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+22 more)
+Cohesion: 0.04
+Nodes (40): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+32 more)
 
 ### Community 10 - "tasks"
 Cohesion: 0.07
@@ -153,7 +162,7 @@ Nodes (32): cmds, deps, desc, cmds, desc, cmd, ignore_error, platforms (+24 more
 
 ### Community 11 - "compilerOptions"
 Cohesion: 0.08
-Nodes (23): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, exactOptionalPropertyTypes, jsx, lib, module (+15 more)
+Nodes (25): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, baseUrl, erasableSyntaxOnly, exactOptionalPropertyTypes, jsx, lib (+17 more)
 
 ### Community 12 - "compilerOptions"
 Cohesion: 0.12
@@ -228,16 +237,16 @@ Cohesion: 0.40
 Nodes (5): Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02, Segurança — regras e portões
 
 ### Community 30 - "testing.T"
-Cohesion: 0.09
-Nodes (54): Funções, Tipos, Calendar, Card, Cents, InvoiceRef, Kind, MonthBalance (+46 more)
+Cohesion: 0.06
+Nodes (63): lucide-react, react, react-router, @tanstack/react-query, apiClient, createAppQueryClient(), AccountsPage, App() (+55 more)
 
-### Community 31 - "D5 — Banco: Supabase Postgres + Auth"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão
+### Community 31 - "Requirement: Compra no cartão cai na fatura correta"
+Cohesion: 0.06
+Nodes (35): ADDED Requirements, Purpose, Requirement: Compra no cartão cai na fatura correta, Requirement: Dinheiro é sempre inteiro em centavos, Requirement: Divisão de parcelas não perde centavo, Requirement: Domínio não depende de I/O, Requirement: Saldos respeitam o tipo e o estado do lançamento, Requirement: Soma que estoura o inteiro vira erro (+27 more)
 
-### Community 32 - "P2 — Auto-lock por inatividade"
-Cohesion: 0.50
-Nodes (4): P2 — Auto-lock por inatividade, Por quê, Proposta, Se recusada
+### Community 32 - "f01-base-app/proposal.md"
+Cohesion: 0.33
+Nodes (5): Capabilities, Fora de escopo, O que muda, Por que, Riscos
 
 ### Community 33 - "pnpm-workspace.yaml"
 Cohesion: 0.50
@@ -247,57 +256,77 @@ Nodes (3): allowBuilds, esbuild, onlyBuiltDependencies
 Cohesion: 0.50
 Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScript + Vite
 
-### Community 35 - "Decisões — índice"
-Cohesion: 0.67
-Nodes (3): Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
-
-### Community 39 - "money_test.go"
-Cohesion: 0.11
-Nodes (23): Installment, Vetor, SplitInstallments(), SumInstallments(), TestSplitInstallmentsCasosDoPlano(), TestSplitInstallmentsRecusa(), TestSplitInstallmentsSomaSempreIgualAoTotal(), allDigits() (+15 more)
-
-### Community 40 - "Requirement: Compra no cartão cai na fatura correta"
-Cohesion: 0.06
-Nodes (35): ADDED Requirements, Purpose, Requirement: Compra no cartão cai na fatura correta, Requirement: Dinheiro é sempre inteiro em centavos, Requirement: Divisão de parcelas não perde centavo, Requirement: Domínio não depende de I/O, Requirement: Saldos respeitam o tipo e o estado do lançamento, Requirement: Soma que estoura o inteiro vira erro (+27 more)
-
-### Community 41 - "Domínio financeiro (`internal/domain`)"
-Cohesion: 0.15
-Nodes (10): Domínio financeiro (`internal/domain`), Invariantes provadas por teste, Onde está, Para o Frontend, Capabilities, Fora de escopo, O que muda, Por que (+2 more)
-
-### Community 42 - "Design: B03 — Domínio financeiro puro"
+### Community 35 - "Design: B03 — Domínio financeiro puro"
 Cohesion: 0.40
 Nodes (4): Contexto, Design: B03 — Domínio financeiro puro, Riscos, Trade-off
 
-### Community 43 - "D2 — Competência de compra no cartão"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
+### Community 39 - "money_test.go"
+Cohesion: 0.14
+Nodes (13): ADDED Requirements, Requirement: App Shell Responsivo e Acessível, Requirement: Cliente OpenAPI e Formatação BRL, Requirement: Design System e Privacidade de Rede, Requirement: Modo Discreto e Zero PII em Storage, Requirement: Rotas Navegáveis e Estados da Interface, Scenario: Alternar modo discreto, Scenario: Conversão BRL para centavos (+5 more)
 
-### Community 44 - "D7 — Removida"
+### Community 40 - "Requirement: Compra no cartão cai na fatura correta"
+Cohesion: 0.14
+Nodes (13): jsdom, openapi-fetch, tailwindcss, @testing-library/jest-dom, @types/node, @types/react, devDependencies, jsdom@^31.0.1 (+5 more)
+
+### Community 41 - "Domínio financeiro (`internal/domain`)"
+Cohesion: 0.18
+Nodes (11): clsx, react-dom, tailwind-merge, dependencies, clsx@^2.1.1, lucide-react@^1.82.0, react@^19.3.1, react-dom@^19.3.1 (+3 more)
+
+### Community 42 - "Design: B03 — Domínio financeiro puro"
+Cohesion: 0.18
+Nodes (8): @tailwindcss/vite, vite, @vitejs/plugin-react, vitest, @tailwindcss/vite@^4.3.5, vite@^8.4.0, @vitejs/plugin-react@^6.3.0, vitest@^3.2.4
+
+### Community 43 - "D5 — Banco: Supabase Postgres + Auth"
+Cohesion: 0.50
+Nodes (4): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão
+
+### Community 47 - "D7 — Removida"
 Cohesion: 0.50
 Nodes (4): D7 — Removida, O que era, O que substitui, Por que saiu
 
-### Community 45 - "Tarefas: B03 — Domínio financeiro puro"
+### Community 48 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, build, dev, lint, test, typecheck
+
+### Community 49 - "P2 — Auto-lock por inatividade"
+Cohesion: 0.50
+Nodes (4): P2 — Auto-lock por inatividade, Por quê, Proposta, Se recusada
+
+### Community 50 - "Tarefas: B03 — Domínio financeiro puro"
 Cohesion: 0.50
 Nodes (3): Tarefas: B03 — Domínio financeiro puro, Testes, Verificação
 
+### Community 51 - "D2 — Competência de compra no cartão"
+Cohesion: 0.50
+Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
+
+### Community 52 - "Decisões — índice"
+Cohesion: 0.67
+Nodes (3): Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
+
+### Community 53 - "DESIGN.md"
+Cohesion: 0.50
+Nodes (3): 1. Direção Estética: "Digital Bank & Wealth Ledger", 2. Tokens Semânticos, 3. Tipografia, Espaçamento e Movimento
+
 ## Knowledge Gaps
 - **1 isolated node(s):** `github.com/crvgjj12/hub_invest`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 280 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 314 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Domínio financeiro (`internal/domain`)` connect `Domínio financeiro (`internal/domain`)` to `testing.T`?**
-  _High betweenness centrality (0.160) - this node is a cross-community bridge._
+- **Why does `Cents` connect `testing.T` to `00-indice.md`?**
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Are the 19 inferred relationships involving `comp()` (e.g. with `TestAccountBalance()` and `TestAccountBalanceNegativo()`) actually correct?**
   _`comp()` has 19 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `github.com/crvgjj12/hub_invest` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ADDED Requirements` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `Funções` connect `testing.T` to `Domínio financeiro (`internal/domain`)`, `money_test.go`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `Cents` (e.g. with `Tipos` and `O que muda`) actually correct?**
-  _`Cents` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Onda 1 — domínio e front` connect `00-indice.md` to `testing.T`?**
+  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `Cents` (e.g. with `Tipos` and `Onda 1 — domínio e front`) actually correct?**
+  _`Cents` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `api.gen.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.09302325581395349 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050286058416139714 - nodes in this community are weakly interconnected._
