@@ -226,6 +226,68 @@ func (q *Queries) GetTransaction(ctx context.Context, id uuid.UUID) (GetTransact
 	return i, err
 }
 
+const getTransactionForUpdate = `-- name: GetTransactionForUpdate :one
+select id, user_id, account_id, card_id, category_id, transfer_account_id,
+       invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+       kind, status, amount, description, occurred_on, competencia,
+       created_at, updated_at
+from app.transactions
+where id = $1 and deleted_at is null
+for update
+`
+
+type GetTransactionForUpdateRow struct {
+	ID                uuid.UUID   `json:"id"`
+	UserID            uuid.UUID   `json:"user_id"`
+	AccountID         pgtype.UUID `json:"account_id"`
+	CardID            pgtype.UUID `json:"card_id"`
+	CategoryID        pgtype.UUID `json:"category_id"`
+	TransferAccountID pgtype.UUID `json:"transfer_account_id"`
+	InvoiceID         pgtype.UUID `json:"invoice_id"`
+	RefundOfID        pgtype.UUID `json:"refund_of_id"`
+	RecurrenceID      pgtype.UUID `json:"recurrence_id"`
+	InstallmentPlanID pgtype.UUID `json:"installment_plan_id"`
+	Kind              string      `json:"kind"`
+	Status            string      `json:"status"`
+	Amount            int64       `json:"amount"`
+	Description       pgtype.Text `json:"description"`
+	OccurredOn        time.Time   `json:"occurred_on"`
+	Competencia       string      `json:"competencia"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
+}
+
+// Le a transacao e trava a linha ate o fim da transacao.
+//
+// Usado so na criacao de estorno: sem a trava, dois estornos simultaneos leem
+// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
+// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
+func (q *Queries) GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getTransactionForUpdate, id)
+	var i GetTransactionForUpdateRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.AccountID,
+		&i.CardID,
+		&i.CategoryID,
+		&i.TransferAccountID,
+		&i.InvoiceID,
+		&i.RefundOfID,
+		&i.RecurrenceID,
+		&i.InstallmentPlanID,
+		&i.Kind,
+		&i.Status,
+		&i.Amount,
+		&i.Description,
+		&i.OccurredOn,
+		&i.Competencia,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listTransactions = `-- name: ListTransactions :many
 
 select id, user_id, account_id, card_id, category_id, transfer_account_id,

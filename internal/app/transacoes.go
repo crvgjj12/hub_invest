@@ -139,8 +139,14 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 		q := sqldb.New(tx)
 
 		// Estorno não pode passar do valor original.
+		//
+		// A leitura do original usa `FOR UPDATE`: sem a trava, dois estornos
+		// simultâneos leem o mesmo "já estornado" e a soma ultrapassa o
+		// original. Com a trava, o segundo espera o primeiro commitar e lê o
+		// valor atualizado. O `SomaEstornos` roda na mesma transação, então
+		// enxerga o que o primeiro gravou.
 		if in.EstornoDeID != nil {
-			original, err := q.GetTransaction(ctx, *in.EstornoDeID)
+			original, err := q.GetTransactionForUpdate(ctx, *in.EstornoDeID)
 			if err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return fmt.Errorf("%w: estorno de transação inexistente", ErrCampoInvalido)
@@ -175,7 +181,7 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 			Competencia:       competencia,
 		})
 		if err != nil {
-			return err
+			return classificarErroBanco(err, camposDeTransacao())
 		}
 		t := transacaoDeCampos(
 			l.ID, l.Kind, l.Status, l.Amount, l.Description, l.OccurredOn, l.Competencia,
@@ -308,7 +314,7 @@ func (s *TransacoesService) EditarTransacao(ctx context.Context, userID string, 
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNaoEncontrado
 			}
-			return err
+			return classificarErroBanco(err, camposDeTransacao())
 		}
 		t := transacaoDeCampos(
 			l.ID, l.Kind, l.Status, l.Amount, l.Description, l.OccurredOn, l.Competencia,

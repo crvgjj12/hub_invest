@@ -165,7 +165,7 @@ func (s *CategoriasService) CriarCategoria(ctx context.Context, userID string, i
 			Color:    textoDe(in.Cor),
 		})
 		if err != nil {
-			return err
+			return classificarErroBanco(err, camposDeCategoria())
 		}
 		c := categoriaDeCampos(l.ID, l.ParentID, l.Name, l.Kind, l.Nature, l.Color, l.CreatedAt, l.UpdatedAt)
 		saida = &c
@@ -233,7 +233,7 @@ func (s *CategoriasService) EditarCategoria(ctx context.Context, userID string, 
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNaoEncontrado
 			}
-			return err
+			return classificarErroBanco(err, camposDeCategoria())
 		}
 		c := categoriaDeCampos(l.ID, l.ParentID, l.Name, l.Kind, l.Nature, l.Color, l.CreatedAt, l.UpdatedAt)
 		saida = &c

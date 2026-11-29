@@ -124,3 +124,17 @@ returning id, user_id, account_id, card_id, category_id, transfer_account_id,
           invoice_id, refund_of_id, recurrence_id, installment_plan_id,
           kind, status, amount, description, occurred_on, competencia,
           created_at, updated_at;
+
+-- name: GetTransactionForUpdate :one
+-- Le a transacao e trava a linha ate o fim da transacao.
+--
+-- Usado so na criacao de estorno: sem a trava, dois estornos simultaneos leem
+-- o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
+-- estorna a mesma transacao, e o segundo espera e le o valor atualizado.
+select id, user_id, account_id, card_id, category_id, transfer_account_id,
+       invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+       kind, status, amount, description, occurred_on, competencia,
+       created_at, updated_at
+from app.transactions
+where id = $1 and deleted_at is null
+for update;

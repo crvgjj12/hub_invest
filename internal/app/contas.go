@@ -182,7 +182,7 @@ func (s *ContasService) CriarConta(ctx context.Context, userID string, in ContaE
 			OpeningBalance: in.SaldoInicial,
 		})
 		if err != nil {
-			return err
+			return classificarErroBanco(err, camposDeConta())
 		}
 		c := Conta{
 			ID:           l.ID,
@@ -230,7 +230,7 @@ func (s *ContasService) EditarConta(ctx context.Context, userID string, id uuid.
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNaoEncontrado
 			}
-			return err
+			return classificarErroBanco(err, camposDeConta())
 		}
 		c := Conta{
 			ID:           l.ID,

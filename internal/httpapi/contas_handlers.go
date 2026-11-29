@@ -231,6 +231,7 @@ func contaParaContrato(c app.Conta, saldo *int64) Account {
 // para o log — que não tem conteúdo sensível.
 func responderErroApp(w http.ResponseWriter, err error) {
 	var campoErr *erroDeCampo
+	var refErr *app.ErroDeReferencia
 	switch {
 	case errors.As(err, &campoErr):
 		WriteErrorComCampos(w, http.StatusBadRequest, "campo_invalido",
@@ -239,6 +240,16 @@ func responderErroApp(w http.ResponseWriter, err error) {
 				Field   string `json:"field"`
 				Message string `json:"message"`
 			}{{Field: campoErr.campo, Message: campoErr.Error()}})
+	case errors.As(err, &refErr):
+		// Referência que não serve: 400 com o campo. A mensagem é a MESMA
+		// para "não existe" e "é de outra pessoa", de propósito: dizer a
+		// diferença transformaria a API num oráculo de existência.
+		WriteErrorComCampos(w, http.StatusBadRequest, "campo_invalido",
+			refErr.Error(),
+			[]struct {
+				Field   string `json:"field"`
+				Message string `json:"message"`
+			}{{Field: refErr.Campo, Message: refErr.Error()}})
 	case errors.Is(err, app.ErrCampoInvalido):
 		WriteError(w, http.StatusBadRequest, "campo_invalido", err.Error())
 	case errors.Is(err, app.ErrCursorInvalido):

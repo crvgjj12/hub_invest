@@ -108,6 +108,19 @@ Regra para B10:
 
 O histórico continua acessível: o filtro é do **dashboard**, não da transação. Uma transação de conta excluída ainda aparece se o usuário consultar o histórico daquela conta por id.
 
+### SEG-11 · Estorno concorrente e referência cruzada (resolvido no B06)
+
+**Origem:** revisão do Cibersegurança · **Resolvido no B06**
+
+Dois pontos apontados na revisão do B06:
+
+**1. Estorno concorrente.** A conferência lia a soma dos estornos e inseria depois, sem trava: dois estornos simultâneos liam o mesmo "já estornado = 0" e a soma passava do original. **Resolvido** com `GetTransactionForUpdate` (`SELECT ... FOR UPDATE`) na linha do original, dentro da mesma transação. A segunda tentativa espera o commit da primeira e lê o valor atualizado.
+Prova: `TestEstornosConcorrentesNaoPassamDoOriginal` dispara 10 goroutines de 3.000 em original de 10.000 e confere que só 3 passam e que a soma no banco nunca passa do original.
+**Na fase hospedada a trava continua obrigatória** — o custo é latência sob concorrência, e a alternativa (soma inflada) é pior.
+
+**2. Referência a registro de outro usuário virava 500.** Transação apontando para conta, cartão ou categoria de outra pessoa violava a FK e caía no `default` do switch. **Resolvido** com `classificarErroBanco`: violação de FK (`23503`) vira `ErroDeReferencia` com o campo, que o handler traduz para 400 `campo_invalido`.
+A mensagem **não** distingue "não existe" de "é de outro usuário", de propósito: dizer a diferença transformaria a API num oráculo de existência.
+
 ## Resolvido
 
 | Item | Como foi resolvido |

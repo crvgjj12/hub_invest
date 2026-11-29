@@ -39,6 +39,12 @@ type Querier interface {
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	GetTransaction(ctx context.Context, id uuid.UUID) (GetTransactionRow, error)
+	// Le a transacao e trava a linha ate o fim da transacao.
+	//
+	// Usado so na criacao de estorno: sem a trava, dois estornos simultaneos leem
+	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
+	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
+	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
