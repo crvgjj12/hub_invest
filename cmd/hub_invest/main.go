@@ -66,7 +66,10 @@ func run(addr string) error {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.NewHandler(httpapi.New(), op))
+	// O logger de requisição fica por fora de todas as defesas: registra a
+	// requisição que chegou, inclusive a que foi recusada por Host.
+	apiHandler := httpapi.WithRequestLog(slog.Default(), httpapi.NewHandler(httpapi.New(), op))
+	mux.Handle("/api/", apiHandler)
 
 	ui, ok := webui.Handler()
 	if ok {

@@ -73,6 +73,26 @@ O Taskfile chamava `hubctl check` sem CA, e o comando falhava. Pior: como o doc 
 
 **Resolvido:** `HUB_DB_CA_FILE` é repassada como `--ca-file` em `migrate`, `migrate-status` e `db-check`, e `docs/brain/banco-de-dados.md` documenta a variável como obrigatória.
 
+### SEG-8 · A entropia do DPAPI é constante no código
+
+**Origem:** revisão do B02-local · **Aceito com limite documentado**
+
+O cofre usa DPAPI com entropia adicional fixa (`"hub_invest.v1"`), amarrando o blob a este app: outro programa do mesmo usuário não decifra só com DPAPI.
+
+O limite: a entropia **não é segredo** — está no binário. Ela protege contra outro programa que roube o arquivo, não contra quem já tem o binário e a sessão do usuário. Se o atacante executa código como o usuário, DPAPI abre o cofre; isso é inerente a DPAPI de escopo de usuário.
+
+Decisão: manter constante. Uma entropia aleatória por instalação exigiria guardá-la em algum lugar — e esse lugar teria o mesmo problema, com mais uma peça para dar errado. A proteção relevante (só o usuário lê) é a DACL e o escopo DPAPI.
+
+### SEG-9 · Log de requisição não registra token, e-mail nem `user_id`
+
+**Origem:** revisão do QA · **Resolvido no B02-local**
+
+O logger de requisição registra método, caminho **sem query string**, status, tamanho e duração. Não registra token, e-mail, cookie, `user_id` nem corpo.
+
+Motivo de omitir a query: `?email=...` ou `?access_token=...` transformaria o log em arquivo com dado pessoal. Motivo de omitir o `user_id`: correlacionar requisições pelo sujeito é conveniência, e conveniência não justifica identificador de pessoa em disco.
+
+**Provado em teste:** `TestLogNaoVazaTokenNemEmail` captura a saída real do logger durante uma requisição autenticada e falha se aparecer token, payload do token, e-mail, cookie, `sub` ou query.
+
 ## Resolvido
 
 | Item | Como foi resolvido |
@@ -82,3 +102,4 @@ O Taskfile chamava `hubctl check` sem CA, e o comando falhava. Pior: como o doc 
 | Migration de RLS esquecia tabela nova | `00008` percorre todo o schema por laço (B04b) |
 | `hubctl` sem TLS verificado | Passa por `parseConfig` e confere `pg_stat_ssl` (B02-local, SEG-6) |
 | `task db-check` sem CA | `HUB_DB_CA_FILE` repassada pelo Taskfile (B02-local, SEG-7) |
+| Log podia vazar token | Logger registra só método, caminho sem query, status e duração (B02-local, SEG-9) |
