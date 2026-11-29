@@ -1,0 +1,19 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    // Em dev, o front fala com a API Go local.
+    proxy: {
+      "/api": "http://127.0.0.1:3333",
+    },
+  },
+  build: {
+    // Vai direto para a pasta embutida pelo go:embed.
+    outDir: "../internal/webui/dist",
+    // Não limpa: preserva o .gitignore que mantém a pasta no Git.
+    emptyOutDir: false,
+    sourcemap: false,
+  },
+});

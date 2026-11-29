@@ -1,0 +1,4 @@
+# Gerado por `task build` (vite). Mantém a pasta existente para o go:embed
+# funcionar antes do primeiro build do front.
+*.html
+assets/

@@ -1,0 +1,56 @@
+version: "3"
+
+vars:
+  GO_PKG: github.com/crvgjj12/hub_invest
+  OPENAPI: api/openapi.yaml
+
+tasks:
+  gen:
+    desc: Gera código Go e tipos TS a partir de api/openapi.yaml
+    cmds:
+      - oapi-codegen -config api/oapi-codegen.yaml {{.OPENAPI}}
+      - cmd: cd web && pnpm exec openapi-typescript ../{{.OPENAPI}} -o src/api/schema.gen.ts
+        platforms: [windows, linux, darwin]
+
+  check-gen:
+    desc: Falha se o contrato mudou sem regerar o código
+    cmds:
+      - task: gen
+      - cmd: git diff --exit-code -- internal/httpapi/api.gen.go web/src/api/schema.gen.ts
+        ignore_error: false
+
+  lint:
+    desc: Lint Go e Web
+    cmds:
+      - go vet ./...
+      - cmd: cd web && pnpm lint
+        platforms: [windows, linux, darwin]
+    deps: [gen]
+
+  test:
+    desc: Testes Go e Web
+    cmds:
+      - go test ./...
+      - cmd: cd web && pnpm test
+        platforms: [windows, linux, darwin]
+
+  build:
+    desc: Compila o binário com o front embutido
+    deps: [gen]
+    cmds:
+      - cmd: cd web && pnpm build
+        platforms: [windows, linux, darwin]
+      - cmd: go build -trimpath -ldflags "-s -w" -o bin/hub_invest.exe ./cmd/hub_invest
+        platforms: [windows]
+      - cmd: go build -trimpath -ldflags "-s -w" -o bin/hub_invest ./cmd/hub_invest
+        platforms: [linux, darwin]
+
+  dev:
+    desc: Sobe a API local (o front roda com cd web && pnpm dev)
+    cmds:
+      - go run ./cmd/hub_invest
+
+  tidy:
+    desc: Organiza go.mod/go.sum
+    cmds:
+      - go mod tidy

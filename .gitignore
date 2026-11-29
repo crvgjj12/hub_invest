@@ -15,7 +15,6 @@ Planejamento_Financeiro.html
 
 # Dependências e build (stack definida pelo CTO; entradas cobrem Go e Node)
 node_modules/
-dist/
 build/
 coverage/
 out/
@@ -23,6 +22,10 @@ bin/
 tmp/
 *.exe
 *.log
+
+# A pasta do front embutido precisa existir no Git para o go:embed compilar
+internal/webui/dist/*
+!internal/webui/dist/.gitignore
 
 # Cache do graphify (regenerável); o grafo em si é versionado
 graphify-out/cache/

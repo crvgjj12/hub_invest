@@ -1,0 +1,9 @@
+package: httpapi
+
+generate:
+  models: true
+  std-http-server: true
+
+output: internal/httpapi/api.gen.go
+output-options:
+  skip-prune: false
