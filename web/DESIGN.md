@@ -1,35 +1,38 @@
 ﻿# DESIGN.md — hub_invest (Identidade Visual e Diretrizes)
 
-## 1. Direção Estética: "Precision Ledger"
+## 1. Direção Estética: "Digital Bank & Wealth Ledger"
 
-O `hub_invest` é um livro-razão pessoal de alta precisão. A interface prioriza legibilidade numérica, calma visual e hierarquia clara entre saldos, limites e ações do mês.
+Inspirado em **Kinvo**, antiga **RealValor** e **apps de bancos digitais** (referências visuais locais em `inspiracao/`, não versionadas): estética limpa, moderna, com contraste claro entre fundo neutro e cards, alta legibilidade para números financeiros, cartões, faturas, fluxo de caixa e patrimônio.
 
-- **Referências de densidade e clareza:** Stripe Dashboard (alinhamento tabular e hierarquia de cartões), Linear (navegação enxuta e atalhos de teclado), Wise (clareza em valores monetários e estados de transação).
-- **Proibições estéticas (Anti-Slop):**
-  - Proibido usar gradientes roxos/índigo genéricos, *glassmorphism* decorativo ou sombras coloridas.
-  - Proibido usar fontes externas (Google Fonts, CDNs) — usar exclusivamente a pilha nativa do sistema com `tabular-nums` para números.
-  - Proibido usar valores hexadecimais (`#...`) ou `rgb()` soltos em componentes JSX; toda cor vem de tokens semânticos CSS.
-  - Proibido encher a tela com *badges* decorativas ou grids simétricos de 3 cards idênticos sem propósito.
+- **Pilares:**
+  - **Hierarquia numérica clara:** valores principais em destaque (`tabular-nums`, peso semibold, tracking ajustado), rótulos curtos acima e contexto discreto abaixo.
+  - **Card Hero de Saldo / Cartão:** superfície escura esmeralda-carbono (`--hero`) destacando o saldo disponível com acesso rápido ao modo discreto, contrastando com cards limpos (`--surface`) de receitas e despesas.
+  - **Proibições estéticas (Anti-Slop):**
+    - Proibido usar gradientes roxos/índigo genéricos ou *glassmorphism* decorativo.
+    - Proibido usar fontes externas (Google Fonts, CDNs) — usar exclusivamente a pilha nativa do sistema com `tabular-nums`.
+    - Proibido usar valores hexadecimais (`#...`) ou `rgb()` soltos em componentes JSX; toda cor vem de tokens semânticos CSS.
 
 ## 2. Tokens Semânticos
 
 | Token | Papel | Claro (`:root`) | Escuro (`.dark`) |
 |---|---|---|---|
-| `--bg` | Fundo da página | `#F6F5F0` (papel quente) | `#0E1113` (ardósia profunda) |
-| `--surface` | Cards e painéis | `#FFFFFF` | `#161A1D` |
-| `--surface-elevated` | Hover, cabeçalhos e barras | `#EFECE4` | `#1E2428` |
-| `--fg` | Texto principal | `#14171A` | `#F1F3F5` |
-| `--muted` | Texto secundário / rótulos | `#57606A` | `#94A3B8` |
-| `--border` | Divisores e bordas sutis | `#DDD9CE` | `#272E35` |
-| `--accent` | Ação primária / positivo | `#0F766E` (verde-petróleo) | `#14B8A6` |
-| `--accent-fg` | Texto sobre `--accent` | `#FFFFFF` | `#062420` |
-| `--warning` | Alerta (70% / atenção) | `#B45309` | `#F59E0B` |
-| `--destructive` | Erro / 90% / exclusão | `#B91C1C` | `#F87171` |
+| `--bg` | Fundo da página | `#F4F5F7` | `#0B0E11` |
+| `--surface` | Cards e painéis | `#FFFFFF` | `#14191F` |
+| `--surface-elevated` | Hover, cabeçalhos e barras | `#EAEDF1` | `#1C232B` |
+| `--hero` | Card destaque de saldo/cartão | `#0F3D36` | `#113832` |
+| `--hero-fg` | Texto sobre `--hero` | `#F8FAFC` | `#F8FAFC` |
+| `--fg` | Texto principal | `#0F172A` | `#F1F5F9` |
+| `--muted` | Texto secundário / rótulos | `#64748B` | `#94A3B8` |
+| `--border` | Divisores e bordas sutis | `#E2E8F0` | `#222933` |
+| `--accent` | Ação primária / positivo | `#0D9488` | `#10B981` |
+| `--accent-soft` | Realce suave de navegação/tag | `#CCFBF1` | `#064E3B` |
+| `--accent-fg` | Texto sobre `--accent` | `#FFFFFF` | `#052E24` |
+| `--warning` | Alerta (70% / atenção) | `#D97706` | `#F59E0B` |
+| `--destructive` | Erro / 90% / exclusão | `#DC2626` | `#F87171` |
 
 ## 3. Tipografia, Espaçamento e Movimento
 
-- **Fontes:** `system-ui, -apple-system, "Segoe UI", sans-serif` (UI) e `ui-monospace, "Cascadia Mono", Consolas, monospace` (códigos/valores quando necessário).
-- **Números financeiros:** Sempre `font-variant-numeric: tabular-nums` e alinhamento consistente para facilitar leitura vertical.
-- **Escala de espaçamento:** Múltiplos de `4px` (`0.25rem`). Áreas de toque mínimas de `44px` (`min-h-11`) em mobile.
-- **Responsividade:** *Mobile-first* a partir de `360px` (navegação inferior/menu recolhível) até `1280px+` (sidebar fixa lateral), sem rolagem horizontal.
-- **Acessibilidade:** Contraste mínimo WCAG AA, `:focus-visible` nítido com `--accent`, *skip link*, HTML semântico e respeito a `@media (prefers-reduced-motion: reduce)`.
+- **Fontes:** `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (UI) e `ui-monospace, "Cascadia Mono", Consolas, monospace` (identificadores).
+- **Números financeiros:** Sempre `font-variant-numeric: tabular-nums`.
+- **Raios e ritmo:** Cards em `rounded-2xl` (`1rem`), controles em `rounded-lg` (`0.5rem`), escala de espaçamento em múltiplos de `4px`, toque mínimo de `44px` em mobile (`360px`+).
+- **Acessibilidade:** Contraste WCAG AA, `:focus-visible` nítido com `--accent`, *skip link*, HTML semântico e `@media (prefers-reduced-motion: reduce)`.

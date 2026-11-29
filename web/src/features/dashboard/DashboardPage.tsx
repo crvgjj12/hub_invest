@@ -1,13 +1,15 @@
 ﻿import { useQuery } from "@tanstack/react-query";
-import { LayoutDashboard, Wallet } from "lucide-react";
+import { Eye, EyeOff, LayoutDashboard, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 
 export default function DashboardPage() {
+  const { isDiscrete, toggleDiscrete } = useDiscreteMode();
   const healthQuery = useQuery({
     queryKey: ["health"],
     queryFn: async () => {
@@ -19,11 +21,11 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Resumo do mês</h1>
           <p className="text-sm text-muted">
-            Visão consolidada de receitas, despesas, saldo e faturas.
+            Visão consolidada de saldo, receitas, despesas e faturas.
           </p>
         </div>
         <Link to="/contas">
@@ -46,32 +48,48 @@ export default function DashboardPage() {
       {healthQuery.isSuccess && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Card className="bg-hero text-hero-fg border-transparent">
+              <CardHeader className="flex-row items-start justify-between space-y-0">
+                <div className="space-y-1">
+                  <CardDescription className="text-hero-fg/75">Saldo disponível</CardDescription>
+                  <CardTitle className="text-2xl sm:text-3xl font-semibold">
+                    <MoneyValue cents={0} />
+                  </CardTitle>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleDiscrete}
+                  aria-label={isDiscrete ? "Mostrar saldo" : "Ocultar saldo"}
+                  className="rounded-lg p-2 text-hero-fg/80 hover:bg-white/10 hover:text-hero-fg transition-colors cursor-pointer"
+                >
+                  {isDiscrete ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </CardHeader>
+              <CardContent className="text-xs text-hero-fg/75">0% comprometido no mês</CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardDescription>Receitas do mês</CardDescription>
-                <CardTitle className="text-xl">
+                <CardTitle className="text-2xl font-semibold">
                   <MoneyValue cents={0} />
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted">Previsto e realizado</CardContent>
             </Card>
+
             <Card>
               <CardHeader>
                 <CardDescription>Despesas do mês</CardDescription>
-                <CardTitle className="text-xl">
+                <CardTitle className="text-2xl font-semibold">
                   <MoneyValue cents={0} />
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted">Contas e faturas</CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardDescription>Saldo disponível</CardDescription>
-                <CardTitle className="text-xl">
-                  <MoneyValue cents={0} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted">0% comprometido</CardContent>
             </Card>
           </div>
 

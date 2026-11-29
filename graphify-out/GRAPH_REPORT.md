@@ -1,17 +1,17 @@
 # Graph Report - hub_invest  (2026-11-28)
 
 ## Corpus Check
-- 89 files · ~14,538 words
+- 89 files · ~14,653 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 5)
 
 ## Summary
-- 560 nodes · 844 edges · 52 communities (44 shown, 8 thin omitted)
+- 560 nodes · 847 edges · 52 communities (44 shown, 8 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `594be522`
+- Built from commit: `c65369b2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,8 +29,8 @@
 - tasks
 - compilerOptions
 - compilerOptions
-- _indice.md
-- D6 — O que fica no disco local
+- D3 — Pagar fatura é transferência
+- D7-removida.md
 - oapi-codegen.yaml
 - Como rodar e buildar
 - .oxlintrc.json
@@ -47,11 +47,11 @@
 - P8 — Credencial de migração não fica no disco
 - Segurança — regras e portões
 - App.tsx
-- D5 — Banco: Supabase Postgres + Auth
-- P2 — Auto-lock por inatividade
+- Como sincronizar este Vault
+- status-fases.md
 - pnpm-workspace.yaml
 - React + TypeScript + Vite
-- Decisões — índice
+- Arquitetura v3 (Go + TypeScript + Supabase)
 - tsconfig.json
 - github.com/crvgjj12/hub_invest
 - ADDED Requirements
@@ -62,9 +62,9 @@
 - openapi-typescript
 - @testing-library/react
 - typescript
+- Tarefas — mapa e dependências
 - scripts
-- D2 — Competência de compra no cartão
-- D7 — Removida
+- _indice.md
 - DESIGN.md
 - f01-base-app/design.md
 
@@ -75,9 +75,9 @@
 4. `compilerOptions` - 15 edges
 5. `react` - 14 edges
 6. `AppRoutes()` - 13 edges
-7. `do()` - 12 edges
-8. `lucide-react` - 11 edges
-9. `DashboardPage()` - 11 edges
+7. `DashboardPage()` - 12 edges
+8. `do()` - 12 edges
+9. `lucide-react` - 11 edges
 10. `Button()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -130,8 +130,8 @@ Cohesion: 0.09
 Nodes (17): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), allowedHost(), allowedOrigin(), New() (+9 more)
 
 ### Community 9 - "00-indice.md"
-Cohesion: 0.06
-Nodes (29): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+21 more)
+Cohesion: 0.22
+Nodes (7): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral
 
 ### Community 10 - "tasks"
 Cohesion: 0.07
@@ -145,13 +145,13 @@ Nodes (25): compilerOptions, allowArbitraryExtensions, allowImportingTsExtension
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
-### Community 13 - "_indice.md"
-Cohesion: 0.25
+### Community 13 - "D3 — Pagar fatura é transferência"
+Cohesion: 0.50
 Nodes (4): Consequências, Contexto, D3 — Pagar fatura é transferência, Decisão
 
-### Community 14 - "D6 — O que fica no disco local"
-Cohesion: 0.40
-Nodes (4): Consequências, Contexto, D6 — O que fica no disco local, Decisão
+### Community 14 - "D7-removida.md"
+Cohesion: 0.13
+Nodes (12): Consequências, Contexto, D6 — O que fica no disco local, Decisão, D7 — Removida, O que era, O que substitui, Por que saiu (+4 more)
 
 ### Community 15 - "oapi-codegen.yaml"
 Cohesion: 0.25
@@ -166,8 +166,8 @@ Cohesion: 0.33
 Nodes (5): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema
 
 ### Community 18 - "schema.gen.ts"
-Cohesion: 0.29
-Nodes (6): apiClient, components, $defs, operations, paths, webhooks
+Cohesion: 0.33
+Nodes (5): components, $defs, operations, paths, webhooks
 
 ### Community 19 - "D1 — Compra no cartão e fechamento da fatura"
 Cohesion: 0.40
@@ -210,20 +210,20 @@ Cohesion: 0.40
 Nodes (4): Consequências, P8 — Credencial de migração não fica no disco, Por quê, Proposta
 
 ### Community 29 - "Segurança — regras e portões"
-Cohesion: 0.40
-Nodes (5): Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02, Segurança — regras e portões
+Cohesion: 0.18
+Nodes (9): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão, Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02 (+1 more)
 
 ### Community 30 - "App.tsx"
 Cohesion: 0.07
-Nodes (53): lucide-react, react, react-router, @tanstack/react-query, createAppQueryClient(), AccountsPage, App(), AppProviders() (+45 more)
+Nodes (54): lucide-react, react, react-router, @tanstack/react-query, apiClient, createAppQueryClient(), AccountsPage, App() (+46 more)
 
-### Community 31 - "D5 — Banco: Supabase Postgres + Auth"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão
+### Community 31 - "Como sincronizar este Vault"
+Cohesion: 0.29
+Nodes (6): Como, Como sincronizar este Vault, Estado padrão do Obsidian no Git, O que atualizar, Proibido, Quando atualizar
 
-### Community 32 - "P2 — Auto-lock por inatividade"
-Cohesion: 0.50
-Nodes (4): P2 — Auto-lock por inatividade, Por quê, Proposta, Se recusada
+### Community 32 - "status-fases.md"
+Cohesion: 0.29
+Nodes (6): Ambiente instalado, Bloqueios atuais, Liberado agora, Onda 0 â€” setup, Onda 1 — Frontend, Verificado em B00B
 
 ### Community 33 - "pnpm-workspace.yaml"
 Cohesion: 0.50
@@ -233,9 +233,9 @@ Nodes (3): allowBuilds, esbuild, onlyBuiltDependencies
 Cohesion: 0.50
 Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScript + Vite
 
-### Community 35 - "Decisões — índice"
-Cohesion: 0.67
-Nodes (3): Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
+### Community 35 - "Arquitetura v3 (Go + TypeScript + Supabase)"
+Cohesion: 0.33
+Nodes (5): Arquitetura v3 (Go + TypeScript + Supabase), Fluxo de uma requisição, Onde mora cada segredo, Peças, Regra central
 
 ### Community 39 - "ADDED Requirements"
 Cohesion: 0.08
@@ -257,21 +257,21 @@ Nodes (8): @tailwindcss/vite, vite, @vitejs/plugin-react, vitest, @tailwindcss/v
 Cohesion: 0.31
 Nodes (8): ThemeContext, ThemeContextValue, ThemeMode, getSystemTheme(), readStoredTheme(), ThemeProvider(), cycleTheme(), setTheme()
 
+### Community 47 - "Tarefas — mapa e dependências"
+Cohesion: 0.40
+Nodes (5): API, Domínio e dados, Ordem de execução, Setup, Tarefas — mapa e dependências
+
 ### Community 48 - "scripts"
 Cohesion: 0.33
 Nodes (6): scripts, build, dev, lint, test, typecheck
 
-### Community 51 - "D2 — Competência de compra no cartão"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
-
-### Community 52 - "D7 — Removida"
-Cohesion: 0.50
-Nodes (4): D7 — Removida, O que era, O que substitui, Por que saiu
+### Community 51 - "_indice.md"
+Cohesion: 0.22
+Nodes (7): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão, Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
 
 ### Community 53 - "DESIGN.md"
 Cohesion: 0.50
-Nodes (3): 1. Direção Estética: "Precision Ledger", 2. Tokens Semânticos, 3. Tipografia, Espaçamento e Movimento
+Nodes (3): 1. Direção Estética: "Digital Bank & Wealth Ledger", 2. Tokens Semânticos, 3. Tipografia, Espaçamento e Movimento
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `github.com/crvgjj12/hub_invest`
@@ -293,5 +293,5 @@ _Questions this graph is uniquely positioned to answer:_
   _Cohesion score 0.08792270531400966 - nodes in this community are weakly interconnected._
 - **Should `main.go` be split into smaller, more focused modules?**
   _Cohesion score 0.09146341463414634 - nodes in this community are weakly interconnected._
-- **Should `00-indice.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.058823529411764705 - nodes in this community are weakly interconnected._
+- **Should `tasks` be split into smaller, more focused modules?**
+  _Cohesion score 0.07386363636363637 - nodes in this community are weakly interconnected._
