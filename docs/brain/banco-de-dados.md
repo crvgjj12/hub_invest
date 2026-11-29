@@ -64,15 +64,30 @@ Constraints que valem no banco, não só no Go:
 ## Migrar
 
 ```bash
-# A credencial do migrator NÃO vai por argumento: use variável de ambiente
-# ou digite quando pedido (sem eco).
+# A credencial NÃO vai por argumento de linha de comando: use variável de
+# ambiente ou digite quando pedido (sem eco).
 export HUB_MIGRATOR_DSN='postgres://...?sslmode=verify-full'
+
+# A CA é obrigatória em TODA operação que fala com o banco, inclusive
+# migrate e status. Sem ela, o comando falha citando a CA.
+export HUB_DB_CA_FILE=/caminho/para/ca.pem
+
 task migrate           # aplica pendentes
 task migrate-status    # lista pendentes
 task db-check          # confere conexão e esquema (credencial do app)
 ```
 
+O Taskfile repassa `HUB_DB_CA_FILE` como `--ca-file`; chamando o binário
+direto, o caminho é o mesmo: `hubctl migrate --ca-file ca.pem`.
+
 Repetir `task migrate` não muda nada: o goose registra a versão aplicada.
+
+**TLS também na migração.** `hubctl migrate` e `status` passam pelo mesmo
+`parseConfig` da API: a DSN é reescrita para `sslmode=verify-full`, a CA vai
+para um arquivo temporário restrito e a sessão é conferida em `pg_stat_ssl`
+antes de aplicar qualquer migration. Uma DSN com `sslmode=disable` é recusada,
+mesmo com CA informada — antes, `sql.Open` aceitava a DSN crua e aplicava
+migration sem TLS.
 
 ## Quando uma migration muda
 

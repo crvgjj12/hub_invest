@@ -1,11 +1,11 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
 // Version é informada pelo main no build.
@@ -14,6 +14,7 @@ var Version = "dev"
 // Server implementa ServerInterface gerada de api/openapi.yaml.
 type Server struct{}
 
+// New devolve o servidor.
 func New() *Server { return &Server{} }
 
 func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
@@ -38,25 +39,90 @@ func notImplemented(w http.ResponseWriter) {
 	WriteError(w, http.StatusNotImplemented, "nao_implementado", "rota publicada no contrato, sem implementação nesta etapa")
 }
 
-// NewHandler monta as rotas geradas com a checagem de Host/Origin e a
-// exigência de autenticação.
-func NewHandler(si ServerInterface) http.Handler {
-	mux := http.NewServeMux()
-	HandlerFromMux(si, mux)
-	return withOriginCheck(withAuth(mux))
+// Opcoes agrupa as dependências do handler HTTP.
+type Opcoes struct {
+	// Auth configura a validação de token.
+	Auth AuthConfig
+	// ReauthWindow é a janela para operações destrutivas.
+	ReauthWindow time.Duration
+	// HSTS só faz sentido em HTTPS; em localhost fica desligado.
+	HSTS bool
 }
 
-// withAuth exige JWT em toda rota de dados e responde 401 enquanto a B02 não
-// existe. O token nunca é lido do corpo nem da URL: só do cabeçalho.
-func withAuth(next http.Handler) http.Handler {
+// NewHandler monta as rotas com todas as defesas de borda.
+//
+// Ordem: cabeçalhos → Host/Origin → auth → idempotência.
+//
+// Autenticação vem **antes** da idempotência de propósito: sem token, a
+// resposta é 401, sempre. Se a checagem de `Idempotency-Key` viesse primeiro,
+// uma rota protegida responderia 400 antes de negar o acesso — e o cliente
+// sem credencial descobriria detalhes do contrato.
+func NewHandler(si ServerInterface, op Opcoes) http.Handler {
+	mux := http.NewServeMux()
+	HandlerFromMux(si, mux)
+	return MontarCompleto(op.Auth, op.ReauthWindow, op.HSTS, mux)
+}
+
+// withSecurityHeaders põe os cabeçalhos que o navegador precisa.
+func withSecurityHeaders(hsts bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/v1/") {
-			next.ServeHTTP(w, r)
-			return
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		// CSP: nada de script inline, nada de origem externa além do próprio
+		// app e do projeto Supabase (login).
+		h.Set("Content-Security-Policy",
+			"default-src 'self'; "+
+				"script-src 'self'; "+
+				"style-src 'self' 'unsafe-inline'; "+
+				"img-src 'self' data:; "+
+				"connect-src 'self' https://*.supabase.co; "+
+				"frame-ancestors 'none'; "+
+				"base-uri 'none'; "+
+				"form-action 'self'")
+		if hsts {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
-		// Até a B02 não há validação de JWT: nada é autenticado e nada vaza.
-		// A B02 troca este bloco pela validação por JWKS.
-		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "autenticação indisponível nesta etapa")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withIdempotency exige `Idempotency-Key` nas rotas que o contrato marca como
+// repetíveis. Ausente é 400, não 500: é erro do cliente, e a resposta precisa
+// dizer qual campo falta.
+func withIdempotency(next http.Handler) http.Handler {
+	// Rotas que exigem a chave, do contrato de B04a.
+	exigem := map[string]bool{
+		"POST /api/v1/import/legacy":        true,
+		"POST /api/v1/import/legacy/commit": true,
+		"GET /api/v1/privacy/export":        true,
+		"DELETE /api/v1/privacy/account":    true,
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if exigem[r.Method+" "+r.URL.Path] {
+			chave := r.Header.Get("Idempotency-Key")
+			if strings.TrimSpace(chave) == "" {
+				var e Error
+				e.Error.Code = "campo_obrigatorio"
+				e.Error.Message = "cabeçalho Idempotency-Key é obrigatório nesta operação"
+				f := []struct {
+					Field   string `json:"field"`
+					Message string `json:"message"`
+				}{{Field: "Idempotency-Key", Message: "informe uma chave única (16 a 128 caracteres)"}}
+				e.Error.Fields = &f
+				writeJSON(w, http.StatusBadRequest, e)
+				return
+			}
+			if len(chave) < 16 || len(chave) > 128 {
+				WriteError(w, http.StatusBadRequest, "campo_invalido",
+					"Idempotency-Key precisa ter entre 16 e 128 caracteres")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -90,18 +156,4 @@ func allowedOrigin(origin string) bool {
 		return false
 	}
 	return allowedHost(rest)
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-// WriteError responde no formato único de erro do contrato.
-func WriteError(w http.ResponseWriter, status int, code, msg string) {
-	var e Error
-	e.Error.Code = code
-	e.Error.Message = msg
-	writeJSON(w, status, e)
 }

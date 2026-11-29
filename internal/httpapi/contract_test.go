@@ -15,7 +15,7 @@ func do(t *testing.T, method, path string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, "http://127.0.0.1:3333"+path, strings.NewReader("{}"))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	httpapi.NewHandler(httpapi.New()).ServeHTTP(rec, req)
+	httpapi.NewHandler(httpapi.New(), httpapi.Opcoes{}).ServeHTTP(rec, req)
 	return rec
 }
 

@@ -17,6 +17,7 @@ Vault Obsidian em Markdown puro, versionado no Git. Qualquer agente consulta ant
 | [[dominio]] | regras de dinheiro, parcelas, fatura e saldo |
 | [[contrato-api]] | contrato OpenAPI, convenções e estado de cada rota |
 | [[banco-de-dados]] | RLS, papéis, migrations, TLS e como migrar |
+| [[autenticacao]] | JWT, MFA, cofre DPAPI e defesas de borda |
 | [[backlog-seguranca]] | itens abertos pela Cibersegurança, com prazo |
 | [[como-sincronizar]] | quando e como atualizar este Vault |
 

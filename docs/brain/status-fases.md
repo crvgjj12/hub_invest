@@ -94,3 +94,19 @@ Branch `backend/b01-local-db` em worktree separado.
 | `openspec validate --all` | 7 passed, 0 failed |
 
 Bug corrigido: `CardUsage` somava estorno como positivo (17000 em vez de 13000); agora subtrai.
+
+## B02-local — autenticação e segredos (worktree `hub_invest-b02`)
+
+| Item | Estado |
+|---|---|
+| JWT por JWKS com `iss`, `aud`, `exp` e `aal2` | feito |
+| `none` e `HS256` recusados | provado em teste |
+| `user_id` só do token (corpo/URL ignorados) | provado em teste |
+| Troca de chave sem reiniciar, com cooldown | provado em teste |
+| Cofre DPAPI + DACL de 1 ACE efetiva, herança desligada | provado em teste |
+| Rate limit, CSP, `Idempotency-Key` 400, reauth | provado em teste |
+| Anti-bypass do `withAuth` | provado em teste |
+| hubctl migrate/status com TLS verify-full | provado em teste |
+| 147 testes, 6 pacotes | ok com Docker |
+
+Branch `backend/b02-auth`, com `main` (c7f3a75) já integrada.

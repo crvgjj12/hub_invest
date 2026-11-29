@@ -19,7 +19,7 @@ func TestEnderecoNaoLoopbackRecusado(t *testing.T) {
 func TestRotasRespondem(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/health", nil)
-	httpapi.NewHandler(httpapi.New()).ServeHTTP(rec, req)
+	httpapi.NewHandler(httpapi.New(), httpapi.Opcoes{}).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, quer 200", rec.Code)

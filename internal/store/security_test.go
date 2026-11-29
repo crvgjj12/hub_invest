@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/crvgjj12/hub_invest/internal/store"
 )
 
 // TestNenhumaSenhaNoRepositorio é o critério de Cyber: nenhum arquivo
@@ -20,7 +18,6 @@ func TestNenhumaSenhaNoRepositorio(t *testing.T) {
 		t.Fatalf("raiz: %v", err)
 	}
 
-	// Padrões que aparecem quando alguém cola um segredo no código.
 	proibidos := []*regexp.Regexp{
 		regexp.MustCompile(`postgres(ql)?://[^"\s]*:[^"\s]*@`),
 		regexp.MustCompile(`(?i)password\s*[:=]\s*["'][^"']+["']`),
@@ -34,7 +31,6 @@ func TestNenhumaSenhaNoRepositorio(t *testing.T) {
 		}
 		if info.IsDir() {
 			nome := info.Name()
-			// Ignora binários, módulos e o próprio diretório de teste.
 			if nome == ".git" || nome == "node_modules" || nome == "bin" || nome == "graphify-out" {
 				return filepath.SkipDir
 			}
@@ -44,7 +40,6 @@ func TestNenhumaSenhaNoRepositorio(t *testing.T) {
 		if ext != ".go" && ext != ".sql" && ext != ".yaml" && ext != ".yml" && ext != ".md" {
 			return nil
 		}
-		// Arquivos de teste contêm DSNs fictícias: são o caso legítimo.
 		if strings.HasSuffix(caminho, "_test.go") {
 			return nil
 		}
@@ -77,8 +72,6 @@ func TestScriptDePapeisNaoTemSenha(t *testing.T) {
 		t.Fatalf("ler %s: %v", caminho, err)
 	}
 	texto := strings.ToLower(string(b))
-
-	// `password` só pode aparecer em comentário, nunca numa instrução.
 	for _, linha := range strings.Split(texto, "\n") {
 		limpa := strings.TrimSpace(linha)
 		if strings.HasPrefix(limpa, "--") {
@@ -96,7 +89,6 @@ func TestPapelCriadoSemSenhaNoBanco(t *testing.T) {
 	amb := subirPostgres(t, ctx)
 	amb.migrar(t, ctx)
 
-	// Sem senha definida, o papel não tem como autenticar por senha.
 	var temSenha bool
 	err := amb.pool.QueryRow(ctx,
 		`select coalesce(rolpassword, '') <> '' from pg_authid where rolname = 'hub_app'`).Scan(&temSenha)
@@ -108,15 +100,16 @@ func TestPapelCriadoSemSenhaNoBanco(t *testing.T) {
 	}
 }
 
-// TestHubctlMigrateAplicaPendentes roda o binário de verdade contra o banco.
-func TestHubctlMigrateAplicaPendentes(t *testing.T) {
+// TestHubctlMigrateExigeTLS executa o binário e prova que, sem CA, ele
+// recusa — o furo apontado na revisão: antes, `migrate` abria database/sql
+// sem verificar TLS.
+func TestHubctlMigrateExigeTLS(t *testing.T) {
 	if testing.Short() {
 		t.Skip("teste de integração")
 	}
 	ctx := context.Background()
 	amb := subirPostgres(t, ctx)
 
-	// Compila o hubctl.
 	dirBin := t.TempDir()
 	bin := filepath.Join(dirBin, "hubctl.exe")
 	build := exec.Command("go", "build", "-o", bin, "../../cmd/hubctl")
@@ -125,22 +118,55 @@ func TestHubctlMigrateAplicaPendentes(t *testing.T) {
 		t.Fatalf("build hubctl: %v\n%s", err, saida)
 	}
 
-	// Sem --dsn-env e sem terminal, tem que recusar em vez de travar.
+	// Sem --dsn-env e sem terminal: recusa em vez de travar.
 	semEnv := exec.Command(bin, "migrate")
 	saida, err := semEnv.CombinedOutput()
 	if err == nil {
 		t.Fatalf("migrate sem DSN deveria falhar; saída: %s", saida)
 	}
 
-	// Com a variável de ambiente.
-	cmd := exec.Command(bin, "migrate", "--dsn-env", "HUB_TEST_DSN")
+	// Com DSN mas sem CA: recusa por falta de CA, não tenta conexão insegura.
+	semCA := exec.Command(bin, "migrate", "--dsn-env", "HUB_TEST_DSN")
+	semCA.Env = append(os.Environ(), "HUB_TEST_DSN="+amb.dsn)
+	saidaSemCA, err := semCA.CombinedOutput()
+	if err == nil {
+		t.Fatalf("migrate sem CA deveria falhar; saída: %s", saidaSemCA)
+	}
+	if !strings.Contains(string(saidaSemCA), "CA") {
+		t.Errorf("mensagem não cita CA: %s", saidaSemCA)
+	}
+}
+
+// TestHubctlMigrateAplicaPendentes roda o binário com DSN e CA.
+func TestHubctlMigrateAplicaPendentes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("teste de integração")
+	}
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+
+	dirBin := t.TempDir()
+	bin := filepath.Join(dirBin, "hubctl.exe")
+	build := exec.Command("go", "build", "-o", bin, "../../cmd/hubctl")
+	build.Env = os.Environ()
+	if saida, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build hubctl: %v\n%s", err, saida)
+	}
+
+	// A CA de teste vai para um arquivo.
+	caPath := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(caPath, amb.rootPEM, 0o600); err != nil {
+		t.Fatalf("gravar CA: %v", err)
+	}
+
+	cmd := exec.Command(bin, "migrate", "--dsn-env", "HUB_TEST_DSN", "--ca-file", caPath)
 	cmd.Env = append(os.Environ(), "HUB_TEST_DSN="+amb.dsn)
 	if saida, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("migrate: %v\n%s", err, saida)
 	}
 
 	// Segunda execução: nada pendente.
-	cmd2 := exec.Command(bin, "status", "--dsn-env", "HUB_TEST_DSN")
+	cmd2 := exec.Command(bin, "status", "--dsn-env", "HUB_TEST_DSN", "--ca-file", caPath)
 	cmd2.Env = append(os.Environ(), "HUB_TEST_DSN="+amb.dsn)
 	saida2, err := cmd2.CombinedOutput()
 	if err != nil {
@@ -161,4 +187,39 @@ func TestHubctlMigrateAplicaPendentes(t *testing.T) {
 	}
 }
 
-var _ = store.Migrate
+// TestHubctlMigrateRecusaSSLModesFraco prova que a DSN com sslmode=disable é
+// recusada mesmo com CA: o modo vem da DSN, e o parseConfig barra.
+func TestHubctlMigrateRecusaSSLModesFraco(t *testing.T) {
+	if testing.Short() {
+		t.Skip("teste de integração")
+	}
+	amb := subirPostgres(t, context.Background())
+
+	dirBin := t.TempDir()
+	bin := filepath.Join(dirBin, "hubctl.exe")
+	build := exec.Command("go", "build", "-o", bin, "../../cmd/hubctl")
+	if saida, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build hubctl: %v\n%s", err, saida)
+	}
+
+	caPath := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(caPath, amb.rootPEM, 0o600); err != nil {
+		t.Fatalf("gravar CA: %v", err)
+	}
+
+	// DSN construída com sslmode=disable de propósito.
+	dsnFraco := strings.Replace(amb.dsn, "sslmode=verify-full", "sslmode=disable", 1)
+	if dsnFraco == amb.dsn {
+		t.Fatalf("não consegui montar a DSN fraca a partir de %q", amb.dsn)
+	}
+
+	cmd := exec.Command(bin, "migrate", "--dsn-env", "HUB_TEST_DSN", "--ca-file", caPath)
+	cmd.Env = append(os.Environ(), "HUB_TEST_DSN="+dsnFraco)
+	saida, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("aceitou sslmode=disable; saída: %s", saida)
+	}
+	if !strings.Contains(string(saida), "verify-full") && !strings.Contains(string(saida), "TLS") {
+		t.Errorf("mensagem não cita TLS: %s", saida)
+	}
+}

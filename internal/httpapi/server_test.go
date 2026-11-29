@@ -10,7 +10,7 @@ import (
 func do(t *testing.T, req *http.Request) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	NewHandler(New()).ServeHTTP(rec, req)
+	NewHandler(New(), Opcoes{}).ServeHTTP(rec, req)
 	return rec
 }
 

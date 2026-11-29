@@ -2,6 +2,8 @@ package store_test
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/pem"
 	"fmt"
 	"testing"
@@ -92,7 +94,9 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 	}
 
 	amb := &ambiente{host: host, port: porta.Port()}
-	amb.dsn = fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
+	// A DSN do superusuário também pede verify-full: a migration passa pelo
+	// mesmo `parseConfig` da API, e a CA de teste já foi lida abaixo.
+	amb.dsn = fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=verify-full",
 		testUser, testPass, host, amb.port, testDB)
 
 	amb.rootPEM, err = lerCertificado(host, amb.port)
@@ -100,7 +104,21 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 		t.Fatalf("ler certificado do servidor: %v", err)
 	}
 
-	amb.pool, err = pgxpool.New(ctx, amb.dsn)
+	// O pool de setup precisa da CA para falar TLS com o container.
+	poolCfg, err := pgxpool.ParseConfig(amb.dsn)
+	if err != nil {
+		t.Fatalf("parse dsn de setup: %v", err)
+	}
+	poolCA := x509.NewCertPool()
+	if !poolCA.AppendCertsFromPEM(amb.rootPEM) {
+		t.Fatalf("CA de teste inválida")
+	}
+	poolCfg.ConnConfig.TLSConfig = &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		RootCAs:    poolCA,
+		ServerName: "localhost",
+	}
+	amb.pool, err = pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		t.Fatalf("pool de setup: %v", err)
 	}
@@ -134,7 +152,7 @@ func (a *ambiente) dsnComPapel(t *testing.T, role, senha string) string {
 // migrar aplica as migrations e devolve erro para o teste decidir.
 func (a *ambiente) migrar(t *testing.T, ctx context.Context) {
 	t.Helper()
-	if err := store.Migrate(ctx, a.dsn); err != nil {
+	if err := store.Migrate(ctx, store.Config{ConnectionString: a.dsn, RootCertPEM: a.rootPEM}); err != nil {
 		t.Fatalf("migrations: %v", err)
 	}
 }

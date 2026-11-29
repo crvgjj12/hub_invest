@@ -5,8 +5,11 @@
 //	migrate   aplica as migrations pendentes (usa hub_migrator)
 //	status    lista as migrations pendentes, sem aplicar
 //	check     confere que o banco está acessível e com o esquema esperado
+//	config    grava a connection string do app cifrada por DPAPI
 //
 // A conexão do migrator é pedida na hora e nunca é guardada em disco (P8).
+// Todo caminho de conexão exige TLS `verify-full` com a CA — inclusive
+// migrate e status, que antes abriam `database/sql` sem verificar nada.
 package main
 
 import (
@@ -20,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/crvgjj12/hub_invest/internal/secure"
 	"github.com/crvgjj12/hub_invest/internal/store"
 )
 
@@ -40,6 +44,8 @@ func main() {
 		err = cmdStatus(ctx, os.Args[2:])
 	case "check":
 		err = cmdCheck(ctx, os.Args[2:])
+	case "config":
+		err = cmdConfig(ctx, os.Args[2:])
 	case "help", "-h", "--help":
 		uso()
 		return
@@ -59,9 +65,13 @@ func main() {
 func uso() {
 	fmt.Fprint(os.Stderr, `hubctl — manutenção do hub_invest
 
-  hubctl migrate --dsn-env HUB_MIGRATOR_DSN   aplica migrations pendentes
-  hubctl status  --dsn-env HUB_MIGRATOR_DSN   lista migrations pendentes
-  hubctl check   --dsn-env HUB_APP_DSN        confere conexão e esquema
+  hubctl migrate --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   aplica migrations
+  hubctl status  --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   lista pendentes
+  hubctl check   --dsn-env HUB_APP_DSN --ca-file NOME        confere conexão
+  hubctl config                                              grava a DSN do app
+
+Toda conexão exige sslmode=verify-full e a CA do servidor em --ca-file (ou na
+variável HUB_DB_CA_FILE).
 
 A connection string NÃO deve ir por argumento de linha de comando: use
 --dsn-env com o nome de uma variável de ambiente, ou omita para digitar
@@ -70,9 +80,6 @@ sem eco no terminal.
 }
 
 // lerDSN obtém a connection string sem eco e sem argumento de linha de comando.
-//
-// Nunca aceita a DSN como argumento: ela ficaria no histórico do shell e na
-// lista de processos.
 func lerDSN(envName string) (string, error) {
 	if envName != "" {
 		v := os.Getenv(envName)
@@ -81,17 +88,33 @@ func lerDSN(envName string) (string, error) {
 		}
 		return v, nil
 	}
-	// Sem terminal interativo no teste/CI: recusa em vez de travar esperando.
 	if !isTerminal() {
 		return "", errors.New("informe --dsn-env NOME (sem terminal interativo para digitar a connection string)")
 	}
-	fmt.Fprint(os.Stderr, "connection string do migrator (não aparece na tela): ")
+	fmt.Fprint(os.Stderr, "connection string (não aparece na tela): ")
 	return lerSemEco()
+}
+
+// lerCA carrega a CA do arquivo indicado, ou de HUB_DB_CA_FILE.
+func lerCA(flagValue string) ([]byte, error) {
+	caminho := flagValue
+	if caminho == "" {
+		caminho = os.Getenv("HUB_DB_CA_FILE")
+	}
+	if caminho == "" {
+		return nil, errors.New("informe --ca-file (ou HUB_DB_CA_FILE) com a CA do servidor")
+	}
+	dados, err := os.ReadFile(caminho)
+	if err != nil {
+		return nil, fmt.Errorf("ler CA %q: %w", caminho, err)
+	}
+	return dados, nil
 }
 
 func cmdMigrate(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
-	env := fs.String("dsn-env", "", "nome da variável de ambiente com a connection string")
+	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
+	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -100,8 +123,14 @@ func cmdMigrate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	caPEM, err := lerCA(*ca)
+	if err != nil {
+		return err
+	}
 
-	pendentes, err := store.MigrateStatus(ctx, dsn)
+	cfg := store.Config{ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2}
+
+	pendentes, err := store.MigrateStatus(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -112,10 +141,10 @@ func cmdMigrate(ctx context.Context, args []string) error {
 	fmt.Printf("aplicando %d migration(s) pendente(s)\n", len(pendentes))
 
 	ini := time.Now()
-	if err := store.Migrate(ctx, dsn); err != nil {
+	if err := store.Migrate(ctx, cfg); err != nil {
 		return err
 	}
-	depois, err := store.MigrateStatus(ctx, dsn)
+	depois, err := store.MigrateStatus(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -128,7 +157,8 @@ func cmdMigrate(ctx context.Context, args []string) error {
 
 func cmdStatus(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
-	env := fs.String("dsn-env", "", "nome da variável de ambiente com a connection string")
+	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
+	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -137,7 +167,14 @@ func cmdStatus(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	pendentes, err := store.MigrateStatus(ctx, dsn)
+	caPEM, err := lerCA(*ca)
+	if err != nil {
+		return err
+	}
+
+	pendentes, err := store.MigrateStatus(ctx, store.Config{
+		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2,
+	})
 	if err != nil {
 		return err
 	}
@@ -155,8 +192,8 @@ func cmdStatus(ctx context.Context, args []string) error {
 
 func cmdCheck(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
-	env := fs.String("dsn-env", "", "nome da variável de ambiente com a connection string")
-	cert := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
+	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
+	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -165,15 +202,14 @@ func cmdCheck(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if *cert == "" {
-		return errors.New("informe --ca-file com a CA do servidor")
-	}
-	ca, err := os.ReadFile(*cert)
+	caPEM, err := lerCA(*ca)
 	if err != nil {
-		return fmt.Errorf("ler CA: %w", err)
+		return err
 	}
 
-	pool, err := store.NewPool(ctx, store.Config{ConnectionString: dsn, RootCertPEM: ca, MaxConns: 1})
+	pool, err := store.NewPool(ctx, store.Config{
+		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 1,
+	})
 	if err != nil {
 		return err
 	}
@@ -184,9 +220,40 @@ func cmdCheck(ctx context.Context, args []string) error {
 		`select count(*) from information_schema.tables where table_schema = 'app'`).Scan(&tabelas); err != nil {
 		return fmt.Errorf("consultar esquema: %w", err)
 	}
-	fmt.Printf("conexão ok; %d tabela(s) no schema app\n", tabelas)
+	fmt.Printf("conexão ok (TLS verificado); %d tabela(s) no schema app\n", tabelas)
 	if tabelas == 0 {
 		return errors.New("schema app vazio: rode 'hubctl migrate'")
 	}
+	return nil
+}
+
+// cmdConfig grava a connection string do app cifrada por DPAPI.
+//
+// Nunca aceita a DSN por argumento nem por variável de ambiente: o valor é
+// digitado sem eco e imediatamente cifrado.
+func cmdConfig(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("config", flag.ContinueOnError)
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	if !isTerminal() {
+		return errors.New("config exige terminal interativo para digitar a connection string sem eco")
+	}
+
+	fmt.Fprint(os.Stderr, "connection string do hub_app (não aparece na tela): ")
+	dsn, err := lerSemEco()
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(dsn) == "" {
+		return errors.New("connection string vazia")
+	}
+
+	if err := secure.Salvar(dsn); err != nil {
+		return err
+	}
+	caminho, _ := secure.CaminhoDoCofre()
+	fmt.Printf("segredo gravado cifrado em %s\n", caminho)
 	return nil
 }

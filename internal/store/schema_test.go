@@ -20,7 +20,7 @@ func TestMigracoesSobemERepetirNaoMuda(t *testing.T) {
 	antes := esquemaDeApp(t, ctx, amb)
 
 	// Segunda chamada: tem que ser no-op.
-	if err := store.Migrate(ctx, amb.dsn); err != nil {
+	if err := store.Migrate(ctx, store.Config{ConnectionString: amb.dsn, RootCertPEM: amb.rootPEM}); err != nil {
 		t.Fatalf("migrate repetido: %v", err)
 	}
 	depois := esquemaDeApp(t, ctx, amb)
@@ -30,7 +30,7 @@ func TestMigracoesSobemERepetirNaoMuda(t *testing.T) {
 	}
 
 	// Permanecem as versões aplicadas.
-	pendentes, err := store.MigrateStatus(ctx, amb.dsn)
+	pendentes, err := store.MigrateStatus(ctx, store.Config{ConnectionString: amb.dsn, RootCertPEM: amb.rootPEM})
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}

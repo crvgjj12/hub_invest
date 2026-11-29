@@ -57,6 +57,22 @@ Durante o B04b, a migration de RLS geral foi criada como `00006_rls_novas_tabela
 
 Consequência que vale registrar: em banco que já aplicou a `00006`, o goose tem a versão 6 registrada e vai ver a 8 como nova. Como a 8 é idempotente (`drop policy if exists` + `create policy`), reaplicar é seguro. Nenhum banco de produção existe ainda, então não há migração de dados a fazer — mas o histórico fica claro para quem ler depois.
 
+### SEG-6 · `hubctl` também tem que impor TLS verificado
+
+**Origem:** revisão do README · **Resolvido no B02-local**
+
+`hubctl migrate` e `hubctl status` abriam `database/sql` com `sql.Open` na DSN crua. Uma DSN com `sslmode=disable` aplicaria migration sem TLS — justamente na operação que muda o esquema, e sem o `parseConfig` que a API usa.
+
+**Resolvido:** os dois passam por `parseConfig`; a DSN é reescrita para `verify-full`, a CA vai para arquivo temporário com permissão restrita, e a sessão é conferida em `pg_stat_ssl` antes de aplicar. Teste: `TestHubctlMigrateRecusaSSLModesFraco` e `TestHubctlMigrateExigeTLS`.
+
+### SEG-7 · `task db-check` falhava sem `--ca-file`
+
+**Origem:** revisão do README · **Resolvido no B02-local**
+
+O Taskfile chamava `hubctl check` sem CA, e o comando falhava. Pior: como o doc mandava rodar `task migrate` sem CA, o caminho documentado estava quebrado.
+
+**Resolvido:** `HUB_DB_CA_FILE` é repassada como `--ca-file` em `migrate`, `migrate-status` e `db-check`, e `docs/brain/banco-de-dados.md` documenta a variável como obrigatória.
+
 ## Resolvido
 
 | Item | Como foi resolvido |
@@ -64,3 +80,5 @@ Consequência que vale registrar: em banco que já aplicou a `00006`, o goose te
 | Nenhuma senha de papel no repositório | Papéis criados sem senha; teste varre o repositório (B01-local) |
 | Erro de conexão sem vazar segredo | `sanitizeText` cobre DSN, `user=`, `database=` e host:porta (B01-local) |
 | Migration de RLS esquecia tabela nova | `00008` percorre todo o schema por laço (B04b) |
+| `hubctl` sem TLS verificado | Passa por `parseConfig` e confere `pg_stat_ssl` (B02-local, SEG-6) |
+| `task db-check` sem CA | `HUB_DB_CA_FILE` repassada pelo Taskfile (B02-local, SEG-7) |

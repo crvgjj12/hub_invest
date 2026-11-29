@@ -3,6 +3,10 @@ version: "3"
 vars:
   GO_PKG: github.com/crvgjj12/hub_invest
   OPENAPI: api/openapi.yaml
+  # CA do servidor Postgres (PEM). O hubctl também lê HUB_DB_CA_FILE sozinho;
+  # deixar a variável aqui documenta o pré-requisito e permite `task migrate`
+  # sem repetir o caminho.
+  CA_ARG: '{{if .HUB_DB_CA_FILE}}--ca-file {{.HUB_DB_CA_FILE}}{{end}}'
 
 tasks:
   gen:
@@ -22,19 +26,19 @@ tasks:
         ignore_error: false
 
   migrate:
-    desc: Aplica as migrations pendentes (pede a credencial do migrator)
+    desc: Aplica as migrations (exige HUB_MIGRATOR_DSN e HUB_DB_CA_FILE)
     cmds:
-      - go run ./cmd/hubctl migrate
+      - go run ./cmd/hubctl migrate {{.CA_ARG}}
 
   migrate-status:
-    desc: Lista as migrations pendentes
+    desc: Lista as migrations pendentes (exige HUB_MIGRATOR_DSN e HUB_DB_CA_FILE)
     cmds:
-      - go run ./cmd/hubctl status
+      - go run ./cmd/hubctl status {{.CA_ARG}}
 
   db-check:
-    desc: Confere conexão e esquema com a credencial do app
+    desc: Confere conexão e esquema (exige HUB_APP_DSN e HUB_DB_CA_FILE)
     cmds:
-      - go run ./cmd/hubctl check
+      - go run ./cmd/hubctl check {{.CA_ARG}}
 
   lint:
     desc: Lint Go e Web
