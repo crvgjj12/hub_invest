@@ -243,10 +243,12 @@ func responderErroApp(w http.ResponseWriter, err error) {
 		WriteError(w, http.StatusBadRequest, "campo_invalido", err.Error())
 	case errors.Is(err, app.ErrCursorInvalido):
 		// Cursor inventado ou corrompido é erro do cliente, não do servidor.
-		// Sem este caso, cai no default e devolve 500 — que faz o cliente
-		// achar que a API quebrou.
 		WriteError(w, http.StatusBadRequest, "cursor_invalido",
 			"cursor inválido: refaça a listagem sem cursor")
+	case errors.Is(err, app.ErrRegraDeNegocio):
+		// Regra de domínio violada (conta e cartão juntos, estorno acima do
+		// original, transferência para a mesma conta): é erro do cliente.
+		WriteError(w, http.StatusBadRequest, "regra_violada", err.Error())
 	case errors.Is(err, app.ErrNaoEncontrado):
 		WriteError(w, http.StatusNotFound, "nao_encontrado", "registro não encontrado")
 	case errors.Is(err, app.ErrConflito):

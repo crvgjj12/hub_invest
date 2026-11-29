@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -92,4 +93,53 @@ func validarLimiteExplicito(pedido int) error {
 		return fmt.Errorf("%w: limite máximo é %d", ErrCampoInvalido, TetoDePagina)
 	}
 	return nil
+}
+
+// Cursor de transações.
+//
+// Transação ordena por (data desc, criada desc, id desc). Data e criada não
+// bastam: uma importação cria várias transações no mesmo instante, e sem o id
+// a paginação pularia ou repetiria registro.
+//
+// O cursor leva os três campos, em base64, separados por \x00.
+
+// codificarCursorTransacao monta o cursor de transação.
+func codificarCursorTransacao(data, criada time.Time, id uuid.UUID) string {
+	bruto := data.Format("2006-01-02") + "\x00" +
+		criada.UTC().Format(time.RFC3339Nano) + "\x00" +
+		id.String()
+	return base64.RawURLEncoding.EncodeToString([]byte(bruto))
+}
+
+// decodificarCursorTransacao lê o cursor; vazio é a primeira página.
+func decodificarCursorTransacao(cursor string) (pgtype.Date, pgtype.Timestamptz, pgtype.UUID, error) {
+	if strings.TrimSpace(cursor) == "" {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, nil
+	}
+	bruto, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, ErrCursorInvalido
+	}
+	partes := strings.SplitN(string(bruto), "\x00", 3)
+	if len(partes) != 3 {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, ErrCursorInvalido
+	}
+
+	data, err := time.Parse("2006-01-02", partes[0])
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, ErrCursorInvalido
+	}
+	criada, err := time.Parse(time.RFC3339Nano, partes[1])
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, ErrCursorInvalido
+	}
+	id, err := uuid.Parse(partes[2])
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, pgtype.UUID{}, ErrCursorInvalido
+	}
+
+	return pgtype.Date{Time: data, Valid: true},
+		pgtype.Timestamptz{Time: criada, Valid: true},
+		pgtype.UUID{Bytes: id, Valid: true},
+		nil
 }

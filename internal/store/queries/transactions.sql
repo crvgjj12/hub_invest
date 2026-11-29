@@ -4,20 +4,28 @@
 -- conta, cartão, categoria, status) e todos opcionais.
 
 -- name: ListTransactions :many
+-- Paginação por cursor, com ordem estável: (occurred_on desc, created_at desc,
+-- id desc). O id desempata transações do mesmo instante, que é comum quando
+-- várias são criadas na mesma requisição de importação.
 select id, user_id, account_id, card_id, category_id, transfer_account_id,
        invoice_id, refund_of_id, recurrence_id, installment_plan_id,
        kind, status, amount, description, occurred_on, competencia,
        created_at, updated_at
 from app.transactions
 where deleted_at is null
+  and (
+    sqlc.narg('cursor_data')::date is null
+    or (occurred_on, created_at, id) <
+       (sqlc.narg('cursor_data')::date, sqlc.narg('cursor_criada')::timestamptz, sqlc.narg('cursor_id')::uuid)
+  )
   and (sqlc.narg('competencia')::text is null or competencia = sqlc.narg('competencia')::text)
   and (sqlc.narg('account_id')::uuid is null or account_id = sqlc.narg('account_id')::uuid)
   and (sqlc.narg('card_id')::uuid is null or card_id = sqlc.narg('card_id')::uuid)
   and (sqlc.narg('category_id')::uuid is null or category_id = sqlc.narg('category_id')::uuid)
   and (sqlc.narg('status')::text is null or status = sqlc.narg('status')::text)
   and (sqlc.narg('kind')::text is null or kind = sqlc.narg('kind')::text)
-order by occurred_on desc, created_at desc
-limit sqlc.arg('limite') offset sqlc.arg('deslocamento');
+order by occurred_on desc, created_at desc, id desc
+limit sqlc.arg('limite');
 
 -- name: GetTransaction :one
 select id, user_id, account_id, card_id, category_id, transfer_account_id,
@@ -92,3 +100,27 @@ from app.transactions
 where deleted_at is null
   and status = 'posted'
   and (account_id = $1 or transfer_account_id = $1);
+
+-- name: SomaEstornos :one
+-- Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
+-- estornos passe do valor original.
+select coalesce(sum(amount), 0)::bigint as total
+from app.transactions
+where deleted_at is null
+  and kind = 'refund'
+  and refund_of_id = $1;
+
+-- name: UpdateTransaction :one
+update app.transactions
+set amount = coalesce(sqlc.narg('amount'), amount),
+    occurred_on = coalesce(sqlc.narg('occurred_on'), occurred_on),
+    competencia = coalesce(sqlc.narg('competencia'), competencia),
+    status = coalesce(sqlc.narg('status'), status),
+    description = coalesce(sqlc.narg('description'), description),
+    category_id = coalesce(sqlc.narg('category_id'), category_id),
+    updated_at = now()
+where id = sqlc.arg('id') and deleted_at is null
+returning id, user_id, account_id, card_id, category_id, transfer_account_id,
+          invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+          kind, status, amount, description, occurred_on, competencia,
+          created_at, updated_at;

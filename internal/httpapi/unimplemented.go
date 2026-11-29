@@ -95,23 +95,3 @@ func (s *Server) UpdateRecurrence(w http.ResponseWriter, r *http.Request, id Id)
 func (s *Server) ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
-
-func (s *Server) ListTransactions(w http.ResponseWriter, r *http.Request, params ListTransactionsParams) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteTransaction(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetTransaction(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}

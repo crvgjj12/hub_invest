@@ -77,9 +77,10 @@ func run(addr string) error {
 	var servidor *httpapi.Server
 	if pool := abrirBancoSeConfigurado(); pool != nil {
 		defer pool.Close()
-		servidor = httpapi.NewComServicos(
+		servidor = httpapi.NewComTresServicos(
 			app.NovoContasService(pool),
 			app.NovoCategoriasService(pool),
+			app.NovoTransacoesService(pool),
 		)
 	} else {
 		servidor = httpapi.New()

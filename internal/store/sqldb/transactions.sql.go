@@ -234,25 +234,32 @@ select id, user_id, account_id, card_id, category_id, transfer_account_id,
        created_at, updated_at
 from app.transactions
 where deleted_at is null
-  and ($1::text is null or competencia = $1::text)
-  and ($2::uuid is null or account_id = $2::uuid)
-  and ($3::uuid is null or card_id = $3::uuid)
-  and ($4::uuid is null or category_id = $4::uuid)
-  and ($5::text is null or status = $5::text)
-  and ($6::text is null or kind = $6::text)
-order by occurred_on desc, created_at desc
-limit $8 offset $7
+  and (
+    $1::date is null
+    or (occurred_on, created_at, id) <
+       ($1::date, $2::timestamptz, $3::uuid)
+  )
+  and ($4::text is null or competencia = $4::text)
+  and ($5::uuid is null or account_id = $5::uuid)
+  and ($6::uuid is null or card_id = $6::uuid)
+  and ($7::uuid is null or category_id = $7::uuid)
+  and ($8::text is null or status = $8::text)
+  and ($9::text is null or kind = $9::text)
+order by occurred_on desc, created_at desc, id desc
+limit $10
 `
 
 type ListTransactionsParams struct {
-	Competencia  pgtype.Text `json:"competencia"`
-	AccountID    pgtype.UUID `json:"account_id"`
-	CardID       pgtype.UUID `json:"card_id"`
-	CategoryID   pgtype.UUID `json:"category_id"`
-	Status       pgtype.Text `json:"status"`
-	Kind         pgtype.Text `json:"kind"`
-	Deslocamento int32       `json:"deslocamento"`
-	Limite       int32       `json:"limite"`
+	CursorData   pgtype.Date        `json:"cursor_data"`
+	CursorCriada pgtype.Timestamptz `json:"cursor_criada"`
+	CursorID     pgtype.UUID        `json:"cursor_id"`
+	Competencia  pgtype.Text        `json:"competencia"`
+	AccountID    pgtype.UUID        `json:"account_id"`
+	CardID       pgtype.UUID        `json:"card_id"`
+	CategoryID   pgtype.UUID        `json:"category_id"`
+	Status       pgtype.Text        `json:"status"`
+	Kind         pgtype.Text        `json:"kind"`
+	Limite       int32              `json:"limite"`
 }
 
 type ListTransactionsRow struct {
@@ -280,15 +287,20 @@ type ListTransactionsRow struct {
 //
 // O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
 // conta, cartão, categoria, status) e todos opcionais.
+// Paginação por cursor, com ordem estável: (occurred_on desc, created_at desc,
+// id desc). O id desempata transações do mesmo instante, que é comum quando
+// várias são criadas na mesma requisição de importação.
 func (q *Queries) ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error) {
 	rows, err := q.db.Query(ctx, listTransactions,
+		arg.CursorData,
+		arg.CursorCriada,
+		arg.CursorID,
 		arg.Competencia,
 		arg.AccountID,
 		arg.CardID,
 		arg.CategoryID,
 		arg.Status,
 		arg.Kind,
-		arg.Deslocamento,
 		arg.Limite,
 	)
 	if err != nil {
@@ -340,6 +352,23 @@ func (q *Queries) SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int6
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const somaEstornos = `-- name: SomaEstornos :one
+select coalesce(sum(amount), 0)::bigint as total
+from app.transactions
+where deleted_at is null
+  and kind = 'refund'
+  and refund_of_id = $1
+`
+
+// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
+// estornos passe do valor original.
+func (q *Queries) SomaEstornos(ctx context.Context, refundOfID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, somaEstornos, refundOfID)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
 }
 
 const sumByCategoryCompetencia = `-- name: SumByCategoryCompetencia :many
@@ -422,4 +451,85 @@ func (q *Queries) SumByCompetencia(ctx context.Context, arg SumByCompetenciaPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateTransaction = `-- name: UpdateTransaction :one
+update app.transactions
+set amount = coalesce($1, amount),
+    occurred_on = coalesce($2, occurred_on),
+    competencia = coalesce($3, competencia),
+    status = coalesce($4, status),
+    description = coalesce($5, description),
+    category_id = coalesce($6, category_id),
+    updated_at = now()
+where id = $7 and deleted_at is null
+returning id, user_id, account_id, card_id, category_id, transfer_account_id,
+          invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+          kind, status, amount, description, occurred_on, competencia,
+          created_at, updated_at
+`
+
+type UpdateTransactionParams struct {
+	Amount      pgtype.Int8 `json:"amount"`
+	OccurredOn  pgtype.Date `json:"occurred_on"`
+	Competencia pgtype.Text `json:"competencia"`
+	Status      pgtype.Text `json:"status"`
+	Description pgtype.Text `json:"description"`
+	CategoryID  pgtype.UUID `json:"category_id"`
+	ID          uuid.UUID   `json:"id"`
+}
+
+type UpdateTransactionRow struct {
+	ID                uuid.UUID   `json:"id"`
+	UserID            uuid.UUID   `json:"user_id"`
+	AccountID         pgtype.UUID `json:"account_id"`
+	CardID            pgtype.UUID `json:"card_id"`
+	CategoryID        pgtype.UUID `json:"category_id"`
+	TransferAccountID pgtype.UUID `json:"transfer_account_id"`
+	InvoiceID         pgtype.UUID `json:"invoice_id"`
+	RefundOfID        pgtype.UUID `json:"refund_of_id"`
+	RecurrenceID      pgtype.UUID `json:"recurrence_id"`
+	InstallmentPlanID pgtype.UUID `json:"installment_plan_id"`
+	Kind              string      `json:"kind"`
+	Status            string      `json:"status"`
+	Amount            int64       `json:"amount"`
+	Description       pgtype.Text `json:"description"`
+	OccurredOn        time.Time   `json:"occurred_on"`
+	Competencia       string      `json:"competencia"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
+}
+
+func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error) {
+	row := q.db.QueryRow(ctx, updateTransaction,
+		arg.Amount,
+		arg.OccurredOn,
+		arg.Competencia,
+		arg.Status,
+		arg.Description,
+		arg.CategoryID,
+		arg.ID,
+	)
+	var i UpdateTransactionRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.AccountID,
+		&i.CardID,
+		&i.CategoryID,
+		&i.TransferAccountID,
+		&i.InvoiceID,
+		&i.RefundOfID,
+		&i.RecurrenceID,
+		&i.InstallmentPlanID,
+		&i.Kind,
+		&i.Status,
+		&i.Amount,
+		&i.Description,
+		&i.OccurredOn,
+		&i.Competencia,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

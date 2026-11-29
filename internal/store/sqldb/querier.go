@@ -65,16 +65,23 @@ type Querier interface {
 	//
 	// O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
 	// conta, cartão, categoria, status) e todos opcionais.
+	// Paginação por cursor, com ordem estável: (occurred_on desc, created_at desc,
+	// id desc). O id desempata transações do mesmo instante, que é comum quando
+	// várias são criadas na mesma requisição de importação.
 	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
+	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
+	// estornos passe do valor original.
+	SomaEstornos(ctx context.Context, refundOfID pgtype.UUID) (int64, error)
 	SumByCategoryCompetencia(ctx context.Context, arg SumByCategoryCompetenciaParams) ([]SumByCategoryCompetenciaRow, error)
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
+	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 

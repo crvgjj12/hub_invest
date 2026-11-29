@@ -22,8 +22,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		path   string
 		temKey bool
 	}{
-		// Contas e categorias já têm handler (B05); as demais seguem stub.
-		{http.MethodGet, "/api/v1/transactions", false},
+		// Contas, categorias e transações já têm handler; as demais seguem stub.
+		{http.MethodGet, "/api/v1/recurrences", false},
 		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/installments/preview", false},
 		{http.MethodGet, "/api/v1/cards", false},

@@ -18,10 +18,20 @@ var Version = "dev"
 
 // Server implementa ServerInterface gerada de api/openapi.yaml.
 type Server struct {
-	// contas e categorias são os serviços. Nil significa "ainda não ligado":
-	// as rotas respondem 501 em vez de fingir sucesso.
+	// Serviços. Nil significa "ainda não ligado": as rotas respondem 501 em
+	// vez de fingir sucesso.
 	contas     ServicoDeContas
 	categorias ServicoDeCategorias
+	transacoes ServicoDeTransacoes
+}
+
+// ServicoDeTransacoes é o contrato do serviço de transações.
+type ServicoDeTransacoes interface {
+	ListarTransacoes(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosTransacao) ([]app.Transacao, *app.ProximoCursor, error)
+	ObterTransacao(ctx context.Context, userID string, id uuid.UUID) (*app.Transacao, error)
+	CriarTransacao(ctx context.Context, userID string, in app.TransacaoEntrada) (*app.Transacao, error)
+	EditarTransacao(ctx context.Context, userID string, id uuid.UUID, in app.TransacaoEdicao) (*app.Transacao, error)
+	ExcluirTransacao(ctx context.Context, userID string, id uuid.UUID) error
 }
 
 // ServicoDeContas é o contrato que o handler precisa.
@@ -53,6 +63,11 @@ func NewComContas(contas ServicoDeContas) *Server {
 // NewComServicos liga contas e categorias.
 func NewComServicos(contas ServicoDeContas, categorias ServicoDeCategorias) *Server {
 	return &Server{contas: contas, categorias: categorias}
+}
+
+// NewComTresServicos liga contas, categorias e transações.
+func NewComTresServicos(contas ServicoDeContas, categorias ServicoDeCategorias, transacoes ServicoDeTransacoes) *Server {
+	return &Server{contas: contas, categorias: categorias, transacoes: transacoes}
 }
 
 func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
