@@ -6,9 +6,13 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { LoadingSkeleton } from "@/components/ui/StateViews";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { RequireAuth } from "@/features/auth/RequireAuth";
 
+const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
+const ResetPasswordPage = lazy(() => import("@/features/auth/ResetPasswordPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const TransactionsPage = lazy(() => import("@/features/transactions/TransactionsPage"));
 const RecurrencesPage = lazy(() => import("@/features/recurrences/RecurrencesPage"));
@@ -21,14 +25,18 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingSkeleton lines={4} label="Carregando página" />}>
       <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/transacoes" element={<TransactionsPage />} />
-          <Route path="/recorrencias" element={<RecurrencesPage />} />
-          <Route path="/cartoes" element={<CardsPage />} />
-          <Route path="/contas" element={<AccountsPage />} />
-          <Route path="/importar" element={<ImportPage />} />
-          <Route path="*" element={<NotFoundPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+        <Route element={<RequireAuth />}>
+          <Route element={<AppShell />}>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/transacoes" element={<TransactionsPage />} />
+            <Route path="/recorrencias" element={<RecurrencesPage />} />
+            <Route path="/cartoes" element={<CardsPage />} />
+            <Route path="/contas" element={<AccountsPage />} />
+            <Route path="/importar" element={<ImportPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>
@@ -46,11 +54,13 @@ export function AppProviders({
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient ?? defaultClient}>
-        <ThemeProvider>
-          <DiscreteModeProvider>
-            <ToastProvider>{children}</ToastProvider>
-          </DiscreteModeProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <DiscreteModeProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </DiscreteModeProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

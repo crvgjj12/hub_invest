@@ -1,4 +1,4 @@
-﻿# Status das fases
+# Status das fases
 
 Atualizado: 2026-11-29
 
@@ -50,3 +50,9 @@ B03 (domÃ­nio puro) nÃ£o depende do S0 v3. F01 libera quando B00B entrar na 
 | Tarefa | Status | Branch | Observação |
 |---|---|---|---|
 | F01 — Base do app (web/) | aguardando revisão (Cyber + QA) | `frontend/f01-design-shell` | Tokens, claro/escuro, modo discreto, AppShell 360px/desktop, rotas lazy, TanStack Query + `openapi-fetch`, `money.ts`; `testdata/money_vectors.json` fecha após B03 |
+
+## Onda 2 — Frontend
+
+| Tarefa | Status | Branch | Observação |
+|---|---|---|---|
+| F02 — Login, sessão, MFA e bloqueio | aguardando revisão (Cyber + QA) | `frontend/f02-auth-mfa` | `persistSession: false` (P1), auto-lock 15 min configurável 5–60 min (P2), sem cadastro (P3), MFA TOTP `aal2` + aviso códigos recuperação (P4), 401→login, token só para `/api/` |

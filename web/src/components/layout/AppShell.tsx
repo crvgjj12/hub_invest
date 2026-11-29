@@ -5,16 +5,18 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
+  Lock,
+  Monitor,
   Moon,
   Repeat,
   Sun,
-  Monitor,
   Upload,
   Wallet,
 } from "lucide-react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/contexts/auth";
 import { useDiscreteMode } from "@/contexts/discreteMode";
 import { useTheme } from "@/contexts/theme";
 import { cn } from "@/lib/cn";
@@ -28,9 +30,13 @@ const NAV_ITEMS = [
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
 ] as const;
 
+const AUTOLOCK_OPTIONS = [5, 10, 15, 30, 60] as const;
+
 export function AppShell() {
   const { isDiscrete, toggleDiscrete } = useDiscreteMode();
   const { theme, cycleTheme } = useTheme();
+  const { autoLockMinutes, setAutoLockMinutes, lockSession } = useAuth();
+  const navigate = useNavigate();
 
   const healthQuery = useQuery({
     queryKey: ["health"],
@@ -49,6 +55,11 @@ export function AppShell() {
         ? "Tema claro (alternar)"
         : "Tema do sistema (alternar)";
 
+  const handleLock = async () => {
+    await lockSession("manual");
+    navigate("/login", { replace: true });
+  };
+
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col lg:flex-row">
       <a
@@ -61,7 +72,7 @@ export function AppShell() {
       {/* Sidebar Desktop */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-border lg:bg-surface lg:shrink-0">
         <div className="flex h-14 items-center gap-2.5 border-b border-border px-5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-fg font-mono text-xs font-bold">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-hero text-hero-fg font-mono text-xs font-bold">
             HI
           </div>
           <span className="font-semibold tracking-tight text-fg">hub_invest</span>
@@ -75,9 +86,9 @@ export function AppShell() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-surface-elevated text-fg"
+                    ? "bg-accent-soft text-fg font-semibold"
                     : "text-muted hover:bg-surface-elevated/60 hover:text-fg",
                 )
               }
@@ -88,7 +99,7 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="border-t border-border p-4 text-xs text-muted">
+        <div className="border-t border-border p-4 text-xs text-muted space-y-2">
           <div role="status" className="flex items-center gap-2">
             <span
               className={cn(
@@ -112,9 +123,9 @@ export function AppShell() {
 
       {/* Área Principal */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-4 sm:px-6">
           <div className="flex items-center gap-2 lg:hidden">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-fg font-mono text-xs font-bold">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-hero text-hero-fg font-mono text-xs font-bold">
               HI
             </div>
             <span className="font-semibold tracking-tight text-sm">hub_invest</span>
@@ -124,7 +135,23 @@ export function AppShell() {
             Planejamento financeiro pessoal
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <label className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted">
+              <span>Bloqueio</span>
+              <select
+                aria-label="Tempo de bloqueio automático"
+                value={autoLockMinutes}
+                onChange={(e) => setAutoLockMinutes(Number(e.target.value))}
+                className="rounded-md border border-border bg-bg px-2 py-1 text-xs text-fg"
+              >
+                {AUTOLOCK_OPTIONS.map((min) => (
+                  <option key={min} value={min}>
+                    {min} min
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <Button
               variant="ghost"
               size="sm"
@@ -138,7 +165,7 @@ export function AppShell() {
               ) : (
                 <Eye className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">
+              <span className="hidden md:inline">
                 {isDiscrete ? "Valores ocultos" : "Modo discreto"}
               </span>
             </Button>
@@ -151,6 +178,17 @@ export function AppShell() {
               title={themeLabel}
             >
               <ThemeIcon className="h-4 w-4" aria-hidden="true" />
+            </Button>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleLock()}
+              aria-label="Sair e bloquear"
+              title="Sair / Bloquear"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Sair / Bloquear</span>
             </Button>
           </div>
         </header>
@@ -189,4 +227,3 @@ export function AppShell() {
     </div>
   );
 }
-
