@@ -1,4 +1,4 @@
-# Dados pessoais e segredos: nunca versionar (regra 0.6 do plano)
+﻿# Dados pessoais e segredos: nunca versionar (regra 0.6 do plano)
 Planejamento_Financeiro.html
 *.env
 .env*
@@ -27,10 +27,9 @@ tmp/
 internal/webui/dist/*
 !internal/webui/dist/.gitignore
 
-# Cache do graphify (regenerável); o grafo em si é versionado
-graphify-out/cache/
-graphify-out/*.pending.json
-graphify-out/.graphify_build_state.json
+# graphify-out/ NAO e versionado: e gerado localmente por graphify update ..
+# Versionar o grafo fazia todo merge conflitar em arquivos gerados e grandes.
+graphify-out/
 
 # Ferramentas e sistema
 .venv/

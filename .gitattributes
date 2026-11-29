@@ -19,3 +19,8 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+
+# O status-fases.md é escrito por vários agentes ao mesmo tempo. No merge, as
+# linhas dos dois lados são mantidas (union) e a duplicidade é corrigida na
+# revisão — melhor que resolver marcador de conflito à mão a cada merge.
+docs/brain/status-fases.md merge=union

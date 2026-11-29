@@ -3,83 +3,177 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppProviders, AppRoutes } from "./App";
+import { setApiAccessToken } from "./api/authBridge";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { AuthContext, type AuthContextValue } from "./contexts/auth";
+import { DiscreteModeProvider } from "./contexts/DiscreteModeContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { ToastProvider } from "./components/ui/Toast";
+import { QueryClientProvider } from "@tanstack/react-query";
 
-function mockHealthOk() {
+function mockPublicAndHealth(healthStatus = 200) {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockImplementation(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ status: "ok", version: "test" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-      ),
-    ),
+    vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes("/api/config/public")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              supabaseUrl: "https://example.supabase.co",
+              supabaseAnonKey: "anon-test-key",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/api/health")) {
+        return Promise.resolve(
+          new Response(
+            healthStatus === 200 ? JSON.stringify({ status: "ok", version: "test" }) : null,
+            { status: healthStatus, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }),
   );
 }
 
-function renderApp(initialEntries: string[] = ["/"]) {
+function makeAuthValue(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  return {
+    status: "authenticated",
+    configError: null,
+    lockReason: null,
+    mfaFactorId: null,
+    autoLockMinutes: 15,
+    setAutoLockMinutes: vi.fn(),
+    retryConfig: vi.fn(),
+    signInWithPassword: vi.fn(),
+    requestPasswordReset: vi.fn(),
+    enrollTotp: vi.fn(),
+    verifyTotp: vi.fn(),
+    applyRecoveryTokens: vi.fn(),
+    completePasswordRecovery: vi.fn(),
+    lockSession: vi.fn().mockResolvedValue(undefined),
+    ...overrides,
+  };
+}
+
+function renderWithAuth(authValue: AuthContextValue, initialEntries: string[] = ["/"]) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
-    <AppProviders queryClient={qc}>
-      <MemoryRouter initialEntries={initialEntries}>
-        <AppRoutes />
-      </MemoryRouter>
-    </AppProviders>,
-  );
+  return {
+    qc,
+    ...render(
+      <ErrorBoundary>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={authValue}>
+            <ThemeProvider>
+              <DiscreteModeProvider>
+                <ToastProvider>
+                  <MemoryRouter initialEntries={initialEntries}>
+                    <AppRoutes />
+                  </MemoryRouter>
+                </ToastProvider>
+              </DiscreteModeProvider>
+            </ThemeProvider>
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </ErrorBoundary>,
+    ),
+  };
 }
 
-describe("AppShell e rotas F01", () => {
+describe("AppShell, Auth e rotas F02", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    setApiAccessToken(null);
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
-  it("exibe o resumo vazio e alterna o modo discreto", async () => {
-    mockHealthOk();
-    renderApp(["/"]);
+  it("redireciona usuário não autenticado para /login sem tela de cadastro", async () => {
+    mockPublicAndHealth();
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={["/cartoes"]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+
+    expect(await screen.findByRole("heading", { name: /Entrar na conta/i })).toBeInTheDocument();
+    expect(screen.queryByText(/criar conta/i)).toBeNull();
+    expect(screen.queryByText(/cadastrar/i)).toBeNull();
+  });
+
+  it("exibe o resumo vazio e alterna o modo discreto quando autenticado (aal2)", async () => {
+    mockPublicAndHealth(200);
+    setApiAccessToken("jwt-test-token");
+    renderWithAuth(makeAuthValue(), ["/"]);
 
     expect(await screen.findByRole("heading", { name: "Resumo do mês" })).toBeInTheDocument();
     expect(await screen.findByText("Nenhum lançamento neste mês")).toBeInTheDocument();
 
     const toggle = screen.getByRole("button", { name: /ocultar valores/i });
     fireEvent.click(toggle);
-
     expect(screen.getAllByLabelText("Valor oculto pelo modo discreto").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /mostrar valores/i }));
     expect(screen.queryByLabelText("Valor oculto pelo modo discreto")).toBeNull();
   });
 
-  it("exibe estado de erro com tentar novamente quando a API falha", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(() => Promise.resolve(new Response(null, { status: 503 }))),
-    );
+  it("aciona lockSession ao clicar em Sair / Bloquear sem gravar tokens no storage", async () => {
+    mockPublicAndHealth(200);
+    const lockSession = vi.fn().mockResolvedValue(undefined);
+    renderWithAuth(makeAuthValue({ lockSession }), ["/"]);
 
-    renderApp(["/"]);
+    expect(await screen.findByRole("heading", { name: "Resumo do mês" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /sair e bloquear/i }));
+    await waitFor(() => {
+      expect(lockSession).toHaveBeenCalledWith("manual");
+    });
+
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it("exibe estado de erro com tentar novamente quando a API falha", async () => {
+    mockPublicAndHealth(503);
+    renderWithAuth(makeAuthValue(), ["/"]);
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /tentar novamente/i })).toBeInTheDocument();
   });
 
-  it("exibe página 404 para rota desconhecida", async () => {
-    mockHealthOk();
-    renderApp(["/rota-inexistente"]);
-
+  it("exibe página 404 para rota desconhecida e navega para cartões", async () => {
+    mockPublicAndHealth(200);
+    renderWithAuth(makeAuthValue(), ["/rota-inexistente"]);
     expect(await screen.findByText("Página não encontrada (404)")).toBeInTheDocument();
+
+    cleanup();
+    renderWithAuth(makeAuthValue(), ["/cartoes"]);
+    expect(await screen.findByRole("heading", { name: "Cartões e faturas" })).toBeInTheDocument();
   });
 
-  it("navega para tela de cartões", async () => {
-    mockHealthOk();
-    renderApp(["/cartoes"]);
+  it("ErrorBoundary não exibe stack trace ou mensagem interna ao usuário", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    function Boom(): never {
+      throw new Error("SECRET_STACK_DETAIL_INTERNAL");
+    }
 
-    expect(await screen.findByRole("heading", { name: "Cartões e faturas" })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByText("Nenhum cartão cadastrado")).toBeInTheDocument();
-    });
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByText("Algo deu errado ao exibir esta tela")).toBeInTheDocument();
+    expect(screen.queryByText(/SECRET_STACK_DETAIL_INTERNAL/)).toBeNull();
+    spy.mockRestore();
   });
 });
