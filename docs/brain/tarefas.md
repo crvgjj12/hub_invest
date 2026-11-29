@@ -1,6 +1,6 @@
-# Tarefas — mapa e dependências
+﻿# Tarefas — mapa e dependências
 
-Critérios completos: plano do Tech Lead (v3). Fonte de requisitos: `openspec/changes/fase-1-mvp/`.
+Critérios completos: plano do Tech Lead (v3). Fonte de requisitos: openspec/changes/.
 
 ## Setup
 
@@ -9,16 +9,17 @@ Critérios completos: plano do Tech Lead (v3). Fonte de requisitos: `openspec/ch
 | B00 | Git, OpenSpec, graphify | — | feito |
 | B00A | Vault Obsidian e docs v3 | B00 | feito |
 | B00B | Go, estrutura, web, contrato | B00A | feito |
-| B01 | Supabase: conexão, migrations, papéis, RLS | B00B, S0 v3, projeto Supabase | bloqueado |
-| B02 | Auth, isolamento, segredos locais | B01, S0 v3 | bloqueado |
+| B01-local | Banco local: pgx, goose, RLS, papéis, TLS | B00B | aprovado |
+| B01 | Supabase: conexão real, pooler, PostgREST | B01-local, S0 v3, projeto Supabase | bloqueado (B-REAL) |
+| B02 | Auth, isolamento e segredos locais | B04b, S0 v3 | bloqueado |
 
 ## Domínio e dados
 
 | ID | Tarefa | Depende | Status |
 |---|---|---|---|
-| B03 | Domínio puro (`internal/domain`) | B00B | feito |
-| B04a | Contrato OpenAPI completo + 501 | B03 | liberado |
-| B04 | Schema, queries (sqlc), contrato OpenAPI | B02, B03 |
+| B03 | Domínio puro (`internal/domain`) | B00B | aprovado |
+| B04a | Contrato OpenAPI completo + 501 | B03 | aprovado |
+| B04b | Schema definitivo, FKs, RLS, sqlc | B04a, B01-local | em andamento |
 
 ## API
 
