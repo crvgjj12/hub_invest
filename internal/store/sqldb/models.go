@@ -51,6 +51,69 @@ type AppCategory struct {
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppIdempotencyKey struct {
+	ID          uuid.UUID          `json:"id"`
+	UserID      uuid.UUID          `json:"user_id"`
+	Chave       string             `json:"chave"`
+	Operacao    string             `json:"operacao"`
+	Resposta    []byte             `json:"resposta"`
+	ConcluidaEm pgtype.Timestamptz `json:"concluida_em"`
+	CreatedAt   time.Time          `json:"created_at"`
+}
+
+type AppImportedItem struct {
+	ID            uuid.UUID   `json:"id"`
+	UserID        uuid.UUID   `json:"user_id"`
+	Origem        string      `json:"origem"`
+	ItemHash      string      `json:"item_hash"`
+	TransactionID pgtype.UUID `json:"transaction_id"`
+	CreatedAt     time.Time   `json:"created_at"`
+}
+
+type AppInstallmentPlan struct {
+	ID          uuid.UUID          `json:"id"`
+	UserID      uuid.UUID          `json:"user_id"`
+	CardID      uuid.UUID          `json:"card_id"`
+	CategoryID  pgtype.UUID        `json:"category_id"`
+	Total       int64              `json:"total"`
+	Count       int32              `json:"count"`
+	StartNumber int32              `json:"start_number"`
+	Description pgtype.Text        `json:"description"`
+	CreatedAt   time.Time          `json:"created_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type AppInvoice struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	CardID      uuid.UUID `json:"card_id"`
+	Competencia string    `json:"competencia"`
+	Status      string    `json:"status"`
+	ClosingDate time.Time `json:"closing_date"`
+	DueDate     time.Time `json:"due_date"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type AppRecurrence struct {
+	ID          uuid.UUID          `json:"id"`
+	UserID      uuid.UUID          `json:"user_id"`
+	AccountID   pgtype.UUID        `json:"account_id"`
+	CardID      pgtype.UUID        `json:"card_id"`
+	CategoryID  pgtype.UUID        `json:"category_id"`
+	Kind        string             `json:"kind"`
+	Amount      int64              `json:"amount"`
+	Description pgtype.Text        `json:"description"`
+	DayOfMonth  int32              `json:"day_of_month"`
+	StartComp   string             `json:"start_comp"`
+	EndComp     pgtype.Text        `json:"end_comp"`
+	Active      bool               `json:"active"`
+	CreatedAt   time.Time          `json:"created_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AppTransaction struct {
 	ID                uuid.UUID          `json:"id"`
 	UserID            uuid.UUID          `json:"user_id"`

@@ -11,8 +11,18 @@ import (
 )
 
 type Querier interface {
+	// Limite usado por cartão: compras menos estornos, tudo que não foi pago,
+	// inclusive parcelas futuras. O estorno libera limite, então subtrai.
+	CardUsage(ctx context.Context) ([]CardUsageRow, error)
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (CreateAccountRow, error)
+	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
+	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
+	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (CreateInstallmentPlanRow, error)
+	CreateRecurrence(ctx context.Context, arg CreateRecurrenceParams) (CreateRecurrenceRow, error)
+	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (CreateTransactionRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
+	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
+	GetTransaction(ctx context.Context, id uuid.UUID) (GetTransactionRow, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -20,8 +30,28 @@ type Querier interface {
 	// `app.user_id`. Isso é intencional — se o filtro ficasse só no SQL, um bug
 	// aqui vazaria dado; com RLS, o banco barra.
 	ListAccounts(ctx context.Context) ([]ListAccountsRow, error)
+	ListCards(ctx context.Context) ([]ListCardsRow, error)
+	// Categorias, cartões, faturas, recorrências e parcelamentos.
+	//
+	// Como em accounts.sql, o filtro por usuário NÃO aparece: quem filtra é a
+	// política de RLS a partir de `app.user_id`.
+	ListCategories(ctx context.Context) ([]ListCategoriesRow, error)
+	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
+	ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error)
+	ListRecurrences(ctx context.Context) ([]ListRecurrencesRow, error)
+	// Transações.
+	//
+	// O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
+	// conta, cartão, categoria, status) e todos opcionais.
+	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
+	SumByCategoryCompetencia(ctx context.Context, arg SumByCategoryCompetenciaParams) ([]SumByCategoryCompetenciaRow, error)
+	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
+	// consulta por categoria.
+	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
+	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 
 var _ Querier = (*Queries)(nil)

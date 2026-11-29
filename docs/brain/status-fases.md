@@ -80,3 +80,17 @@ B01-local (Postgres de teste via Docker) não depende do Supabase nem do S0 v3.
 | 32 testes, 29 contra Postgres real em Docker | ok |
 
 Branch `backend/b01-local-db` em worktree separado.
+
+## B04b — schema da Fase 1 (worktree `hub_invest-b04b`)
+
+| Item | Estado |
+|---|---|
+| `invoices`, `recurrences`, `installment_plans` | feito |
+| FK composta em `invoice_id`/`recurrence_id`/`installment_plan_id` | feito |
+| `imported_items` (hash unico) e `idempotency_keys` | feito |
+| RLS por laco sobre todo o schema `app` | provado em teste |
+| Agregados do dashboard em 2 consultas | provado em teste |
+| 45 testes no pacote `store` | ok com Docker |
+| `openspec validate --all` | 7 passed, 0 failed |
+
+Bug corrigido: `CardUsage` somava estorno como positivo (17000 em vez de 13000); agora subtrai.
