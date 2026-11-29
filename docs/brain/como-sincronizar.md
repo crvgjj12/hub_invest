@@ -22,7 +22,7 @@ Na **mesma branch** da mudança, antes do commit, quando ela:
 ## Como
 
 1. Abra o Vault no Obsidian com `docs/brain/` como pasta raiz.
-2. Escreva Markdown puro; links internos são `[[nome-da-nota]]`.
+2. Escreva Markdown puro; links internos são `[[nome-da-nota]]` (sem `.md`).
 3. Rode `openspec validate --all` antes do commit.
 4. Atualize o grafo: `graphify update .`
 5. Commit na branch da tarefa.
