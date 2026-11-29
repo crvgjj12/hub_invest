@@ -6,9 +6,146 @@
 package httpapi
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
+
+	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for AccountKind.
+const (
+	AccountKindCash       AccountKind = "cash"
+	AccountKindChecking   AccountKind = "checking"
+	AccountKindInvestment AccountKind = "investment"
+	AccountKindOther      AccountKind = "other"
+	AccountKindSavings    AccountKind = "savings"
+)
+
+// Valid indicates whether the value is a known member of the AccountKind enum.
+func (e AccountKind) Valid() bool {
+	switch e {
+	case AccountKindCash:
+		return true
+	case AccountKindChecking:
+		return true
+	case AccountKindInvestment:
+		return true
+	case AccountKindOther:
+		return true
+	case AccountKindSavings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountCreateKind.
+const (
+	AccountCreateKindCash       AccountCreateKind = "cash"
+	AccountCreateKindChecking   AccountCreateKind = "checking"
+	AccountCreateKindInvestment AccountCreateKind = "investment"
+	AccountCreateKindOther      AccountCreateKind = "other"
+	AccountCreateKindSavings    AccountCreateKind = "savings"
+)
+
+// Valid indicates whether the value is a known member of the AccountCreateKind enum.
+func (e AccountCreateKind) Valid() bool {
+	switch e {
+	case AccountCreateKindCash:
+		return true
+	case AccountCreateKindChecking:
+		return true
+	case AccountCreateKindInvestment:
+		return true
+	case AccountCreateKindOther:
+		return true
+	case AccountCreateKindSavings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountUpdateKind.
+const (
+	AccountUpdateKindCash       AccountUpdateKind = "cash"
+	AccountUpdateKindChecking   AccountUpdateKind = "checking"
+	AccountUpdateKindInvestment AccountUpdateKind = "investment"
+	AccountUpdateKindOther      AccountUpdateKind = "other"
+	AccountUpdateKindSavings    AccountUpdateKind = "savings"
+)
+
+// Valid indicates whether the value is a known member of the AccountUpdateKind enum.
+func (e AccountUpdateKind) Valid() bool {
+	switch e {
+	case AccountUpdateKindCash:
+		return true
+	case AccountUpdateKindChecking:
+		return true
+	case AccountUpdateKindInvestment:
+		return true
+	case AccountUpdateKindOther:
+		return true
+	case AccountUpdateKindSavings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CategoryKind.
+const (
+	CategoryKindExpense CategoryKind = "expense"
+	CategoryKindIncome  CategoryKind = "income"
+)
+
+// Valid indicates whether the value is a known member of the CategoryKind enum.
+func (e CategoryKind) Valid() bool {
+	switch e {
+	case CategoryKindExpense:
+		return true
+	case CategoryKindIncome:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CategoryNature.
+const (
+	Fixed    CategoryNature = "fixed"
+	Variable CategoryNature = "variable"
+)
+
+// Valid indicates whether the value is a known member of the CategoryNature enum.
+func (e CategoryNature) Valid() bool {
+	switch e {
+	case Fixed:
+		return true
+	case Variable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteUserDataRequestConfirmation.
+const (
+	EXCLUIRTUDO DeleteUserDataRequestConfirmation = "EXCLUIR TUDO"
+)
+
+// Valid indicates whether the value is a known member of the DeleteUserDataRequestConfirmation enum.
+func (e DeleteUserDataRequestConfirmation) Valid() bool {
+	switch e {
+	case EXCLUIRTUDO:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for HealthStatus.
 const (
@@ -25,6 +162,411 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for InvoiceStatus.
+const (
+	Closed InvoiceStatus = "closed"
+	Open   InvoiceStatus = "open"
+	Paid   InvoiceStatus = "paid"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceStatus enum.
+func (e InvoiceStatus) Valid() bool {
+	switch e {
+	case Closed:
+		return true
+	case Open:
+		return true
+	case Paid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LegacyCardConfigSource.
+const (
+	LegacyCardConfigSourceInter LegacyCardConfigSource = "inter"
+	LegacyCardConfigSourceMp    LegacyCardConfigSource = "mp"
+)
+
+// Valid indicates whether the value is a known member of the LegacyCardConfigSource enum.
+func (e LegacyCardConfigSource) Valid() bool {
+	switch e {
+	case LegacyCardConfigSourceInter:
+		return true
+	case LegacyCardConfigSourceMp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LegacyImportItemAcao.
+const (
+	Criar    LegacyImportItemAcao = "criar"
+	Ignorar  LegacyImportItemAcao = "ignorar"
+	Problema LegacyImportItemAcao = "problema"
+)
+
+// Valid indicates whether the value is a known member of the LegacyImportItemAcao enum.
+func (e LegacyImportItemAcao) Valid() bool {
+	switch e {
+	case Criar:
+		return true
+	case Ignorar:
+		return true
+	case Problema:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LegacyImportItemOrigem.
+const (
+	LegacyImportItemOrigemFixos    LegacyImportItemOrigem = "fixos"
+	LegacyImportItemOrigemFuel     LegacyImportItemOrigem = "fuel"
+	LegacyImportItemOrigemGeral    LegacyImportItemOrigem = "geral"
+	LegacyImportItemOrigemInter    LegacyImportItemOrigem = "inter"
+	LegacyImportItemOrigemMarket   LegacyImportItemOrigem = "market"
+	LegacyImportItemOrigemMp       LegacyImportItemOrigem = "mp"
+	LegacyImportItemOrigemNaofixos LegacyImportItemOrigem = "naofixos"
+	LegacyImportItemOrigemSalary   LegacyImportItemOrigem = "salary"
+)
+
+// Valid indicates whether the value is a known member of the LegacyImportItemOrigem enum.
+func (e LegacyImportItemOrigem) Valid() bool {
+	switch e {
+	case LegacyImportItemOrigemFixos:
+		return true
+	case LegacyImportItemOrigemFuel:
+		return true
+	case LegacyImportItemOrigemGeral:
+		return true
+	case LegacyImportItemOrigemInter:
+		return true
+	case LegacyImportItemOrigemMarket:
+		return true
+	case LegacyImportItemOrigemMp:
+		return true
+	case LegacyImportItemOrigemNaofixos:
+		return true
+	case LegacyImportItemOrigemSalary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransactionKind.
+const (
+	TransactionKindExpense  TransactionKind = "expense"
+	TransactionKindIncome   TransactionKind = "income"
+	TransactionKindRefund   TransactionKind = "refund"
+	TransactionKindTransfer TransactionKind = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the TransactionKind enum.
+func (e TransactionKind) Valid() bool {
+	switch e {
+	case TransactionKindExpense:
+		return true
+	case TransactionKindIncome:
+		return true
+	case TransactionKindRefund:
+		return true
+	case TransactionKindTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransactionStatus.
+const (
+	Planned TransactionStatus = "planned"
+	Posted  TransactionStatus = "posted"
+)
+
+// Valid indicates whether the value is a known member of the TransactionStatus enum.
+func (e TransactionStatus) Valid() bool {
+	switch e {
+	case Planned:
+		return true
+	case Posted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Account Conta do usuário. O saldo não é gravado: é calculado a partir das
+// transações.
+type Account struct {
+	Archived *bool `json:"archived,omitempty"`
+
+	// Balance Saldo calculado; presente nas leituras.
+	Balance     *Cents      `json:"balance,omitempty"`
+	CreatedAt   Timestamp   `json:"createdAt"`
+	DeletedAt   *time.Time  `json:"deletedAt,omitempty"`
+	Id          Uuid        `json:"id"`
+	Institution *string     `json:"institution,omitempty"`
+	Kind        AccountKind `json:"kind"`
+	Name        string      `json:"name"`
+
+	// OpeningBalance Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	OpeningBalance *Cents    `json:"openingBalance,omitempty"`
+	UpdatedAt      Timestamp `json:"updatedAt"`
+}
+
+// AccountKind defines model for Account.Kind.
+type AccountKind string
+
+// AccountCreate defines model for AccountCreate.
+type AccountCreate struct {
+	Institution *string           `json:"institution,omitempty"`
+	Kind        AccountCreateKind `json:"kind"`
+	Name        string            `json:"name"`
+
+	// OpeningBalance Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	OpeningBalance *Cents `json:"openingBalance,omitempty"`
+}
+
+// AccountCreateKind defines model for AccountCreate.Kind.
+type AccountCreateKind string
+
+// AccountPage defines model for AccountPage.
+type AccountPage struct {
+	Items []Account `json:"items"`
+	Page  *PageMeta `json:"page,omitempty"`
+}
+
+// AccountSummary defines model for AccountSummary.
+type AccountSummary struct {
+	AccountId Uuid `json:"accountId"`
+
+	// Balance Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Balance Cents   `json:"balance"`
+	Name    *string `json:"name,omitempty"`
+}
+
+// AccountUpdate defines model for AccountUpdate.
+type AccountUpdate struct {
+	Archived    *bool              `json:"archived,omitempty"`
+	Institution *string            `json:"institution,omitempty"`
+	Kind        *AccountUpdateKind `json:"kind,omitempty"`
+	Name        *string            `json:"name,omitempty"`
+
+	// OpeningBalance Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	OpeningBalance *Cents `json:"openingBalance,omitempty"`
+}
+
+// AccountUpdateKind defines model for AccountUpdate.Kind.
+type AccountUpdateKind string
+
+// BestPurchaseDay defines model for BestPurchaseDay.
+type BestPurchaseDay struct {
+	Day int `json:"day"`
+
+	// NextInvoiceCompetencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	NextInvoiceCompetencia Competencia `json:"nextInvoiceCompetencia"`
+}
+
+// Card defines model for Card.
+type Card struct {
+	// AvailableLimit Limite menos tudo não pago, inclusive parcelas futuras.
+	AvailableLimit *Cents     `json:"availableLimit,omitempty"`
+	Brand          *string    `json:"brand,omitempty"`
+	ClosingDay     int        `json:"closingDay"`
+	CreatedAt      Timestamp  `json:"createdAt"`
+	DeletedAt      *time.Time `json:"deletedAt,omitempty"`
+	DueDay         int        `json:"dueDay"`
+	Id             Uuid       `json:"id"`
+
+	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Limit            Cents               `json:"limit"`
+	Name             string              `json:"name"`
+	PaymentAccountId *openapi_types.UUID `json:"paymentAccountId,omitempty"`
+	UpdatedAt        Timestamp           `json:"updatedAt"`
+}
+
+// CardCreate defines model for CardCreate.
+type CardCreate struct {
+	Brand      *string `json:"brand,omitempty"`
+	ClosingDay int     `json:"closingDay"`
+	DueDay     int     `json:"dueDay"`
+
+	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Limit            Cents  `json:"limit"`
+	Name             string `json:"name"`
+	PaymentAccountId *Uuid  `json:"paymentAccountId,omitempty"`
+}
+
+// CardPage defines model for CardPage.
+type CardPage struct {
+	Items []Card    `json:"items"`
+	Page  *PageMeta `json:"page,omitempty"`
+}
+
+// CardSummary defines model for CardSummary.
+type CardSummary struct {
+	// AvailableLimit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	AvailableLimit Cents `json:"availableLimit"`
+	CardId         Uuid  `json:"cardId"`
+
+	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Limit Cents   `json:"limit"`
+	Name  *string `json:"name,omitempty"`
+}
+
+// CardUpdate defines model for CardUpdate.
+type CardUpdate struct {
+	Brand      *string `json:"brand,omitempty"`
+	ClosingDay *int    `json:"closingDay,omitempty"`
+	DueDay     *int    `json:"dueDay,omitempty"`
+
+	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Limit            *Cents              `json:"limit,omitempty"`
+	Name             *string             `json:"name,omitempty"`
+	PaymentAccountId *openapi_types.UUID `json:"paymentAccountId,omitempty"`
+}
+
+// Category defines model for Category.
+type Category struct {
+	// Color Cor em hexadecimal `#RRGGBB`.
+	Color     *string      `json:"color,omitempty"`
+	CreatedAt Timestamp    `json:"createdAt"`
+	DeletedAt *time.Time   `json:"deletedAt,omitempty"`
+	Id        Uuid         `json:"id"`
+	Kind      CategoryKind `json:"kind"`
+	Name      string       `json:"name"`
+
+	// Nature Categoria fixa (recorrente) ou variável.
+	Nature    CategoryNature      `json:"nature"`
+	ParentId  *openapi_types.UUID `json:"parentId,omitempty"`
+	UpdatedAt Timestamp           `json:"updatedAt"`
+}
+
+// CategoryCreate defines model for CategoryCreate.
+type CategoryCreate struct {
+	Color *string      `json:"color,omitempty"`
+	Kind  CategoryKind `json:"kind"`
+	Name  string       `json:"name"`
+
+	// Nature Categoria fixa (recorrente) ou variável.
+	Nature   CategoryNature `json:"nature"`
+	ParentId *Uuid          `json:"parentId,omitempty"`
+}
+
+// CategoryKind defines model for CategoryKind.
+type CategoryKind string
+
+// CategoryNature Categoria fixa (recorrente) ou variável.
+type CategoryNature string
+
+// CategoryPage defines model for CategoryPage.
+type CategoryPage struct {
+	Items []Category `json:"items"`
+	Page  *PageMeta  `json:"page,omitempty"`
+}
+
+// CategoryTotal defines model for CategoryTotal.
+type CategoryTotal struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount     Cents   `json:"amount"`
+	CategoryId Uuid    `json:"categoryId"`
+	Color      *string `json:"color,omitempty"`
+	Name       *string `json:"name,omitempty"`
+}
+
+// CategoryUpdate defines model for CategoryUpdate.
+type CategoryUpdate struct {
+	Color *string       `json:"color,omitempty"`
+	Kind  *CategoryKind `json:"kind,omitempty"`
+	Name  *string       `json:"name,omitempty"`
+
+	// Nature Categoria fixa (recorrente) ou variável.
+	Nature   *CategoryNature     `json:"nature,omitempty"`
+	ParentId *openapi_types.UUID `json:"parentId,omitempty"`
+}
+
+// Cents Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+// JavaScript (`-9007199254740991` a `9007199254740991`).
+type Cents = int64
+
+// CentsPositive Valor em centavos, maior que zero.
+type CentsPositive = int64
+
+// Competencia Mês de referência no formato `YYYY-MM`.
+//
+// Examples: 2026-03
+type Competencia = string
+
+// Dashboard defines model for Dashboard.
+type Dashboard struct {
+	Accounts       []AccountSummary `json:"accounts"`
+	Cards          []CardSummary    `json:"cards"`
+	CategoryTotals []CategoryTotal  `json:"categoryTotals"`
+
+	// CommittedPercent Percentual do salário já comprometido, 0 a 100 ou mais.
+	CommittedPercent *float32 `json:"committedPercent,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia     `json:"competencia"`
+	Invoices    []Invoice       `json:"invoices"`
+	Planned     DashboardTotals `json:"planned"`
+	Realized    DashboardTotals `json:"realized"`
+
+	// Salary Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Salary *Cents `json:"salary,omitempty"`
+}
+
+// DashboardTotals defines model for DashboardTotals.
+type DashboardTotals struct {
+	// Expense Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Expense Cents `json:"expense"`
+
+	// Income Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Income Cents `json:"income"`
+
+	// Net Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Net Cents `json:"net"`
+
+	// Refund Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Refund Cents `json:"refund"`
+}
+
+// Data Data no formato `YYYY-MM-DD`.
+type Data = openapi_types.Date
+
+// DeleteUserDataRequest defines model for DeleteUserDataRequest.
+type DeleteUserDataRequest struct {
+	// Confirmation Texto exato confirmando a exclusão irreversível.
+	Confirmation DeleteUserDataRequestConfirmation `json:"confirmation"`
+}
+
+// DeleteUserDataRequestConfirmation Texto exato confirmando a exclusão irreversível.
+type DeleteUserDataRequestConfirmation string
+
 // Error defines model for Error.
 type Error struct {
 	Error struct {
@@ -39,6 +581,9 @@ type Error struct {
 
 		// Message Mensagem para o usuário, sem dado sensível.
 		Message string `json:"message"`
+
+		// RequestId ID de correlação, para achar o log da requisição.
+		RequestId *string `json:"requestId,omitempty"`
 	} `json:"error"`
 }
 
@@ -51,11 +596,550 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// InstallmentCreate Gera N transações em faturas consecutivas. `startNumber` permite
+// registrar de k/N em diante.
+type InstallmentCreate struct {
+	CardId      Uuid    `json:"cardId"`
+	CategoryId  *Uuid   `json:"categoryId,omitempty"`
+	Count       int     `json:"count"`
+	Description *string `json:"description,omitempty"`
+
+	// FirstDate Data no formato `YYYY-MM-DD`.
+	FirstDate   Data `json:"firstDate"`
+	StartNumber *int `json:"startNumber,omitempty"`
+
+	// Total Valor em centavos, maior que zero.
+	Total CentsPositive `json:"total"`
+}
+
+// InstallmentPart defines model for InstallmentPart.
+type InstallmentPart struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount CentsPositive `json:"amount"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+	Number      int         `json:"number"`
+}
+
+// InstallmentPlan defines model for InstallmentPlan.
+type InstallmentPlan struct {
+	CardId      Uuid `json:"cardId"`
+	Count       int  `json:"count"`
+	Id          Uuid `json:"id"`
+	StartNumber int  `json:"startNumber"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total        Cents         `json:"total"`
+	Transactions []Transaction `json:"transactions"`
+}
+
+// InstallmentPreview defines model for InstallmentPreview.
+type InstallmentPreview struct {
+	Count int               `json:"count"`
+	Parts []InstallmentPart `json:"parts"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+}
+
+// InstallmentPreviewRequest defines model for InstallmentPreviewRequest.
+type InstallmentPreviewRequest struct {
+	Count       int  `json:"count"`
+	StartNumber *int `json:"startNumber,omitempty"`
+
+	// Total Valor em centavos, maior que zero.
+	Total CentsPositive `json:"total"`
+}
+
+// Invoice defines model for Invoice.
+type Invoice struct {
+	CardId Uuid `json:"cardId"`
+
+	// ClosingDate Data no formato `YYYY-MM-DD`.
+	ClosingDate *Data `json:"closingDate,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// DueDate Data no formato `YYYY-MM-DD`.
+	DueDate *Data `json:"dueDate,omitempty"`
+	Id      Uuid  `json:"id"`
+
+	// OpenAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	OpenAmount *Cents `json:"openAmount,omitempty"`
+
+	// PaidAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	PaidAmount Cents         `json:"paidAmount"`
+	Status     InvoiceStatus `json:"status"`
+
+	// Total Total derivado das transações; não é gravado.
+	Total Cents `json:"total"`
+}
+
+// InvoicePage defines model for InvoicePage.
+type InvoicePage struct {
+	Items []Invoice `json:"items"`
+	Page  *PageMeta `json:"page,omitempty"`
+}
+
+// InvoicePaymentCreate Pagamento total ou parcial. Vira uma `transfer` da conta para o cartão;
+// não conta como despesa.
+type InvoicePaymentCreate struct {
+	AccountId Uuid `json:"accountId"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount CentsPositive `json:"amount"`
+
+	// Date Data no formato `YYYY-MM-DD`.
+	Date Data `json:"date"`
+}
+
+// InvoiceStatus defines model for InvoiceStatus.
+type InvoiceStatus string
+
+// LegacyCardConfig defines model for LegacyCardConfig.
+type LegacyCardConfig struct {
+	ClosingDay int `json:"closingDay"`
+	DueDay     int `json:"dueDay"`
+
+	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Limit  Cents                  `json:"limit"`
+	Source LegacyCardConfigSource `json:"source"`
+}
+
+// LegacyCardConfigSource defines model for LegacyCardConfig.Source.
+type LegacyCardConfigSource string
+
+// LegacyImportItem defines model for LegacyImportItem.
+type LegacyImportItem struct {
+	Acao LegacyImportItemAcao `json:"acao"`
+
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount *Cents `json:"amount,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia *Competencia           `json:"competencia,omitempty"`
+	Detail      *string                `json:"detail,omitempty"`
+	Kind        *TransactionKind       `json:"kind,omitempty"`
+	Origem      LegacyImportItemOrigem `json:"origem"`
+}
+
+// LegacyImportItemAcao defines model for LegacyImportItem.Acao.
+type LegacyImportItemAcao string
+
+// LegacyImportItemOrigem defines model for LegacyImportItem.Origem.
+type LegacyImportItemOrigem string
+
+// LegacyImportPreview defines model for LegacyImportPreview.
+type LegacyImportPreview struct {
+	Items  []LegacyImportItem  `json:"items"`
+	Totals []LegacyImportTotal `json:"totals"`
+}
+
+// LegacyImportRequest defines model for LegacyImportRequest.
+type LegacyImportRequest struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Cards Configuração de Inter e MP informada pelo usuário.
+	Cards *[]LegacyCardConfig `json:"cards,omitempty"`
+
+	// Legacy JSON exportado pelo HTML antigo. É dado não confiável: cada valor é
+	// validado antes de virar transação. Aceita apenas as chaves
+	// conhecidas (`mySalary`, `myFixos`, `myGeral`, `myInter`, `myMp`,
+	// `myFuel`, `myMarket`, `myNaofixos`).
+	Legacy map[string]interface{} `json:"legacy"`
+
+	// Referencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Referencia Competencia `json:"referencia"`
+}
+
+// LegacyImportResult defines model for LegacyImportResult.
+type LegacyImportResult struct {
+	Created     int                `json:"created"`
+	Divergences []LegacyImportItem `json:"divergences"`
+	Skipped     int                `json:"skipped"`
+}
+
+// LegacyImportTotal defines model for LegacyImportTotal.
+type LegacyImportTotal struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount   Cents  `json:"amount"`
+	Criar    int    `json:"criar"`
+	Ignorar  int    `json:"ignorar"`
+	Origem   string `json:"origem"`
+	Problema int    `json:"problema"`
+}
+
+// PageMeta defines model for PageMeta.
+type PageMeta struct {
+	HasMore *bool `json:"hasMore,omitempty"`
+
+	// NextCursor Cursor da próxima página; ausente na última.
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
 // PublicConfig defines model for PublicConfig.
 type PublicConfig struct {
 	SupabaseAnonKey string `json:"supabaseAnonKey"`
 	SupabaseUrl     string `json:"supabaseUrl"`
 }
+
+// Recurrence defines model for Recurrence.
+type Recurrence struct {
+	AccountId *openapi_types.UUID `json:"accountId,omitempty"`
+	Active    bool                `json:"active"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount         CentsPositive       `json:"amount"`
+	CardId         *openapi_types.UUID `json:"cardId,omitempty"`
+	CategoryId     *openapi_types.UUID `json:"categoryId,omitempty"`
+	CreatedAt      Timestamp           `json:"createdAt"`
+	DayOfMonth     int                 `json:"dayOfMonth"`
+	DeletedAt      *time.Time          `json:"deletedAt,omitempty"`
+	Description    *string             `json:"description,omitempty"`
+	EndCompetencia *string             `json:"endCompetencia,omitempty"`
+	Id             Uuid                `json:"id"`
+	Kind           TransactionKind     `json:"kind"`
+
+	// StartCompetencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	StartCompetencia Competencia `json:"startCompetencia"`
+	UpdatedAt        Timestamp   `json:"updatedAt"`
+}
+
+// RecurrenceConfirm defines model for RecurrenceConfirm.
+type RecurrenceConfirm struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+}
+
+// RecurrenceCreate defines model for RecurrenceCreate.
+type RecurrenceCreate struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount      CentsPositive `json:"amount"`
+	CardId      *Uuid         `json:"cardId,omitempty"`
+	CategoryId  *Uuid         `json:"categoryId,omitempty"`
+	DayOfMonth  int           `json:"dayOfMonth"`
+	Description *string       `json:"description,omitempty"`
+
+	// EndCompetencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	EndCompetencia *Competencia    `json:"endCompetencia,omitempty"`
+	Kind           TransactionKind `json:"kind"`
+
+	// StartCompetencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	StartCompetencia Competencia `json:"startCompetencia"`
+}
+
+// RecurrencePage defines model for RecurrencePage.
+type RecurrencePage struct {
+	Items []Recurrence `json:"items"`
+	Page  *PageMeta    `json:"page,omitempty"`
+}
+
+// RecurrenceUpdate defines model for RecurrenceUpdate.
+type RecurrenceUpdate struct {
+	Active *bool `json:"active,omitempty"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount         *CentsPositive      `json:"amount,omitempty"`
+	CategoryId     *openapi_types.UUID `json:"categoryId,omitempty"`
+	DayOfMonth     *int                `json:"dayOfMonth,omitempty"`
+	Description    *string             `json:"description,omitempty"`
+	EndCompetencia *string             `json:"endCompetencia,omitempty"`
+}
+
+// Timestamp defines model for Timestamp.
+type Timestamp = time.Time
+
+// Transaction defines model for Transaction.
+type Transaction struct {
+	AccountId *openapi_types.UUID `json:"accountId,omitempty"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount     CentsPositive       `json:"amount"`
+	CardId     *openapi_types.UUID `json:"cardId,omitempty"`
+	CategoryId *openapi_types.UUID `json:"categoryId,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+	CreatedAt   Timestamp   `json:"createdAt"`
+
+	// Date Data no formato `YYYY-MM-DD`.
+	Date              Data                `json:"date"`
+	DeletedAt         *time.Time          `json:"deletedAt,omitempty"`
+	Description       *string             `json:"description,omitempty"`
+	Id                Uuid                `json:"id"`
+	InstallmentPlanId *openapi_types.UUID `json:"installmentPlanId,omitempty"`
+	InvoiceId         *openapi_types.UUID `json:"invoiceId,omitempty"`
+	Kind              TransactionKind     `json:"kind"`
+	RecurrenceId      *openapi_types.UUID `json:"recurrenceId,omitempty"`
+	RefundOfId        *openapi_types.UUID `json:"refundOfId,omitempty"`
+	Status            TransactionStatus   `json:"status"`
+	TransferAccountId *openapi_types.UUID `json:"transferAccountId,omitempty"`
+	UpdatedAt         Timestamp           `json:"updatedAt"`
+}
+
+// TransactionCreate Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
+// exige `accountId` e `transferAccountId` diferentes. O `competencia` é
+// derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+type TransactionCreate struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount     CentsPositive `json:"amount"`
+	CardId     *Uuid         `json:"cardId,omitempty"`
+	CategoryId *Uuid         `json:"categoryId,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia *Competencia `json:"competencia,omitempty"`
+
+	// Date Data no formato `YYYY-MM-DD`.
+	Date              Data               `json:"date"`
+	Description       *string            `json:"description,omitempty"`
+	Kind              TransactionKind    `json:"kind"`
+	RefundOfId        *Uuid              `json:"refundOfId,omitempty"`
+	Status            *TransactionStatus `json:"status,omitempty"`
+	TransferAccountId *Uuid              `json:"transferAccountId,omitempty"`
+}
+
+// TransactionKind defines model for TransactionKind.
+type TransactionKind string
+
+// TransactionPage defines model for TransactionPage.
+type TransactionPage struct {
+	Items []Transaction `json:"items"`
+	Page  *PageMeta     `json:"page,omitempty"`
+}
+
+// TransactionStatus defines model for TransactionStatus.
+type TransactionStatus string
+
+// TransactionUpdate DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
+// Idade de campo desconhecido é erro, não é ignorado.
+type TransactionUpdate struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount     *CentsPositive      `json:"amount,omitempty"`
+	CategoryId *openapi_types.UUID `json:"categoryId,omitempty"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia *Competencia `json:"competencia,omitempty"`
+
+	// Date Data no formato `YYYY-MM-DD`.
+	Date        *Data              `json:"date,omitempty"`
+	Description *string            `json:"description,omitempty"`
+	Status      *TransactionStatus `json:"status,omitempty"`
+}
+
+// UserDataExport Exportação completa. Contém dado pessoal: é texto aberto e deve ser
+// apagado depois de usado.
+type UserDataExport struct {
+	Accounts     []Account     `json:"accounts"`
+	Cards        []Card        `json:"cards"`
+	Categories   []Category    `json:"categories"`
+	ExportedAt   Timestamp     `json:"exportedAt"`
+	Recurrences  []Recurrence  `json:"recurrences"`
+	Transactions []Transaction `json:"transactions"`
+	Version      string        `json:"version"`
+}
+
+// Uuid defines model for Uuid.
+type Uuid = openapi_types.UUID
+
+// Cursor defines model for Cursor.
+type Cursor = string
+
+// Id defines model for Id.
+type Id = openapi_types.UUID
+
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
+
+// Limit defines model for Limit.
+type Limit = int
+
+// ConfigAusente defines model for ConfigAusente.
+type ConfigAusente = Error
+
+// ListAccountsParams defines parameters for ListAccounts.
+type ListAccountsParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit          *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+	IncludeDeleted *bool  `form:"includeDeleted,omitempty" json:"includeDeleted,omitempty"`
+}
+
+// ListCardsParams defines parameters for ListCards.
+type ListCardsParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListInvoicesParams defines parameters for ListInvoices.
+type ListInvoicesParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit  *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	Status *InvoiceStatus `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// ListCategoriesParams defines parameters for ListCategories.
+type ListCategoriesParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit    *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	Kind     *CategoryKind       `form:"kind,omitempty" json:"kind,omitempty"`
+	ParentId *openapi_types.UUID `form:"parentId,omitempty" json:"parentId,omitempty"`
+}
+
+// GetDashboardParams defines parameters for GetDashboard.
+type GetDashboardParams struct {
+	Competencia Competencia `form:"competencia" json:"competencia"`
+}
+
+// PreviewLegacyImportParams defines parameters for PreviewLegacyImport.
+type PreviewLegacyImportParams struct {
+	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
+	// repete o efeito.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CommitLegacyImportParams defines parameters for CommitLegacyImport.
+type CommitLegacyImportParams struct {
+	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
+	// repete o efeito.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteUserDataParams defines parameters for DeleteUserData.
+type DeleteUserDataParams struct {
+	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
+	// repete o efeito.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ExportUserDataParams defines parameters for ExportUserData.
+type ExportUserDataParams struct {
+	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
+	// repete o efeito.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListRecurrencesParams defines parameters for ListRecurrences.
+type ListRecurrencesParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListTransactionsParams defines parameters for ListTransactions.
+type ListTransactionsParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Competencia Competência `YYYY-MM`
+	Competencia *Competencia        `form:"competencia,omitempty" json:"competencia,omitempty"`
+	AccountId   *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
+	CardId      *openapi_types.UUID `form:"cardId,omitempty" json:"cardId,omitempty"`
+	CategoryId  *openapi_types.UUID `form:"categoryId,omitempty" json:"categoryId,omitempty"`
+	Status      *TransactionStatus  `form:"status,omitempty" json:"status,omitempty"`
+	Kind        *TransactionKind    `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
+// CreateAccountJSONRequestBody defines body for CreateAccount for application/json ContentType.
+type CreateAccountJSONRequestBody = AccountCreate
+
+// UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
+type UpdateAccountJSONRequestBody = AccountUpdate
+
+// CreateCardJSONRequestBody defines body for CreateCard for application/json ContentType.
+type CreateCardJSONRequestBody = CardCreate
+
+// UpdateCardJSONRequestBody defines body for UpdateCard for application/json ContentType.
+type UpdateCardJSONRequestBody = CardUpdate
+
+// PayInvoiceJSONRequestBody defines body for PayInvoice for application/json ContentType.
+type PayInvoiceJSONRequestBody = InvoicePaymentCreate
+
+// CreateCategoryJSONRequestBody defines body for CreateCategory for application/json ContentType.
+type CreateCategoryJSONRequestBody = CategoryCreate
+
+// UpdateCategoryJSONRequestBody defines body for UpdateCategory for application/json ContentType.
+type UpdateCategoryJSONRequestBody = CategoryUpdate
+
+// PreviewLegacyImportJSONRequestBody defines body for PreviewLegacyImport for application/json ContentType.
+type PreviewLegacyImportJSONRequestBody = LegacyImportRequest
+
+// CommitLegacyImportJSONRequestBody defines body for CommitLegacyImport for application/json ContentType.
+type CommitLegacyImportJSONRequestBody = LegacyImportRequest
+
+// CreateInstallmentsJSONRequestBody defines body for CreateInstallments for application/json ContentType.
+type CreateInstallmentsJSONRequestBody = InstallmentCreate
+
+// PreviewInstallmentsJSONRequestBody defines body for PreviewInstallments for application/json ContentType.
+type PreviewInstallmentsJSONRequestBody = InstallmentPreviewRequest
+
+// DeleteUserDataJSONRequestBody defines body for DeleteUserData for application/json ContentType.
+type DeleteUserDataJSONRequestBody = DeleteUserDataRequest
+
+// CreateRecurrenceJSONRequestBody defines body for CreateRecurrence for application/json ContentType.
+type CreateRecurrenceJSONRequestBody = RecurrenceCreate
+
+// UpdateRecurrenceJSONRequestBody defines body for UpdateRecurrence for application/json ContentType.
+type UpdateRecurrenceJSONRequestBody = RecurrenceUpdate
+
+// ConfirmRecurrenceJSONRequestBody defines body for ConfirmRecurrence for application/json ContentType.
+type ConfirmRecurrenceJSONRequestBody = RecurrenceConfirm
+
+// CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
+type CreateTransactionJSONRequestBody = TransactionCreate
+
+// UpdateTransactionJSONRequestBody defines body for UpdateTransaction for application/json ContentType.
+type UpdateTransactionJSONRequestBody = TransactionUpdate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -65,6 +1149,117 @@ type ServerInterface interface {
 	// GetHealth Estado do serviço
 	// (GET /api/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// ListAccounts Lista contas
+	// (GET /api/v1/accounts)
+	ListAccounts(w http.ResponseWriter, r *http.Request, params ListAccountsParams)
+	// CreateAccount Cria conta
+	// (POST /api/v1/accounts)
+	CreateAccount(w http.ResponseWriter, r *http.Request)
+	// DeleteAccount Exclui uma conta (soft delete)
+	// (DELETE /api/v1/accounts/{id})
+	DeleteAccount(w http.ResponseWriter, r *http.Request, id Id)
+	// GetAccount Detalha uma conta
+	// (GET /api/v1/accounts/{id})
+	GetAccount(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateAccount Edita uma conta
+	// (PATCH /api/v1/accounts/{id})
+	UpdateAccount(w http.ResponseWriter, r *http.Request, id Id)
+	// ListCards Lista cartões
+	// (GET /api/v1/cards)
+	ListCards(w http.ResponseWriter, r *http.Request, params ListCardsParams)
+	// CreateCard Cria cartão
+	// (POST /api/v1/cards)
+	CreateCard(w http.ResponseWriter, r *http.Request)
+	// DeleteCard Exclui um cartão (soft delete)
+	// (DELETE /api/v1/cards/{id})
+	DeleteCard(w http.ResponseWriter, r *http.Request, id Id)
+	// GetCard Detalha um cartão
+	// (GET /api/v1/cards/{id})
+	GetCard(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateCard Edita um cartão
+	// (PATCH /api/v1/cards/{id})
+	UpdateCard(w http.ResponseWriter, r *http.Request, id Id)
+	// GetBestPurchaseDay Melhor dia de compra do cartão
+	// (GET /api/v1/cards/{id}/best-purchase-day)
+	GetBestPurchaseDay(w http.ResponseWriter, r *http.Request, id Id)
+	// ListInvoices Lista faturas do cartão
+	// (GET /api/v1/cards/{id}/invoices)
+	ListInvoices(w http.ResponseWriter, r *http.Request, id Id, params ListInvoicesParams)
+	// PayInvoice Paga a fatura (total ou parcial)
+	// (POST /api/v1/cards/{id}/invoices/{competencia}/pay)
+	PayInvoice(w http.ResponseWriter, r *http.Request, id Id, competencia Competencia)
+	// ListCategories Lista categorias
+	// (GET /api/v1/categories)
+	ListCategories(w http.ResponseWriter, r *http.Request, params ListCategoriesParams)
+	// CreateCategory Cria categoria
+	// (POST /api/v1/categories)
+	CreateCategory(w http.ResponseWriter, r *http.Request)
+	// DeleteCategory Exclui uma categoria (soft delete)
+	// (DELETE /api/v1/categories/{id})
+	DeleteCategory(w http.ResponseWriter, r *http.Request, id Id)
+	// GetCategory Detalha uma categoria
+	// (GET /api/v1/categories/{id})
+	GetCategory(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateCategory Edita uma categoria
+	// (PATCH /api/v1/categories/{id})
+	UpdateCategory(w http.ResponseWriter, r *http.Request, id Id)
+	// GetDashboard Dashboard mensal
+	// (GET /api/v1/dashboard)
+	GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams)
+	// PreviewLegacyImport Pré-visualização da importação do HTML antigo
+	// (POST /api/v1/import/legacy)
+	PreviewLegacyImport(w http.ResponseWriter, r *http.Request, params PreviewLegacyImportParams)
+	// CommitLegacyImport Grava a importação do HTML antigo
+	// (POST /api/v1/import/legacy/commit)
+	CommitLegacyImport(w http.ResponseWriter, r *http.Request, params CommitLegacyImportParams)
+	// CreateInstallments Cria compra parcelada
+	// (POST /api/v1/installments)
+	CreateInstallments(w http.ResponseWriter, r *http.Request)
+	// PreviewInstallments Prévia de compra parcelada
+	// (POST /api/v1/installments/preview)
+	PreviewInstallments(w http.ResponseWriter, r *http.Request)
+	// CancelInstallments Cancela o plano parcelado
+	// (DELETE /api/v1/installments/{id})
+	CancelInstallments(w http.ResponseWriter, r *http.Request, id Id)
+	// DeleteUserData Exclui todos os dados do usuário (LGPD)
+	// (DELETE /api/v1/privacy/account)
+	DeleteUserData(w http.ResponseWriter, r *http.Request, params DeleteUserDataParams)
+	// ExportUserData Exporta todos os dados do usuário (LGPD)
+	// (GET /api/v1/privacy/export)
+	ExportUserData(w http.ResponseWriter, r *http.Request, params ExportUserDataParams)
+	// ListRecurrences Lista recorrências
+	// (GET /api/v1/recurrences)
+	ListRecurrences(w http.ResponseWriter, r *http.Request, params ListRecurrencesParams)
+	// CreateRecurrence Cria recorrência mensal
+	// (POST /api/v1/recurrences)
+	CreateRecurrence(w http.ResponseWriter, r *http.Request)
+	// DeleteRecurrence Exclui uma recorrência (soft delete)
+	// (DELETE /api/v1/recurrences/{id})
+	DeleteRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// GetRecurrence Detalha uma recorrência
+	// (GET /api/v1/recurrences/{id})
+	GetRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateRecurrence Edita uma recorrência
+	// (PATCH /api/v1/recurrences/{id})
+	UpdateRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// ConfirmRecurrence Confirma a ocorrência do mês
+	// (POST /api/v1/recurrences/{id}/confirm)
+	ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// ListTransactions Lista transações com filtros
+	// (GET /api/v1/transactions)
+	ListTransactions(w http.ResponseWriter, r *http.Request, params ListTransactionsParams)
+	// CreateTransaction Cria transação
+	// (POST /api/v1/transactions)
+	CreateTransaction(w http.ResponseWriter, r *http.Request)
+	// DeleteTransaction Exclui uma transação (soft delete)
+	// (DELETE /api/v1/transactions/{id})
+	DeleteTransaction(w http.ResponseWriter, r *http.Request, id Id)
+	// GetTransaction Detalha uma transação
+	// (GET /api/v1/transactions/{id})
+	GetTransaction(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateTransaction Edita uma transação
+	// (PATCH /api/v1/transactions/{id})
+	UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -95,6 +1290,1235 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includeDeleted" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeDeleted", r.URL.Query(), &params.IncludeDeleted, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeDeleted"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeDeleted", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAccounts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateAccount(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCards operation middleware
+func (siw *ServerInterfaceWrapper) ListCards(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCardsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCards(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCard operation middleware
+func (siw *ServerInterfaceWrapper) CreateCard(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCard operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCard(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCard operation middleware
+func (siw *ServerInterfaceWrapper) GetCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCard(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCard operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCard(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBestPurchaseDay operation middleware
+func (siw *ServerInterfaceWrapper) GetBestPurchaseDay(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBestPurchaseDay(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInvoices operation middleware
+func (siw *ServerInterfaceWrapper) ListInvoices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListInvoicesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInvoices(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PayInvoice operation middleware
+func (siw *ServerInterfaceWrapper) PayInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PayInvoice(w, r, id, competencia)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCategories operation middleware
+func (siw *ServerInterfaceWrapper) ListCategories(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCategoriesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "parentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "parentId", r.URL.Query(), &params.ParentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "parentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "parentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCategories(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCategory operation middleware
+func (siw *ServerInterfaceWrapper) CreateCategory(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCategory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCategory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCategory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCategory operation middleware
+func (siw *ServerInterfaceWrapper) GetCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCategory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCategory operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCategory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDashboard operation middleware
+func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDashboardParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDashboard(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewLegacyImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewLegacyImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewLegacyImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewLegacyImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CommitLegacyImport operation middleware
+func (siw *ServerInterfaceWrapper) CommitLegacyImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommitLegacyImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitLegacyImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInstallments operation middleware
+func (siw *ServerInterfaceWrapper) CreateInstallments(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInstallments(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewInstallments operation middleware
+func (siw *ServerInterfaceWrapper) PreviewInstallments(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewInstallments(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelInstallments operation middleware
+func (siw *ServerInterfaceWrapper) CancelInstallments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelInstallments(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteUserData operation middleware
+func (siw *ServerInterfaceWrapper) DeleteUserData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteUserDataParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteUserData(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportUserData operation middleware
+func (siw *ServerInterfaceWrapper) ExportUserData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportUserDataParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportUserData(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRecurrences operation middleware
+func (siw *ServerInterfaceWrapper) ListRecurrences(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRecurrencesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRecurrences(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRecurrence operation middleware
+func (siw *ServerInterfaceWrapper) CreateRecurrence(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRecurrence(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRecurrence operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRecurrence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRecurrence(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRecurrence operation middleware
+func (siw *ServerInterfaceWrapper) GetRecurrence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecurrence(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRecurrence operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRecurrence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRecurrence(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmRecurrence operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmRecurrence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmRecurrence(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTransactions operation middleware
+func (siw *ServerInterfaceWrapper) ListTransactions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTransactionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "accountId", r.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "accountId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cardId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cardId", r.URL.Query(), &params.CardId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cardId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "categoryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "categoryId", r.URL.Query(), &params.CategoryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "categoryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTransactions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTransaction operation middleware
+func (siw *ServerInterfaceWrapper) CreateTransaction(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTransaction(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTransaction operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTransaction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTransaction(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTransaction operation middleware
+func (siw *ServerInterfaceWrapper) GetTransaction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTransaction(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTransaction operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTransaction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTransaction(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -226,6 +2650,43 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/config/public", wrapper.GetPublicConfig)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/accounts", wrapper.ListAccounts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/accounts", wrapper.CreateAccount)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/accounts/{id}", wrapper.DeleteAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/accounts/{id}", wrapper.GetAccount)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/accounts/{id}", wrapper.UpdateAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/categories", wrapper.ListCategories)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/categories", wrapper.CreateCategory)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/categories/{id}", wrapper.DeleteCategory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/categories/{id}", wrapper.GetCategory)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/categories/{id}", wrapper.UpdateCategory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions", wrapper.ListTransactions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions", wrapper.CreateTransaction)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/transactions/{id}", wrapper.DeleteTransaction)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions/{id}", wrapper.GetTransaction)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/transactions/{id}", wrapper.UpdateTransaction)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards", wrapper.ListCards)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cards", wrapper.CreateCard)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.DeleteCard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.GetCard)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.UpdateCard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}/best-purchase-day", wrapper.GetBestPurchaseDay)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}/invoices", wrapper.ListInvoices)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cards/{id}/invoices/{competencia}/pay", wrapper.PayInvoice)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/recurrences", wrapper.ListRecurrences)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/recurrences", wrapper.CreateRecurrence)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/recurrences/{id}", wrapper.DeleteRecurrence)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/recurrences/{id}", wrapper.GetRecurrence)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/recurrences/{id}", wrapper.UpdateRecurrence)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/recurrences/{id}/confirm", wrapper.ConfirmRecurrence)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/installments/preview", wrapper.PreviewInstallments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/installments", wrapper.CreateInstallments)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/installments/{id}", wrapper.CancelInstallments)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/dashboard", wrapper.GetDashboard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/import/legacy", wrapper.PreviewLegacyImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/import/legacy/commit", wrapper.CommitLegacyImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/privacy/export", wrapper.ExportUserData)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/privacy/account", wrapper.DeleteUserData)
 
 	return m
 }

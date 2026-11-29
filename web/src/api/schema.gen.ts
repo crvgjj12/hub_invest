@@ -42,10 +42,514 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista contas */
+        get: operations["listAccounts"];
+        put?: never;
+        /** Cria conta */
+        post: operations["createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Detalha uma conta */
+        get: operations["getAccount"];
+        put?: never;
+        post?: never;
+        /** Exclui uma conta (soft delete) */
+        delete: operations["deleteAccount"];
+        options?: never;
+        head?: never;
+        /** Edita uma conta */
+        patch: operations["updateAccount"];
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista categorias */
+        get: operations["listCategories"];
+        put?: never;
+        /** Cria categoria */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Detalha uma categoria */
+        get: operations["getCategory"];
+        put?: never;
+        post?: never;
+        /** Exclui uma categoria (soft delete) */
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        /** Edita uma categoria */
+        patch: operations["updateCategory"];
+        trace?: never;
+    };
+    "/api/v1/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista transações com filtros */
+        get: operations["listTransactions"];
+        put?: never;
+        /**
+         * Cria transação
+         * @description Tipo define o efeito: `income` soma, `expense` subtrai, `refund` soma de
+         *     volta e `transfer` move entre contas sem afetar receita/despesa.
+         *     Exatamente um entre `accountId` e `cardId` deve vir preenchido, exceto em
+         *     `transfer`, que exige `accountId` e `transferAccountId` distintos.
+         */
+        post: operations["createTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Detalha uma transação */
+        get: operations["getTransaction"];
+        put?: never;
+        post?: never;
+        /** Exclui uma transação (soft delete) */
+        delete: operations["deleteTransaction"];
+        options?: never;
+        head?: never;
+        /** Edita uma transação */
+        patch: operations["updateTransaction"];
+        trace?: never;
+    };
+    "/api/v1/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista cartões */
+        get: operations["listCards"];
+        put?: never;
+        /** Cria cartão */
+        post: operations["createCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Detalha um cartão */
+        get: operations["getCard"];
+        put?: never;
+        post?: never;
+        /** Exclui um cartão (soft delete) */
+        delete: operations["deleteCard"];
+        options?: never;
+        head?: never;
+        /**
+         * Edita um cartão
+         * @description Mudar o dia de fechamento não move fatura já fechada ou paga.
+         */
+        patch: operations["updateCard"];
+        trace?: never;
+    };
+    "/api/v1/cards/{id}/best-purchase-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Melhor dia de compra do cartão
+         * @description Devolve o dia a partir do qual a compra cai na fatura seguinte, o que
+         *     dá o maior prazo de pagamento. Deriva do dia de fechamento.
+         */
+        get: operations["getBestPurchaseDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Lista faturas do cartão */
+        get: operations["listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{id}/invoices/{competencia}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paga a fatura (total ou parcial)
+         * @description Registra uma `transfer` da conta de pagamento para o cartão. Não conta
+         *     como despesa; o valor pago reduz o saldo em aberto da fatura.
+         */
+        post: operations["payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista recorrências */
+        get: operations["listRecurrences"];
+        put?: never;
+        /** Cria recorrência mensal */
+        post: operations["createRecurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurrences/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Detalha uma recorrência */
+        get: operations["getRecurrence"];
+        put?: never;
+        post?: never;
+        /** Exclui uma recorrência (soft delete) */
+        delete: operations["deleteRecurrence"];
+        options?: never;
+        head?: never;
+        /**
+         * Edita uma recorrência
+         * @description Editar a regra não altera transações já efetivadas.
+         */
+        patch: operations["updateRecurrence"];
+        trace?: never;
+    };
+    "/api/v1/recurrences/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma a ocorrência do mês
+         * @description Muda o lançamento previsto do mês de `planned` para `posted`.
+         */
+        post: operations["confirmRecurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prévia de compra parcelada
+         * @description Calcula as parcelas sem gravar nada. Usa a mesma regra do domínio:
+         *     a soma é exatamente o total e o resto vai para a primeira parcela.
+         */
+        post: operations["previewInstallments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cria compra parcelada
+         * @description Gera N transações em faturas consecutivas, tudo em uma transação do
+         *     banco. `startNumber` permite começar em k/N.
+         */
+        post: operations["createInstallments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancela o plano parcelado
+         * @description Remove apenas as parcelas ainda não pagas.
+         */
+        delete: operations["cancelInstallments"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard mensal
+         * @description Tudo calculado na API, em uma quantidade de consultas que não cresce
+         *     com o número de registros. Previsto vai separado de realizado.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import/legacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pré-visualização da importação do HTML antigo
+         * @description Não grava nada. Devolve o que seria criado, ignorado ou problemático,
+         *     com totais por origem. A chave `Idempotency-Key` é obrigatória para que
+         *     repetir a mesma importação não duplique dados.
+         */
+        post: operations["previewLegacyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import/legacy/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grava a importação do HTML antigo
+         * @description Atômica e idempotente: cada item tem um hash com restrição única por
+         *     usuário, então importar duas vezes não cria nada. Item alterado no HTML
+         *     é divergência: não duplica nem sobrescreve.
+         */
+        post: operations["commitLegacyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporta todos os dados do usuário (LGPD)
+         * @description Devolve um arquivo JSON com todos os dados do usuário autenticado.
+         *     O conteúdo tem dado pessoal: o cliente deve avisar que é texto aberto.
+         */
+        get: operations["exportUserData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Exclui todos os dados do usuário (LGPD)
+         * @description Exclusão real, irreversível, de todos os dados do usuário autenticado.
+         *     Exige confirmação explícita no corpo.
+         */
+        delete: operations["deleteUserData"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Mês de referência no formato `YYYY-MM`.
+         * @example 2026-03
+         */
+        Competencia: string;
+        /**
+         * Format: date
+         * @description Data no formato `YYYY-MM-DD`.
+         */
+        Data: string;
+        /**
+         * Format: int64
+         * @description Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+         *     JavaScript (`-9007199254740991` a `9007199254740991`).
+         */
+        Cents: number;
+        /**
+         * Format: int64
+         * @description Valor em centavos, maior que zero.
+         */
+        CentsPositive: number;
+        /** Format: uuid */
+        Uuid: string;
+        /** Format: date-time */
+        Timestamp: string;
+        /** @enum {string} */
+        TransactionKind: "income" | "expense" | "refund" | "transfer";
+        /** @enum {string} */
+        TransactionStatus: "planned" | "posted";
+        /** @enum {string} */
+        CategoryKind: "income" | "expense";
+        /**
+         * @description Categoria fixa (recorrente) ou variável.
+         * @enum {string}
+         */
+        CategoryNature: "fixed" | "variable";
+        /** @enum {string} */
+        InvoiceStatus: "open" | "closed" | "paid";
         Health: {
             /** @enum {string} */
             status: "ok";
@@ -67,11 +571,407 @@ export interface components {
                     field: string;
                     message: string;
                 }[];
+                /** @description ID de correlação, para achar o log da requisição. */
+                requestId?: string;
             };
+        };
+        PageMeta: {
+            /** @description Cursor da próxima página; ausente na última. */
+            nextCursor?: string;
+            hasMore?: boolean;
+        };
+        /**
+         * @description Conta do usuário. O saldo não é gravado: é calculado a partir das
+         *     transações.
+         */
+        Account: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            /** @enum {string} */
+            kind: "checking" | "savings" | "cash" | "investment" | "other";
+            institution?: string;
+            openingBalance?: components["schemas"]["Cents"];
+            /** @description Saldo calculado; presente nas leituras. */
+            balance?: components["schemas"]["Cents"];
+            archived?: boolean;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        AccountCreate: {
+            name: string;
+            /** @enum {string} */
+            kind: "checking" | "savings" | "cash" | "investment" | "other";
+            institution?: string;
+            openingBalance?: components["schemas"]["Cents"];
+        };
+        AccountUpdate: {
+            name?: string;
+            /** @enum {string} */
+            kind?: "checking" | "savings" | "cash" | "investment" | "other";
+            institution?: string;
+            openingBalance?: components["schemas"]["Cents"];
+            archived?: boolean;
+        };
+        AccountPage: {
+            items: components["schemas"]["Account"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        Category: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            kind: components["schemas"]["CategoryKind"];
+            nature: components["schemas"]["CategoryNature"];
+            /** @description Cor em hexadecimal `#RRGGBB`. */
+            color?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        CategoryCreate: {
+            name: string;
+            kind: components["schemas"]["CategoryKind"];
+            nature: components["schemas"]["CategoryNature"];
+            color?: string;
+            parentId?: components["schemas"]["Uuid"];
+        };
+        CategoryUpdate: {
+            name?: string;
+            kind?: components["schemas"]["CategoryKind"];
+            nature?: components["schemas"]["CategoryNature"];
+            color?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+        };
+        CategoryPage: {
+            items: components["schemas"]["Category"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        Transaction: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["TransactionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            date: components["schemas"]["Data"];
+            competencia: components["schemas"]["Competencia"];
+            status: components["schemas"]["TransactionStatus"];
+            description?: string;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            cardId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            transferAccountId?: string | null;
+            /** Format: uuid */
+            invoiceId?: string | null;
+            /** Format: uuid */
+            refundOfId?: string | null;
+            /** Format: uuid */
+            recurrenceId?: string | null;
+            /** Format: uuid */
+            installmentPlanId?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        /**
+         * @description Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
+         *     exige `accountId` e `transferAccountId` diferentes. O `competencia` é
+         *     derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+         */
+        TransactionCreate: {
+            kind: components["schemas"]["TransactionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            date: components["schemas"]["Data"];
+            competencia?: components["schemas"]["Competencia"];
+            status?: components["schemas"]["TransactionStatus"];
+            description?: string;
+            accountId?: components["schemas"]["Uuid"];
+            cardId?: components["schemas"]["Uuid"];
+            categoryId?: components["schemas"]["Uuid"];
+            transferAccountId?: components["schemas"]["Uuid"];
+            refundOfId?: components["schemas"]["Uuid"];
+        };
+        /**
+         * @description DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
+         *     Idade de campo desconhecido é erro, não é ignorado.
+         */
+        TransactionUpdate: {
+            amount?: components["schemas"]["CentsPositive"];
+            date?: components["schemas"]["Data"];
+            competencia?: components["schemas"]["Competencia"];
+            status?: components["schemas"]["TransactionStatus"];
+            description?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+        };
+        TransactionPage: {
+            items: components["schemas"]["Transaction"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        Card: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            brand?: string;
+            limit: components["schemas"]["Cents"];
+            /** @description Limite menos tudo não pago, inclusive parcelas futuras. */
+            availableLimit?: components["schemas"]["Cents"];
+            closingDay: number;
+            dueDay: number;
+            /** Format: uuid */
+            paymentAccountId?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        CardCreate: {
+            name: string;
+            brand?: string;
+            limit: components["schemas"]["Cents"];
+            closingDay: number;
+            dueDay: number;
+            paymentAccountId?: components["schemas"]["Uuid"];
+        };
+        CardUpdate: {
+            name?: string;
+            brand?: string;
+            limit?: components["schemas"]["Cents"];
+            closingDay?: number;
+            dueDay?: number;
+            /** Format: uuid */
+            paymentAccountId?: string | null;
+        };
+        CardPage: {
+            items: components["schemas"]["Card"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        BestPurchaseDay: {
+            day: number;
+            nextInvoiceCompetencia: components["schemas"]["Competencia"];
+        };
+        Invoice: {
+            id: components["schemas"]["Uuid"];
+            cardId: components["schemas"]["Uuid"];
+            competencia: components["schemas"]["Competencia"];
+            status: components["schemas"]["InvoiceStatus"];
+            closingDate?: components["schemas"]["Data"];
+            dueDate?: components["schemas"]["Data"];
+            /** @description Total derivado das transações; não é gravado. */
+            total: components["schemas"]["Cents"];
+            paidAmount: components["schemas"]["Cents"];
+            openAmount?: components["schemas"]["Cents"];
+        };
+        InvoicePage: {
+            items: components["schemas"]["Invoice"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        /**
+         * @description Pagamento total ou parcial. Vira uma `transfer` da conta para o cartão;
+         *     não conta como despesa.
+         */
+        InvoicePaymentCreate: {
+            accountId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["CentsPositive"];
+            date: components["schemas"]["Data"];
+        };
+        Recurrence: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["TransactionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            description?: string;
+            dayOfMonth: number;
+            startCompetencia: components["schemas"]["Competencia"];
+            endCompetencia?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            cardId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            active: boolean;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        RecurrenceCreate: {
+            kind: components["schemas"]["TransactionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            description?: string;
+            dayOfMonth: number;
+            startCompetencia: components["schemas"]["Competencia"];
+            endCompetencia?: components["schemas"]["Competencia"];
+            accountId?: components["schemas"]["Uuid"];
+            cardId?: components["schemas"]["Uuid"];
+            categoryId?: components["schemas"]["Uuid"];
+        };
+        RecurrenceUpdate: {
+            amount?: components["schemas"]["CentsPositive"];
+            description?: string;
+            dayOfMonth?: number;
+            endCompetencia?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            active?: boolean;
+        };
+        RecurrencePage: {
+            items: components["schemas"]["Recurrence"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        RecurrenceConfirm: {
+            competencia: components["schemas"]["Competencia"];
+        };
+        InstallmentPreviewRequest: {
+            total: components["schemas"]["CentsPositive"];
+            count: number;
+            /** @default 1 */
+            startNumber: number;
+        };
+        InstallmentPart: {
+            number: number;
+            amount: components["schemas"]["CentsPositive"];
+            competencia: components["schemas"]["Competencia"];
+        };
+        InstallmentPreview: {
+            total: components["schemas"]["Cents"];
+            count: number;
+            parts: components["schemas"]["InstallmentPart"][];
+        };
+        /**
+         * @description Gera N transações em faturas consecutivas. `startNumber` permite
+         *     registrar de k/N em diante.
+         */
+        InstallmentCreate: {
+            cardId: components["schemas"]["Uuid"];
+            categoryId?: components["schemas"]["Uuid"];
+            description?: string;
+            total: components["schemas"]["CentsPositive"];
+            count: number;
+            /** @default 1 */
+            startNumber: number;
+            firstDate: components["schemas"]["Data"];
+        };
+        InstallmentPlan: {
+            id: components["schemas"]["Uuid"];
+            cardId: components["schemas"]["Uuid"];
+            total: components["schemas"]["Cents"];
+            count: number;
+            startNumber: number;
+            transactions: components["schemas"]["Transaction"][];
+        };
+        Dashboard: {
+            competencia: components["schemas"]["Competencia"];
+            realized: components["schemas"]["DashboardTotals"];
+            planned: components["schemas"]["DashboardTotals"];
+            /** @description Percentual do salário já comprometido, 0 a 100 ou mais. */
+            committedPercent?: number;
+            salary?: components["schemas"]["Cents"];
+            categoryTotals: components["schemas"]["CategoryTotal"][];
+            invoices: components["schemas"]["Invoice"][];
+            cards: components["schemas"]["CardSummary"][];
+            accounts: components["schemas"]["AccountSummary"][];
+        };
+        DashboardTotals: {
+            income: components["schemas"]["Cents"];
+            expense: components["schemas"]["Cents"];
+            refund: components["schemas"]["Cents"];
+            net: components["schemas"]["Cents"];
+        };
+        CategoryTotal: {
+            categoryId: components["schemas"]["Uuid"];
+            name?: string;
+            color?: string;
+            amount: components["schemas"]["Cents"];
+        };
+        CardSummary: {
+            cardId: components["schemas"]["Uuid"];
+            name?: string;
+            limit: components["schemas"]["Cents"];
+            availableLimit: components["schemas"]["Cents"];
+        };
+        AccountSummary: {
+            accountId: components["schemas"]["Uuid"];
+            name?: string;
+            balance: components["schemas"]["Cents"];
+        };
+        LegacyImportRequest: {
+            referencia: components["schemas"]["Competencia"];
+            accountId?: components["schemas"]["Uuid"];
+            /**
+             * @description JSON exportado pelo HTML antigo. É dado não confiável: cada valor é
+             *     validado antes de virar transação. Aceita apenas as chaves
+             *     conhecidas (`mySalary`, `myFixos`, `myGeral`, `myInter`, `myMp`,
+             *     `myFuel`, `myMarket`, `myNaofixos`).
+             */
+            legacy: {
+                [key: string]: unknown;
+            };
+            /** @description Configuração de Inter e MP informada pelo usuário. */
+            cards?: components["schemas"]["LegacyCardConfig"][];
+        };
+        LegacyCardConfig: {
+            /** @enum {string} */
+            source: "inter" | "mp";
+            limit: components["schemas"]["Cents"];
+            closingDay: number;
+            dueDay: number;
+        };
+        LegacyImportItem: {
+            /** @enum {string} */
+            origem: "salary" | "fixos" | "geral" | "inter" | "mp" | "fuel" | "market" | "naofixos";
+            /** @enum {string} */
+            acao: "criar" | "ignorar" | "problema";
+            kind?: components["schemas"]["TransactionKind"];
+            amount?: components["schemas"]["Cents"];
+            competencia?: components["schemas"]["Competencia"];
+            detail?: string;
+        };
+        LegacyImportPreview: {
+            items: components["schemas"]["LegacyImportItem"][];
+            totals: components["schemas"]["LegacyImportTotal"][];
+        };
+        LegacyImportTotal: {
+            origem: string;
+            criar: number;
+            ignorar: number;
+            problema: number;
+            amount: components["schemas"]["Cents"];
+        };
+        LegacyImportResult: {
+            created: number;
+            skipped: number;
+            divergences: components["schemas"]["LegacyImportItem"][];
+        };
+        /**
+         * @description Exportação completa. Contém dado pessoal: é texto aberto e deve ser
+         *     apagado depois de usado.
+         */
+        UserDataExport: {
+            version: string;
+            exportedAt: components["schemas"]["Timestamp"];
+            accounts: components["schemas"]["Account"][];
+            categories: components["schemas"]["Category"][];
+            transactions: components["schemas"]["Transaction"][];
+            cards: components["schemas"]["Card"][];
+            recurrences: components["schemas"]["Recurrence"][];
+        };
+        DeleteUserDataRequest: {
+            /**
+             * @description Texto exato confirmando a exclusão irreversível.
+             * @enum {string}
+             */
+            confirmation: "EXCLUIR TUDO";
         };
     };
     responses: {
-        /** @description Erro único da API */
+        /** @description Erro da API, em formato único */
         Error: {
             headers: {
                 [name: string]: unknown;
@@ -80,8 +980,46 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Configuração do Supabase não definida */
+        ConfigAusente: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Token ausente, inválido ou expirado */
+        NaoAutenticado: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Rota publicada no contrato, sem implementação nesta etapa */
+        NaoImplementado: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
-    parameters: never;
+    parameters: {
+        Id: string;
+        /** @description Cursor opaco da página anterior. */
+        Cursor: string;
+        /** @description Itens por página. Máximo 200. */
+        Limit: number;
+        /**
+         * @description Chave única por operação. Repetir a chamada com a mesma chave não
+         *     repete o efeito.
+         */
+        IdempotencyKey: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -126,6 +1064,946 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicConfig"];
                 };
+            };
+            503: components["responses"]["ConfigAusente"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+                includeDeleted?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de contas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Conta criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Conta atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+                kind?: components["schemas"]["CategoryKind"];
+                parentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de categorias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Categoria criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categoria */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Categoria atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTransactions: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Competência `YYYY-MM` */
+                competencia?: components["schemas"]["Competencia"];
+                accountId?: string;
+                cardId?: string;
+                categoryId?: string;
+                status?: components["schemas"]["TransactionStatus"];
+                kind?: components["schemas"]["TransactionKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de transações */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionCreate"];
+            };
+        };
+        responses: {
+            /** @description Transação criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Transação atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCards: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de cartões */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardCreate"];
+            };
+        };
+        responses: {
+            /** @description Cartão criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cartão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluído */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Cartão atualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBestPurchaseDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Melhor dia de compra */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BestPurchaseDay"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+                status?: components["schemas"]["InvoiceStatus"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de faturas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoicePaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Fatura atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listRecurrences: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de recorrências */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrencePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createRecurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurrenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Recorrência criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recurrence"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getRecurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorrência */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recurrence"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteRecurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateRecurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurrenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Recorrência atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recurrence"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmRecurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurrenceConfirm"];
+            };
+        };
+        responses: {
+            /** @description Transação confirmada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewInstallments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Parcelas calculadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createInstallments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Plano criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlan"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelInstallments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plano cancelado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumo do mês */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewLegacyImport: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Chave única por operação. Repetir a chamada com a mesma chave não
+                 *     repete o efeito.
+                 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Prévia da importação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    commitLegacyImport: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Chave única por operação. Repetir a chamada com a mesma chave não
+                 *     repete o efeito.
+                 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Resultado da gravação */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportResult"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportUserData: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Chave única por operação. Repetir a chamada com a mesma chave não
+                 *     repete o efeito.
+                 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arquivo de exportação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDataExport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteUserData: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Chave única por operação. Repetir a chamada com a mesma chave não
+                 *     repete o efeito.
+                 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteUserDataRequest"];
+            };
+        };
+        responses: {
+            /** @description Dados excluídos */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

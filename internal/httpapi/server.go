@@ -32,11 +32,32 @@ func (s *Server) GetPublicConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, PublicConfig{SupabaseUrl: url, SupabaseAnonKey: anon})
 }
 
-// NewHandler monta as rotas geradas com a checagem de Host/Origin.
+// notImplemented responde a rota que existe no contrato mas ainda não tem
+// comportamento. 501 é honesto: não finge sucesso nem devolve dado falso.
+func notImplemented(w http.ResponseWriter) {
+	WriteError(w, http.StatusNotImplemented, "nao_implementado", "rota publicada no contrato, sem implementação nesta etapa")
+}
+
+// NewHandler monta as rotas geradas com a checagem de Host/Origin e a
+// exigência de autenticação.
 func NewHandler(si ServerInterface) http.Handler {
 	mux := http.NewServeMux()
 	HandlerFromMux(si, mux)
-	return withOriginCheck(mux)
+	return withOriginCheck(withAuth(mux))
+}
+
+// withAuth exige JWT em toda rota de dados e responde 401 enquanto a B02 não
+// existe. O token nunca é lido do corpo nem da URL: só do cabeçalho.
+func withAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		// Até a B02 não há validação de JWT: nada é autenticado e nada vaza.
+		// A B02 troca este bloco pela validação por JWKS.
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "autenticação indisponível nesta etapa")
+	})
 }
 
 // withOriginCheck recusa Host/Origin estranhos: defesa contra páginas

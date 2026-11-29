@@ -1,22 +1,48 @@
 openapi: 3.1.0
 info:
   title: hub_invest API
-  version: 0.1.0
+  version: 1.0.0
   description: |
     API local do hub_invest. Único caminho de acesso aos dados; nenhum
     cliente recebe credencial do banco.
 
-    Dinheiro é sempre inteiro em centavos. Data é `YYYY-MM-DD`;
-    competência é `YYYY-MM`.
+    **Convenções**
+    - Dinheiro é sempre inteiro em centavos, dentro do inteiro seguro do
+      JavaScript (`±9007199254740991`). Nunca ponto flutuante.
+    - Data é `YYYY-MM-DD`; competência é `YYYY-MM`.
+    - Recursos de dados ficam em `/api/v1`. `health` e `config/public` são de
+      serviço e não são versionados.
+    - Toda rota `/api/v1` exige JWT do Supabase no cabeçalho `Authorization`.
+      Até a B02 ser entregue, toda rota autenticada responde `401`.
+    - Erro é sempre o mesmo formato (`Error`), em qualquer rota.
+    - Toda lista é paginada por cursor, com limite máximo de `200`.
 servers:
   - url: http://127.0.0.1:3333
     description: Instância local
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: service
+  - name: accounts
+  - name: categories
+  - name: transactions
+  - name: cards
+  - name: invoices
+  - name: recurrences
+  - name: installments
+  - name: dashboard
+  - name: import
+  - name: privacy
 
 paths:
   /api/health:
     get:
       operationId: getHealth
+      tags: [service]
       summary: Estado do serviço
+      security: []
       responses:
         "200":
           description: Serviço no ar
@@ -30,10 +56,12 @@ paths:
   /api/config/public:
     get:
       operationId: getPublicConfig
+      tags: [service]
       summary: Configuração pública para o cliente
       description: |
         Devolve apenas a URL do Supabase e a chave `anon`, lidas em tempo
         de execução. Nunca devolve credencial do banco nem `service_role`.
+      security: []
       responses:
         "200":
           description: Configuração pública
@@ -41,19 +69,880 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicConfig"
+        "503":
+          $ref: "#/components/responses/ConfigAusente"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: Lista contas
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: includeDeleted
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Página de contas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createAccount
+      tags: [accounts]
+      summary: Cria conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountCreate"
+      responses:
+        "201":
+          description: Conta criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/accounts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getAccount
+      tags: [accounts]
+      summary: Detalha uma conta
+      responses:
+        "200":
+          description: Conta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateAccount
+      tags: [accounts]
+      summary: Edita uma conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdate"
+      responses:
+        "200":
+          description: Conta atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteAccount
+      tags: [accounts]
+      summary: Exclui uma conta (soft delete)
+      responses:
+        "204":
+          description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: Lista categorias
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/CategoryKind"
+        - name: parentId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Página de categorias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Cria categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryCreate"
+      responses:
+        "201":
+          description: Categoria criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/categories/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getCategory
+      tags: [categories]
+      summary: Detalha uma categoria
+      responses:
+        "200":
+          description: Categoria
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateCategory
+      tags: [categories]
+      summary: Edita uma categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryUpdate"
+      responses:
+        "200":
+          description: Categoria atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Exclui uma categoria (soft delete)
+      responses:
+        "204":
+          description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: Lista transações com filtros
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: competencia
+          in: query
+          description: Competência `YYYY-MM`
+          schema:
+            $ref: "#/components/schemas/Competencia"
+        - name: accountId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: cardId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionStatus"
+        - name: kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionKind"
+      responses:
+        "200":
+          description: Página de transações
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Cria transação
+      description: |
+        Tipo define o efeito: `income` soma, `expense` subtrai, `refund` soma de
+        volta e `transfer` move entre contas sem afetar receita/despesa.
+        Exatamente um entre `accountId` e `cardId` deve vir preenchido, exceto em
+        `transfer`, que exige `accountId` e `transferAccountId` distintos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionCreate"
+      responses:
+        "201":
+          description: Transação criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Detalha uma transação
+      responses:
+        "200":
+          description: Transação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateTransaction
+      tags: [transactions]
+      summary: Edita uma transação
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionUpdate"
+      responses:
+        "200":
+          description: Transação atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTransaction
+      tags: [transactions]
+      summary: Exclui uma transação (soft delete)
+      responses:
+        "204":
+          description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards:
+    get:
+      operationId: listCards
+      tags: [cards]
+      summary: Lista cartões
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Página de cartões
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCard
+      tags: [cards]
+      summary: Cria cartão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardCreate"
+      responses:
+        "201":
+          description: Cartão criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getCard
+      tags: [cards]
+      summary: Detalha um cartão
+      responses:
+        "200":
+          description: Cartão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateCard
+      tags: [cards]
+      summary: Edita um cartão
+      description: |
+        Mudar o dia de fechamento não move fatura já fechada ou paga.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardUpdate"
+      responses:
+        "200":
+          description: Cartão atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteCard
+      tags: [cards]
+      summary: Exclui um cartão (soft delete)
+      responses:
+        "204":
+          description: Excluído
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards/{id}/best-purchase-day:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getBestPurchaseDay
+      tags: [cards]
+      summary: Melhor dia de compra do cartão
+      description: |
+        Devolve o dia a partir do qual a compra cai na fatura seguinte, o que
+        dá o maior prazo de pagamento. Deriva do dia de fechamento.
+      responses:
+        "200":
+          description: Melhor dia de compra
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BestPurchaseDay"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards/{id}/invoices:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: Lista faturas do cartão
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/InvoiceStatus"
+      responses:
+        "200":
+          description: Página de faturas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePage"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards/{id}/invoices/{competencia}/pay:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+    post:
+      operationId: payInvoice
+      tags: [invoices]
+      summary: Paga a fatura (total ou parcial)
+      description: |
+        Registra uma `transfer` da conta de pagamento para o cartão. Não conta
+        como despesa; o valor pago reduz o saldo em aberto da fatura.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoicePaymentCreate"
+      responses:
+        "200":
+          description: Fatura atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recurrences:
+    get:
+      operationId: listRecurrences
+      tags: [recurrences]
+      summary: Lista recorrências
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Página de recorrências
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurrencePage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createRecurrence
+      tags: [recurrences]
+      summary: Cria recorrência mensal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurrenceCreate"
+      responses:
+        "201":
+          description: Recorrência criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurrence"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recurrences/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getRecurrence
+      tags: [recurrences]
+      summary: Detalha uma recorrência
+      responses:
+        "200":
+          description: Recorrência
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurrence"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateRecurrence
+      tags: [recurrences]
+      summary: Edita uma recorrência
+      description: Editar a regra não altera transações já efetivadas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurrenceUpdate"
+      responses:
+        "200":
+          description: Recorrência atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurrence"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteRecurrence
+      tags: [recurrences]
+      summary: Exclui uma recorrência (soft delete)
+      responses:
+        "204":
+          description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recurrences/{id}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: confirmRecurrence
+      tags: [recurrences]
+      summary: Confirma a ocorrência do mês
+      description: Muda o lançamento previsto do mês de `planned` para `posted`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurrenceConfirm"
+      responses:
+        "200":
+          description: Transação confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/installments/preview:
+    post:
+      operationId: previewInstallments
+      tags: [installments]
+      summary: Prévia de compra parcelada
+      description: |
+        Calcula as parcelas sem gravar nada. Usa a mesma regra do domínio:
+        a soma é exatamente o total e o resto vai para a primeira parcela.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstallmentPreviewRequest"
+      responses:
+        "200":
+          description: Parcelas calculadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstallmentPreview"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/installments:
+    post:
+      operationId: createInstallments
+      tags: [installments]
+      summary: Cria compra parcelada
+      description: |
+        Gera N transações em faturas consecutivas, tudo em uma transação do
+        banco. `startNumber` permite começar em k/N.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstallmentCreate"
+      responses:
+        "201":
+          description: Plano criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstallmentPlan"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/installments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      operationId: cancelInstallments
+      tags: [installments]
+      summary: Cancela o plano parcelado
+      description: Remove apenas as parcelas ainda não pagas.
+      responses:
+        "204":
+          description: Plano cancelado
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Dashboard mensal
+      description: |
+        Tudo calculado na API, em uma quantidade de consultas que não cresce
+        com o número de registros. Previsto vai separado de realizado.
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Resumo do mês
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/import/legacy:
+    post:
+      operationId: previewLegacyImport
+      tags: [import]
+      summary: Pré-visualização da importação do HTML antigo
+      description: |
+        Não grava nada. Devolve o que seria criado, ignorado ou problemático,
+        com totais por origem. A chave `Idempotency-Key` é obrigatória para que
+        repetir a mesma importação não duplique dados.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LegacyImportRequest"
+      responses:
+        "200":
+          description: Prévia da importação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyImportPreview"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/import/legacy/commit:
+    post:
+      operationId: commitLegacyImport
+      tags: [import]
+      summary: Grava a importação do HTML antigo
+      description: |
+        Atômica e idempotente: cada item tem um hash com restrição única por
+        usuário, então importar duas vezes não cria nada. Item alterado no HTML
+        é divergência: não duplica nem sobrescreve.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LegacyImportRequest"
+      responses:
+        "201":
+          description: Resultado da gravação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyImportResult"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/privacy/export:
+    get:
+      operationId: exportUserData
+      tags: [privacy]
+      summary: Exporta todos os dados do usuário (LGPD)
+      description: |
+        Devolve um arquivo JSON com todos os dados do usuário autenticado.
+        O conteúdo tem dado pessoal: o cliente deve avisar que é texto aberto.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Arquivo de exportação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDataExport"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/privacy/account:
+    delete:
+      operationId: deleteUserData
+      tags: [privacy]
+      summary: Exclui todos os dados do usuário (LGPD)
+      description: |
+        Exclusão real, irreversível, de todos os dados do usuário autenticado.
+        Exige confirmação explícita no corpo.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteUserDataRequest"
+      responses:
+        "204":
+          description: Dados excluídos
         default:
           $ref: "#/components/responses/Error"
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT do Supabase Auth no cabeçalho `Authorization`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      description: Cursor opaco da página anterior.
+      schema:
+        type: string
+        maxLength: 256
+    Limit:
+      name: limit
+      in: query
+      description: Itens por página. Máximo 200.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Chave única por operação. Repetir a chamada com a mesma chave não
+        repete o efeito.
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+
   responses:
     Error:
-      description: Erro único da API
+      description: Erro da API, em formato único
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ConfigAusente:
+      description: Configuração do Supabase não definida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NaoAutenticado:
+      description: Token ausente, inválido ou expirado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NaoImplementado:
+      description: Rota publicada no contrato, sem implementação nesta etapa
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
 
   schemas:
+    # ---------- primitivos ----------
+    Competencia:
+      type: string
+      description: Mês de referência no formato `YYYY-MM`.
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      examples: ["2026-03"]
+
+    Data:
+      type: string
+      description: Data no formato `YYYY-MM-DD`.
+      format: date
+
+    Cents:
+      type: integer
+      format: int64
+      description: |
+        Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+        JavaScript (`-9007199254740991` a `9007199254740991`).
+      minimum: -9007199254740991
+      maximum: 9007199254740991
+
+    CentsPositive:
+      type: integer
+      format: int64
+      description: Valor em centavos, maior que zero.
+      minimum: 1
+      maximum: 9007199254740991
+
+    Uuid:
+      type: string
+      format: uuid
+
+    Timestamp:
+      type: string
+      format: date-time
+
+    TransactionKind:
+      type: string
+      enum: [income, expense, refund, transfer]
+
+    TransactionStatus:
+      type: string
+      enum: [planned, posted]
+
+    CategoryKind:
+      type: string
+      enum: [income, expense]
+
+    CategoryNature:
+      type: string
+      description: Categoria fixa (recorrente) ou variável.
+      enum: [fixed, variable]
+
+    InvoiceStatus:
+      type: string
+      enum: [open, closed, paid]
+
     Health:
       type: object
       additionalProperties: false
@@ -104,3 +993,915 @@ components:
                     type: string
                   message:
                     type: string
+            requestId:
+              type: string
+              description: ID de correlação, para achar o log da requisição.
+
+    PageMeta:
+      type: object
+      additionalProperties: false
+      properties:
+        nextCursor:
+          type: string
+          description: Cursor da próxima página; ausente na última.
+        hasMore:
+          type: boolean
+
+    # ---------- conta ----------
+    Account:
+      type: object
+      additionalProperties: false
+      description: |
+        Conta do usuário. O saldo não é gravado: é calculado a partir das
+        transações.
+      required: [id, name, kind, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 120
+        kind:
+          type: string
+          enum: [checking, savings, cash, investment, other]
+        institution:
+          type: string
+          maxLength: 120
+        openingBalance:
+          $ref: "#/components/schemas/Cents"
+        balance:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Saldo calculado; presente nas leituras.
+        archived:
+          type: boolean
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    AccountCreate:
+      type: object
+      additionalProperties: false
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        kind:
+          type: string
+          enum: [checking, savings, cash, investment, other]
+        institution:
+          type: string
+          maxLength: 120
+        openingBalance:
+          $ref: "#/components/schemas/Cents"
+
+    AccountUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        kind:
+          type: string
+          enum: [checking, savings, cash, investment, other]
+        institution:
+          type: string
+          maxLength: 120
+        openingBalance:
+          $ref: "#/components/schemas/Cents"
+        archived:
+          type: boolean
+
+    AccountPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    # ---------- categoria ----------
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, nature, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 80
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        nature:
+          $ref: "#/components/schemas/CategoryNature"
+        color:
+          type: string
+          description: Cor em hexadecimal `#RRGGBB`.
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          type: [string, "null"]
+          format: uuid
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    CategoryCreate:
+      type: object
+      additionalProperties: false
+      required: [name, kind, nature]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        nature:
+          $ref: "#/components/schemas/CategoryNature"
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          $ref: "#/components/schemas/Uuid"
+
+    CategoryUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        nature:
+          $ref: "#/components/schemas/CategoryNature"
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          type: [string, "null"]
+          format: uuid
+
+    CategoryPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    # ---------- transação ----------
+    Transaction:
+      type: object
+      additionalProperties: false
+      required: [id, kind, amount, date, competencia, status, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        date:
+          $ref: "#/components/schemas/Data"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        description:
+          type: string
+          maxLength: 500
+        accountId:
+          type: [string, "null"]
+          format: uuid
+        cardId:
+          type: [string, "null"]
+          format: uuid
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+        transferAccountId:
+          type: [string, "null"]
+          format: uuid
+        invoiceId:
+          type: [string, "null"]
+          format: uuid
+        refundOfId:
+          type: [string, "null"]
+          format: uuid
+        recurrenceId:
+          type: [string, "null"]
+          format: uuid
+        installmentPlanId:
+          type: [string, "null"]
+          format: uuid
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    TransactionCreate:
+      type: object
+      additionalProperties: false
+      required: [kind, amount, date]
+      description: |
+        Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
+        exige `accountId` e `transferAccountId` diferentes. O `competencia` é
+        derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+      properties:
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        date:
+          $ref: "#/components/schemas/Data"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        description:
+          type: string
+          maxLength: 500
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        transferAccountId:
+          $ref: "#/components/schemas/Uuid"
+        refundOfId:
+          $ref: "#/components/schemas/Uuid"
+
+    TransactionUpdate:
+      type: object
+      additionalProperties: false
+      description: |
+        DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
+        Idade de campo desconhecido é erro, não é ignorado.
+      properties:
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        date:
+          $ref: "#/components/schemas/Data"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        description:
+          type: string
+          maxLength: 500
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+
+    TransactionPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    # ---------- cartão e fatura ----------
+    Card:
+      type: object
+      additionalProperties: false
+      required: [id, name, limit, closingDay, dueDay, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 80
+        brand:
+          type: string
+          maxLength: 40
+        limit:
+          $ref: "#/components/schemas/Cents"
+        availableLimit:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Limite menos tudo não pago, inclusive parcelas futuras.
+        closingDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        paymentAccountId:
+          type: [string, "null"]
+          format: uuid
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    CardCreate:
+      type: object
+      additionalProperties: false
+      required: [name, limit, closingDay, dueDay]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        brand:
+          type: string
+          maxLength: 40
+        limit:
+          $ref: "#/components/schemas/Cents"
+        closingDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        paymentAccountId:
+          $ref: "#/components/schemas/Uuid"
+
+    CardUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        brand:
+          type: string
+          maxLength: 40
+        limit:
+          $ref: "#/components/schemas/Cents"
+        closingDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        paymentAccountId:
+          type: [string, "null"]
+          format: uuid
+
+    CardPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    BestPurchaseDay:
+      type: object
+      additionalProperties: false
+      required: [day, nextInvoiceCompetencia]
+      properties:
+        day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        nextInvoiceCompetencia:
+          $ref: "#/components/schemas/Competencia"
+
+    Invoice:
+      type: object
+      additionalProperties: false
+      required: [id, cardId, competencia, status, total, paidAmount]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        status:
+          $ref: "#/components/schemas/InvoiceStatus"
+        closingDate:
+          $ref: "#/components/schemas/Data"
+        dueDate:
+          $ref: "#/components/schemas/Data"
+        total:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Total derivado das transações; não é gravado.
+        paidAmount:
+          $ref: "#/components/schemas/Cents"
+        openAmount:
+          $ref: "#/components/schemas/Cents"
+
+    InvoicePage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    InvoicePaymentCreate:
+      type: object
+      additionalProperties: false
+      required: [accountId, amount, date]
+      description: |
+        Pagamento total ou parcial. Vira uma `transfer` da conta para o cartão;
+        não conta como despesa.
+      properties:
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        date:
+          $ref: "#/components/schemas/Data"
+
+    # ---------- recorrência ----------
+    Recurrence:
+      type: object
+      additionalProperties: false
+      required: [id, kind, amount, dayOfMonth, startCompetencia, active, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        description:
+          type: string
+          maxLength: 500
+        dayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 31
+        startCompetencia:
+          $ref: "#/components/schemas/Competencia"
+        endCompetencia:
+          type: [string, "null"]
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        accountId:
+          type: [string, "null"]
+          format: uuid
+        cardId:
+          type: [string, "null"]
+          format: uuid
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+        active:
+          type: boolean
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    RecurrenceCreate:
+      type: object
+      additionalProperties: false
+      required: [kind, amount, dayOfMonth, startCompetencia]
+      properties:
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        description:
+          type: string
+          maxLength: 500
+        dayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 31
+        startCompetencia:
+          $ref: "#/components/schemas/Competencia"
+        endCompetencia:
+          $ref: "#/components/schemas/Competencia"
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+
+    RecurrenceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        description:
+          type: string
+          maxLength: 500
+        dayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 31
+        endCompetencia:
+          type: [string, "null"]
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+        active:
+          type: boolean
+
+    RecurrencePage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recurrence"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    RecurrenceConfirm:
+      type: object
+      additionalProperties: false
+      required: [competencia]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+
+    # ---------- parcelamento ----------
+    InstallmentPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [total, count]
+      properties:
+        total:
+          $ref: "#/components/schemas/CentsPositive"
+        count:
+          type: integer
+          minimum: 1
+          maximum: 48
+        startNumber:
+          type: integer
+          minimum: 1
+          maximum: 48
+          default: 1
+
+    InstallmentPart:
+      type: object
+      additionalProperties: false
+      required: [number, amount, competencia]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+
+    InstallmentPreview:
+      type: object
+      additionalProperties: false
+      required: [total, count, parts]
+      properties:
+        total:
+          $ref: "#/components/schemas/Cents"
+        count:
+          type: integer
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstallmentPart"
+
+    InstallmentCreate:
+      type: object
+      additionalProperties: false
+      required: [cardId, total, count, firstDate]
+      description: |
+        Gera N transações em faturas consecutivas. `startNumber` permite
+        registrar de k/N em diante.
+      properties:
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        description:
+          type: string
+          maxLength: 500
+        total:
+          $ref: "#/components/schemas/CentsPositive"
+        count:
+          type: integer
+          minimum: 1
+          maximum: 48
+        startNumber:
+          type: integer
+          minimum: 1
+          maximum: 48
+          default: 1
+        firstDate:
+          $ref: "#/components/schemas/Data"
+
+    InstallmentPlan:
+      type: object
+      additionalProperties: false
+      required: [id, cardId, total, count, startNumber, transactions]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        total:
+          $ref: "#/components/schemas/Cents"
+        count:
+          type: integer
+        startNumber:
+          type: integer
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    # ---------- dashboard ----------
+    Dashboard:
+      type: object
+      additionalProperties: false
+      required:
+        [competencia, realized, planned, categoryTotals, invoices, cards, accounts]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        realized:
+          $ref: "#/components/schemas/DashboardTotals"
+        planned:
+          $ref: "#/components/schemas/DashboardTotals"
+        committedPercent:
+          type: number
+          description: Percentual do salário já comprometido, 0 a 100 ou mais.
+          minimum: 0
+        salary:
+          $ref: "#/components/schemas/Cents"
+        categoryTotals:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        invoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/CardSummary"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountSummary"
+
+    DashboardTotals:
+      type: object
+      additionalProperties: false
+      required: [income, expense, refund, net]
+      properties:
+        income:
+          $ref: "#/components/schemas/Cents"
+        expense:
+          $ref: "#/components/schemas/Cents"
+        refund:
+          $ref: "#/components/schemas/Cents"
+        net:
+          $ref: "#/components/schemas/Cents"
+
+    CategoryTotal:
+      type: object
+      additionalProperties: false
+      required: [categoryId, amount]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        color:
+          type: string
+        amount:
+          $ref: "#/components/schemas/Cents"
+
+    CardSummary:
+      type: object
+      additionalProperties: false
+      required: [cardId, limit, availableLimit]
+      properties:
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        limit:
+          $ref: "#/components/schemas/Cents"
+        availableLimit:
+          $ref: "#/components/schemas/Cents"
+
+    AccountSummary:
+      type: object
+      additionalProperties: false
+      required: [accountId, balance]
+      properties:
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        balance:
+          $ref: "#/components/schemas/Cents"
+
+    # ---------- importação do legado ----------
+    LegacyImportRequest:
+      type: object
+      additionalProperties: false
+      required: [referencia, legacy]
+      properties:
+        referencia:
+          $ref: "#/components/schemas/Competencia"
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        legacy:
+          type: object
+          additionalProperties: true
+          description: |
+            JSON exportado pelo HTML antigo. É dado não confiável: cada valor é
+            validado antes de virar transação. Aceita apenas as chaves
+            conhecidas (`mySalary`, `myFixos`, `myGeral`, `myInter`, `myMp`,
+            `myFuel`, `myMarket`, `myNaofixos`).
+        cards:
+          type: array
+          description: Configuração de Inter e MP informada pelo usuário.
+          items:
+            $ref: "#/components/schemas/LegacyCardConfig"
+
+    LegacyCardConfig:
+      type: object
+      additionalProperties: false
+      required: [source, limit, closingDay, dueDay]
+      properties:
+        source:
+          type: string
+          enum: [inter, mp]
+        limit:
+          $ref: "#/components/schemas/Cents"
+        closingDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        dueDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+
+    LegacyImportItem:
+      type: object
+      additionalProperties: false
+      required: [origem, acao]
+      properties:
+        origem:
+          type: string
+          enum: [salary, fixos, geral, inter, mp, fuel, market, naofixos]
+        acao:
+          type: string
+          enum: [criar, ignorar, problema]
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/Cents"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        detail:
+          type: string
+          maxLength: 500
+
+    LegacyImportPreview:
+      type: object
+      additionalProperties: false
+      required: [items, totals]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegacyImportItem"
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegacyImportTotal"
+
+    LegacyImportTotal:
+      type: object
+      additionalProperties: false
+      required: [origem, criar, ignorar, problema, amount]
+      properties:
+        origem:
+          type: string
+        criar:
+          type: integer
+        ignorar:
+          type: integer
+        problema:
+          type: integer
+        amount:
+          $ref: "#/components/schemas/Cents"
+
+    LegacyImportResult:
+      type: object
+      additionalProperties: false
+      required: [created, skipped, divergences]
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+        divergences:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegacyImportItem"
+
+    # ---------- privacidade (LGPD) ----------
+    UserDataExport:
+      type: object
+      additionalProperties: false
+      required: [version, exportedAt, accounts, categories, transactions, cards, recurrences]
+      description: |
+        Exportação completa. Contém dado pessoal: é texto aberto e deve ser
+        apagado depois de usado.
+      properties:
+        version:
+          type: string
+        exportedAt:
+          $ref: "#/components/schemas/Timestamp"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        recurrences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recurrence"
+
+    DeleteUserDataRequest:
+      type: object
+      additionalProperties: false
+      required: [confirmation]
+      properties:
+        confirmation:
+          type: string
+          enum: [EXCLUIR TUDO]
+          description: Texto exato confirmando a exclusão irreversível.
