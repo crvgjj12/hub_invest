@@ -1,17 +1,17 @@
-# Graph Report - hub_invest  (2026-11-28)
+# Graph Report - hub_invest-b03  (2026-11-28)
 
 ## Corpus Check
-- 56 files · ~9,581 words
+- 74 files · ~18,266 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 5 file(s) not represented in the graph (top: (none) 5)
+- Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 420 nodes · 525 edges · 39 communities (35 shown, 4 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 10 edges (avg confidence: 0.83)
+- 585 nodes · 953 edges · 47 communities (42 shown, 5 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `78e0aa4b`
+- Built from commit: `594be522`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,11 +19,11 @@
 - hub_invest — instruções para agentes
 - ADDED Requirements
 - Proposta: Fase 1 (MVP) do hub_invest
-- Design: Fase 1 (MVP) do hub_invest
+- Design: Fase 1 (MVP) do hub_invest — v3
 - Tarefas: Fase 1 (MVP) do hub_invest — v3
 - api.gen.go
 - package.json
-- README.md
+- fase-1-mvp/README.md
 - main.go
 - 00-indice.md
 - tasks
@@ -46,7 +46,7 @@
 - P7 — Chaves estrangeiras compostas com `user_id`
 - P8 — Credencial de migração não fica no disco
 - Segurança — regras e portões
-- D3 — Pagar fatura é transferência
+- testing.T
 - D5 — Banco: Supabase Postgres + Auth
 - P2 — Auto-lock por inatividade
 - pnpm-workspace.yaml
@@ -54,35 +54,62 @@
 - Decisões — índice
 - tsconfig.json
 - github.com/crvgjj12/hub_invest
+- money_test.go
+- Requirement: Compra no cartão cai na fatura correta
+- Domínio financeiro (`internal/domain`)
+- Design: B03 — Domínio financeiro puro
+- D2 — Competência de compra no cartão
+- D7 — Removida
+- Tarefas: B03 — Domínio financeiro puro
+- b03-dominio-financeiro/README.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `compilerOptions` - 22 edges
-2. `compilerOptions` - 15 edges
-3. `do()` - 12 edges
-4. `ServerInterface` - 9 edges
-5. `HandlerWithOptions()` - 9 edges
-6. `tasks` - 8 edges
-7. `NewHandler()` - 8 edges
-8. `ServerInterfaceWrapper` - 7 edges
-9. `run()` - 6 edges
-10. `ServeMux` - 6 edges
+1. `comp()` - 29 edges
+2. `Cents` - 24 edges
+3. `compilerOptions` - 22 edges
+4. `BalanceMonth()` - 15 edges
+5. `compilerOptions` - 15 edges
+6. `Calendar` - 14 edges
+7. `tx()` - 13 edges
+8. `Transaction` - 13 edges
+9. `ParseBRL()` - 13 edges
+10. `InvoiceFor()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `run()` --calls--> `NewHandler()`  [EXTRACTED]
-  cmd/hub_invest/main.go → internal/httpapi/server.go
-- `TestRotasRespondem()` --calls--> `NewHandler()`  [EXTRACTED]
-  cmd/hub_invest/main_test.go → internal/httpapi/server.go
-- `run()` --calls--> `New()`  [EXTRACTED]
-  cmd/hub_invest/main.go → internal/httpapi/server.go
-- `run()` --calls--> `Handler()`  [EXTRACTED]
-  cmd/hub_invest/main.go → internal/webui/webui.go
-- `TestRotasRespondem()` --calls--> `New()`  [EXTRACTED]
-  cmd/hub_invest/main_test.go → internal/httpapi/server.go
+- `O que muda` --references--> `Cents`  [INFERRED]
+  openspec/changes/b03-dominio-financeiro/proposal.md → internal/domain/money.go
+- `Trade-off` --references--> `ParseBRL()`  [INFERRED]
+  openspec/changes/b03-dominio-financeiro/design.md → internal/domain/money.go
+- `Funções` --references--> `SplitInstallments()`  [INFERRED]
+  docs/brain/dominio.md → internal/domain/installments.go
+- `Implementação` --references--> `SplitInstallments()`  [INFERRED]
+  openspec/changes/b03-dominio-financeiro/tasks.md → internal/domain/installments.go
+- `Funções` --references--> `ParseBRL()`  [INFERRED]
+  docs/brain/dominio.md → internal/domain/money.go
 
 ## Import Cycles
-- None detected.
+- 2-file cycle: `internal/domain/balances_test.go -> internal/domain/installments_test.go -> internal/domain/balances_test.go`
+- 2-file cycle: `internal/domain/balances_test.go -> internal/domain/invoice_test.go -> internal/domain/balances_test.go`
+- 2-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
+- 2-file cycle: `internal/domain/balances_test.go -> internal/domain/overflow_test.go -> internal/domain/balances_test.go`
+- 2-file cycle: `internal/domain/installments_test.go -> internal/domain/invoice_test.go -> internal/domain/installments_test.go`
+- 2-file cycle: `internal/domain/installments_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go`
+- 2-file cycle: `internal/domain/installments_test.go -> internal/domain/overflow_test.go -> internal/domain/installments_test.go`
+- 2-file cycle: `internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go`
+- 2-file cycle: `internal/domain/invoice_test.go -> internal/domain/overflow_test.go -> internal/domain/invoice_test.go`
+- 2-file cycle: `internal/domain/money_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/installments_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go -> internal/domain/balances_test.go`
+- 3-file cycle: `internal/domain/installments_test.go -> internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go`
+- 3-file cycle: `internal/domain/installments_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go -> internal/domain/balances_test.go`
+- 3-file cycle: `internal/domain/installments_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go -> internal/domain/installments_test.go`
+- 3-file cycle: `internal/domain/invoice_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go`
+- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/overflow_test.go -> internal/domain/balances_test.go`
 
-## Communities (39 total, 4 thin omitted)
+## Communities (47 total, 5 thin omitted)
 
 ### Community 0 - "hub_invest — instruções para agentes"
 Cohesion: 0.20
@@ -96,7 +123,7 @@ Nodes (17): ADDED Requirements, Purpose, Requirement: Configuração de projeto 
 Cohesion: 0.29
 Nodes (6): Capabilities, Fora de escopo (Fase 1), O que muda (v3), Por que, Proposta: Fase 1 (MVP) do hub_invest, Riscos
 
-### Community 3 - "Design: Fase 1 (MVP) do hub_invest"
+### Community 3 - "Design: Fase 1 (MVP) do hub_invest — v3"
 Cohesion: 0.33
 Nodes (5): Contexto, Decisões, Design: Fase 1 (MVP) do hub_invest — v3, Pendências que travam o código, Riscos
 
@@ -106,7 +133,7 @@ Nodes (5): Condições herdadas do S0 v3 (para B01/B02), Onda 0 — setup, Onda 
 
 ### Community 5 - "api.gen.go"
 Cohesion: 0.09
-Nodes (23): Error, Health, HealthStatus, InvalidParamFormatError, MiddlewareFunc, PublicConfig, RequiredHeaderError, RequiredParamError (+15 more)
+Nodes (22): Error, Health, HealthStatus, InvalidParamFormatError, MiddlewareFunc, PublicConfig, RequiredHeaderError, RequiredParamError (+14 more)
 
 ### Community 6 - "package.json"
 Cohesion: 0.06
@@ -114,11 +141,11 @@ Nodes (41): openapi-fetch, openapi-typescript, oxlint, react, react-dom, @types/
 
 ### Community 8 - "main.go"
 Cohesion: 0.09
-Nodes (17): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), allowedHost(), allowedOrigin(), New() (+9 more)
+Nodes (18): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), Server, allowedHost(), allowedOrigin() (+10 more)
 
 ### Community 9 - "00-indice.md"
 Cohesion: 0.06
-Nodes (29): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+21 more)
+Nodes (30): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+22 more)
 
 ### Community 10 - "tasks"
 Cohesion: 0.07
@@ -134,11 +161,11 @@ Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib
 
 ### Community 13 - "_indice.md"
 Cohesion: 0.25
-Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
+Nodes (4): Consequências, Contexto, D3 — Pagar fatura é transferência, Decisão
 
 ### Community 14 - "D6 — O que fica no disco local"
-Cohesion: 0.19
-Nodes (8): Consequências, Contexto, D6 — O que fica no disco local, Decisão, D7 — Removida, O que era, O que substitui, Por que saiu
+Cohesion: 0.40
+Nodes (4): Consequências, Contexto, D6 — O que fica no disco local, Decisão
 
 ### Community 15 - "oapi-codegen.yaml"
 Cohesion: 0.25
@@ -200,9 +227,9 @@ Nodes (4): Consequências, P8 — Credencial de migração não fica no disco, P
 Cohesion: 0.40
 Nodes (5): Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02, Segurança — regras e portões
 
-### Community 30 - "D3 — Pagar fatura é transferência"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D3 — Pagar fatura é transferência, Decisão
+### Community 30 - "testing.T"
+Cohesion: 0.09
+Nodes (54): Funções, Tipos, Calendar, Card, Cents, InvoiceRef, Kind, MonthBalance (+46 more)
 
 ### Community 31 - "D5 — Banco: Supabase Postgres + Auth"
 Cohesion: 0.50
@@ -224,25 +251,53 @@ Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScrip
 Cohesion: 0.67
 Nodes (3): Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
 
+### Community 39 - "money_test.go"
+Cohesion: 0.11
+Nodes (23): Installment, Vetor, SplitInstallments(), SumInstallments(), TestSplitInstallmentsCasosDoPlano(), TestSplitInstallmentsRecusa(), TestSplitInstallmentsSomaSempreIgualAoTotal(), allDigits() (+15 more)
+
+### Community 40 - "Requirement: Compra no cartão cai na fatura correta"
+Cohesion: 0.06
+Nodes (35): ADDED Requirements, Purpose, Requirement: Compra no cartão cai na fatura correta, Requirement: Dinheiro é sempre inteiro em centavos, Requirement: Divisão de parcelas não perde centavo, Requirement: Domínio não depende de I/O, Requirement: Saldos respeitam o tipo e o estado do lançamento, Requirement: Soma que estoura o inteiro vira erro (+27 more)
+
+### Community 41 - "Domínio financeiro (`internal/domain`)"
+Cohesion: 0.15
+Nodes (10): Domínio financeiro (`internal/domain`), Invariantes provadas por teste, Onde está, Para o Frontend, Capabilities, Fora de escopo, O que muda, Por que (+2 more)
+
+### Community 42 - "Design: B03 — Domínio financeiro puro"
+Cohesion: 0.40
+Nodes (4): Contexto, Design: B03 — Domínio financeiro puro, Riscos, Trade-off
+
+### Community 43 - "D2 — Competência de compra no cartão"
+Cohesion: 0.50
+Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
+
+### Community 44 - "D7 — Removida"
+Cohesion: 0.50
+Nodes (4): D7 — Removida, O que era, O que substitui, Por que saiu
+
+### Community 45 - "Tarefas: B03 — Domínio financeiro puro"
+Cohesion: 0.50
+Nodes (3): Tarefas: B03 — Domínio financeiro puro, Testes, Verificação
+
 ## Knowledge Gaps
 - **1 isolated node(s):** `github.com/crvgjj12/hub_invest`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 234 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 280 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Are the 2 inferred relationships involving `do()` (e.g. with `New()` and `NewHandler()`) actually correct?**
-  _`do()` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Domínio financeiro (`internal/domain`)` connect `Domínio financeiro (`internal/domain`)` to `testing.T`?**
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
+- **Are the 19 inferred relationships involving `comp()` (e.g. with `TestAccountBalance()` and `TestAccountBalanceNegativo()`) actually correct?**
+  _`comp()` has 19 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `github.com/crvgjj12/hub_invest` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ADDED Requirements` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
+- **Why does `Funções` connect `testing.T` to `Domínio financeiro (`internal/domain`)`, `money_test.go`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `Cents` (e.g. with `Tipos` and `O que muda`) actually correct?**
+  _`Cents` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `api.gen.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.08792270531400966 - nodes in this community are weakly interconnected._
-- **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.05893719806763285 - nodes in this community are weakly interconnected._
-- **Should `main.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.09146341463414634 - nodes in this community are weakly interconnected._
-- **Should `00-indice.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.058823529411764705 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09302325581395349 - nodes in this community are weakly interconnected._

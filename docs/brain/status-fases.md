@@ -44,3 +44,14 @@ Todas aguardando revisão de Cibersegurança e Auditor/QA para merge na `main`.
 ## Liberado agora
 
 B03 (domínio puro) não depende do S0 v3. F01 libera quando B00B entrar na `main`.
+
+## B03 � dominio financeiro (worktree `hub_invest-b03`)
+
+| Item | Estado |
+|---|---|
+| Pacote `internal/domain` | feito |
+| Vetores `testdata/money_vectors.json` | publicado |
+| `go test ./internal/domain -cover` | ok, 93,5% |
+| `openspec validate --all` | 2 passed, 0 failed |
+
+Branch `backend/b03-dominio` em worktree separado, para nao conflitar com o Frontend na pasta principal.

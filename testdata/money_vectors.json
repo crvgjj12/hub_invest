@@ -1,0 +1,19 @@
+[
+  { "entrada": "0", "centavos": 0, "formatado": "R$ 0,00", "descricao": "zero" },
+  { "entrada": "0,01", "centavos": 1, "formatado": "R$ 0,01", "descricao": "um centavo" },
+  { "entrada": "1", "centavos": 100, "formatado": "R$ 1,00", "descricao": "um real inteiro" },
+  { "entrada": "1234,56", "centavos": 123456, "formatado": "R$ 1.234,56", "descricao": "decimal com vírgula" },
+  { "entrada": "1234.56", "centavos": 123456, "formatado": "R$ 1.234,56", "descricao": "decimal com ponto" },
+  { "entrada": "R$ 1.234,56", "centavos": 123456, "formatado": "R$ 1.234,56", "descricao": "prefixo R$ e milhar" },
+  { "entrada": "R$1.234,56", "centavos": 123456, "formatado": "R$ 1.234,56", "descricao": "prefixo colado" },
+  { "entrada": "1.234", "centavos": 123400, "formatado": "R$ 1.234,00", "descricao": "ponto de milhar sem centavos" },
+  { "entrada": "1.234.567", "centavos": 123456700, "formatado": "R$ 1.234.567,00", "descricao": "dois milhares" },
+  { "entrada": "1000000", "centavos": 100000000, "formatado": "R$ 1.000.000,00", "descricao": "milhão" },
+  { "entrada": "3,5", "centavos": 350, "formatado": "R$ 3,50", "descricao": "um dígito decimal" },
+  { "entrada": "-50", "centavos": -5000, "formatado": "-R$ 50,00", "descricao": "negativo inteiro" },
+  { "entrada": "-0,05", "centavos": -5, "formatado": "-R$ 0,05", "descricao": "negativo de centavos" },
+  { "entrada": "+3,50", "centavos": 350, "formatado": "R$ 3,50", "descricao": "sinal positivo explícito" },
+  { "entrada": " 42,00 ", "centavos": 4200, "formatado": "R$ 42,00", "descricao": "espaços em volta" },
+  { "entrada": "9999999,99", "centavos": 999999999, "formatado": "R$ 9.999.999,99", "descricao": "valor alto realista" },
+  { "entrada": "90071992547409,91", "centavos": 9007199254740991, "formatado": "", "descricao": "MAX_SAFE_INTEGER em centavos (limite do JS)" }
+]
