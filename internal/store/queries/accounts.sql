@@ -6,10 +6,19 @@
 -- aqui vazaria dado; com RLS, o banco barra.
 
 -- name: ListAccounts :many
+-- Paginação por cursor, com ordem estável: (name, id). O cursor é o último
+-- item da página anterior; `limite` nunca passa de 200 (validado na aplicação
+-- e refletido no contrato).
 select id, user_id, name, kind, institution, opening_balance, archived, created_at, updated_at
 from app.accounts
 where deleted_at is null
-order by name;
+  and (
+    sqlc.narg('cursor_name')::text is null
+    or (name, id) > (sqlc.narg('cursor_name')::text, sqlc.narg('cursor_id')::uuid)
+  )
+  and (sqlc.narg('archived')::boolean is null or archived = sqlc.narg('archived')::boolean)
+order by name, id
+limit sqlc.arg('limite');
 
 -- name: GetAccount :one
 select id, user_id, name, kind, institution, opening_balance, archived, created_at, updated_at

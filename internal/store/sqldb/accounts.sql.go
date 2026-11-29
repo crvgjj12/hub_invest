@@ -102,8 +102,21 @@ const listAccounts = `-- name: ListAccounts :many
 select id, user_id, name, kind, institution, opening_balance, archived, created_at, updated_at
 from app.accounts
 where deleted_at is null
-order by name
+  and (
+    $1::text is null
+    or (name, id) > ($1::text, $2::uuid)
+  )
+  and ($3::boolean is null or archived = $3::boolean)
+order by name, id
+limit $4
 `
+
+type ListAccountsParams struct {
+	CursorName pgtype.Text `json:"cursor_name"`
+	CursorID   pgtype.UUID `json:"cursor_id"`
+	Archived   pgtype.Bool `json:"archived"`
+	Limite     int32       `json:"limite"`
+}
 
 type ListAccountsRow struct {
 	ID             uuid.UUID   `json:"id"`
@@ -123,8 +136,16 @@ type ListAccountsRow struct {
 // usuário NÃO aparece aqui: quem filtra é a política de RLS, a partir de
 // `app.user_id`. Isso é intencional — se o filtro ficasse só no SQL, um bug
 // aqui vazaria dado; com RLS, o banco barra.
-func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
-	rows, err := q.db.Query(ctx, listAccounts)
+// Paginação por cursor, com ordem estável: (name, id). O cursor é o último
+// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
+// e refletido no contrato).
+func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listAccounts,
+		arg.CursorName,
+		arg.CursorID,
+		arg.Archived,
+		arg.Limite,
+	)
 	if err != nil {
 		return nil, err
 	}

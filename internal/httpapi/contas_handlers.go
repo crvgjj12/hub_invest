@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 
@@ -17,7 +18,7 @@ import (
 // O `user_id` vem **sempre** do contexto, que o `withAuth` preencheu a partir
 // do token. Nunca de query, corpo ou header.
 
-// ListAccounts devolve as contas do usuário da sessão.
+// ListAccounts devolve uma página de contas.
 func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params ListAccountsParams) {
 	userID, ok := UserIDDoContexto(r.Context())
 	if !ok {
@@ -29,7 +30,15 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params Lis
 		return
 	}
 
-	contas, err := s.contas.ListarContas(r.Context(), userID)
+	pagina, err := lerPagina(r, params.Limit)
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "campo_invalido",
+			"limite máximo é "+strconv.Itoa(app.TetoDePagina))
+		return
+	}
+
+	filtros := app.FiltrosConta{Arquivada: params.IncludeDeleted}
+	contas, proximo, err := s.contas.ListarContas(r.Context(), userID, pagina, filtros)
 	if err != nil {
 		responderErroApp(w, err)
 		return
@@ -39,10 +48,7 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params Lis
 	for _, c := range contas {
 		itens = append(itens, contaParaContrato(c, nil))
 	}
-
-	// Paginação simples nesta etapa: a lista cabe numa página. O contrato já
-	// publica cursor, e a paginação real entra quando houver volume.
-	writeJSON(w, http.StatusOK, AccountPage{Items: itens})
+	writeJSON(w, http.StatusOK, AccountPage{Items: itens, Page: metaDePagina(proximo)})
 }
 
 // CreateAccount cria uma conta.

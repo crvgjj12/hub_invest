@@ -13,6 +13,50 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const categoryTemCiclo = `-- name: CategoryTemCiclo :one
+with recursive ascendentes as (
+  select c.id, c.parent_id from app.categories c where c.id = $2::uuid
+  union all
+  select p.id, p.parent_id
+  from app.categories p
+  join ascendentes on p.id = ascendentes.parent_id
+)
+select exists (select 1 from ascendentes where ascendentes.id = $1::uuid)
+`
+
+type CategoryTemCicloParams struct {
+	Filha   uuid.UUID `json:"filha"`
+	NovoPai uuid.UUID `json:"novo_pai"`
+}
+
+// Evita ciclo ao definir pai: sobe a cadeia a partir do NOVO pai e vê se
+// encontra a própria categoria. Se o novo pai for descendente dela, a cadeia
+// passa por ela e o ciclo está formado (A->B->A).
+//
+// A direção importa: subir a partir da filha não detectaria nada, porque o
+// vínculo novo ainda não existe no banco neste momento.
+func (q *Queries) CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error) {
+	row := q.db.QueryRow(ctx, categoryTemCiclo, arg.Filha, arg.NovoPai)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const contarFilhasDaCategoria = `-- name: ContarFilhasDaCategoria :one
+select count(*)
+from app.categories
+where parent_id = $1 and deleted_at is null
+`
+
+// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
+// de pai visível, e o relatório por categoria quebraria.
+func (q *Queries) ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, contarFilhasDaCategoria, parentID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createCard = `-- name: CreateCard :one
 insert into app.cards (user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day)
 values ($1, $2, $3, $4, $5, $6, $7)
@@ -245,6 +289,41 @@ func (q *Queries) CreateRecurrence(ctx context.Context, arg CreateRecurrencePara
 	return i, err
 }
 
+const getCategory = `-- name: GetCategory :one
+select id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
+from app.categories
+where id = $1 and deleted_at is null
+`
+
+type GetCategoryRow struct {
+	ID        uuid.UUID   `json:"id"`
+	UserID    uuid.UUID   `json:"user_id"`
+	ParentID  pgtype.UUID `json:"parent_id"`
+	Name      string      `json:"name"`
+	Kind      string      `json:"kind"`
+	Nature    string      `json:"nature"`
+	Color     pgtype.Text `json:"color"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+}
+
+func (q *Queries) GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error) {
+	row := q.db.QueryRow(ctx, getCategory, id)
+	var i GetCategoryRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ParentID,
+		&i.Name,
+		&i.Kind,
+		&i.Nature,
+		&i.Color,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getInvoice = `-- name: GetInvoice :one
 select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at
 from app.invoices
@@ -329,8 +408,23 @@ const listCategories = `-- name: ListCategories :many
 select id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
 from app.categories
 where deleted_at is null
-order by name
+  and (
+    $1::text is null
+    or (name, id) > ($1::text, $2::uuid)
+  )
+  and ($3::text is null or kind = $3::text)
+  and ($4::uuid is null or parent_id = $4::uuid)
+order by name, id
+limit $5
 `
+
+type ListCategoriesParams struct {
+	CursorName pgtype.Text `json:"cursor_name"`
+	CursorID   pgtype.UUID `json:"cursor_id"`
+	Kind       pgtype.Text `json:"kind"`
+	ParentID   pgtype.UUID `json:"parent_id"`
+	Limite     int32       `json:"limite"`
+}
 
 type ListCategoriesRow struct {
 	ID        uuid.UUID   `json:"id"`
@@ -348,8 +442,17 @@ type ListCategoriesRow struct {
 //
 // Como em accounts.sql, o filtro por usuário NÃO aparece: quem filtra é a
 // política de RLS a partir de `app.user_id`.
-func (q *Queries) ListCategories(ctx context.Context) ([]ListCategoriesRow, error) {
-	rows, err := q.db.Query(ctx, listCategories)
+// Paginação por cursor: `cursor` é o (name, id) do último item da página
+// anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
+// mesmo com nomes repetidos.
+func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, listCategories,
+		arg.CursorName,
+		arg.CursorID,
+		arg.Kind,
+		arg.ParentID,
+		arg.Limite,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -524,6 +627,80 @@ func (q *Queries) ListRecurrences(ctx context.Context) ([]ListRecurrencesRow, er
 		return nil, err
 	}
 	return items, nil
+}
+
+const softDeleteCategory = `-- name: SoftDeleteCategory :execrows
+update app.categories
+set deleted_at = now(), updated_at = now()
+where id = $1 and deleted_at is null
+`
+
+func (q *Queries) SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteCategory, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateCategory = `-- name: UpdateCategory :one
+update app.categories
+set name = coalesce($1, name),
+    kind = coalesce($2, kind),
+    nature = coalesce($3, nature),
+    color = coalesce($4, color),
+    parent_id = case when $5::boolean then null
+                     else coalesce($6, parent_id) end,
+    updated_at = now()
+where id = $7 and deleted_at is null
+returning id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
+`
+
+type UpdateCategoryParams struct {
+	Name      pgtype.Text `json:"name"`
+	Kind      pgtype.Text `json:"kind"`
+	Nature    pgtype.Text `json:"nature"`
+	Color     pgtype.Text `json:"color"`
+	LimparPai pgtype.Bool `json:"limpar_pai"`
+	ParentID  pgtype.UUID `json:"parent_id"`
+	ID        uuid.UUID   `json:"id"`
+}
+
+type UpdateCategoryRow struct {
+	ID        uuid.UUID   `json:"id"`
+	UserID    uuid.UUID   `json:"user_id"`
+	ParentID  pgtype.UUID `json:"parent_id"`
+	Name      string      `json:"name"`
+	Kind      string      `json:"kind"`
+	Nature    string      `json:"nature"`
+	Color     pgtype.Text `json:"color"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+}
+
+func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error) {
+	row := q.db.QueryRow(ctx, updateCategory,
+		arg.Name,
+		arg.Kind,
+		arg.Nature,
+		arg.Color,
+		arg.LimparPai,
+		arg.ParentID,
+		arg.ID,
+	)
+	var i UpdateCategoryRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ParentID,
+		&i.Name,
+		&i.Kind,
+		&i.Nature,
+		&i.Color,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const upsertInvoice = `-- name: UpsertInvoice :one

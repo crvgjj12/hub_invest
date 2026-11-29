@@ -4,15 +4,70 @@
 -- política de RLS a partir de `app.user_id`.
 
 -- name: ListCategories :many
+-- Paginação por cursor: `cursor` é o (name, id) do último item da página
+-- anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
+-- mesmo com nomes repetidos.
 select id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
 from app.categories
 where deleted_at is null
-order by name;
+  and (
+    sqlc.narg('cursor_name')::text is null
+    or (name, id) > (sqlc.narg('cursor_name')::text, sqlc.narg('cursor_id')::uuid)
+  )
+  and (sqlc.narg('kind')::text is null or kind = sqlc.narg('kind')::text)
+  and (sqlc.narg('parent_id')::uuid is null or parent_id = sqlc.narg('parent_id')::uuid)
+order by name, id
+limit sqlc.arg('limite');
+
+-- name: GetCategory :one
+select id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
+from app.categories
+where id = $1 and deleted_at is null;
 
 -- name: CreateCategory :one
 insert into app.categories (user_id, parent_id, name, kind, nature, color)
 values ($1, $2, $3, $4, $5, $6)
 returning id, user_id, parent_id, name, kind, nature, color, created_at, updated_at;
+
+-- name: UpdateCategory :one
+update app.categories
+set name = coalesce(sqlc.narg('name'), name),
+    kind = coalesce(sqlc.narg('kind'), kind),
+    nature = coalesce(sqlc.narg('nature'), nature),
+    color = coalesce(sqlc.narg('color'), color),
+    parent_id = case when sqlc.narg('limpar_pai')::boolean then null
+                     else coalesce(sqlc.narg('parent_id'), parent_id) end,
+    updated_at = now()
+where id = sqlc.arg('id') and deleted_at is null
+returning id, user_id, parent_id, name, kind, nature, color, created_at, updated_at;
+
+-- name: SoftDeleteCategory :execrows
+update app.categories
+set deleted_at = now(), updated_at = now()
+where id = $1 and deleted_at is null;
+
+-- name: ContarFilhasDaCategoria :one
+-- Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
+-- de pai visível, e o relatório por categoria quebraria.
+select count(*)
+from app.categories
+where parent_id = $1 and deleted_at is null;
+
+-- name: CategoryTemCiclo :one
+-- Evita ciclo ao definir pai: sobe a cadeia a partir do NOVO pai e vê se
+-- encontra a própria categoria. Se o novo pai for descendente dela, a cadeia
+-- passa por ela e o ciclo está formado (A->B->A).
+--
+-- A direção importa: subir a partir da filha não detectaria nada, porque o
+-- vínculo novo ainda não existe no banco neste momento.
+with recursive ascendentes as (
+  select c.id, c.parent_id from app.categories c where c.id = sqlc.arg('novo_pai')::uuid
+  union all
+  select p.id, p.parent_id
+  from app.categories p
+  join ascendentes on p.id = ascendentes.parent_id
+)
+select exists (select 1 from ascendentes where ascendentes.id = sqlc.arg('filha')::uuid);
 
 -- name: ListCards :many
 select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at

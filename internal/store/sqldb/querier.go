@@ -19,6 +19,16 @@ type Querier interface {
 	// Limite usado por cartão: compras menos estornos, tudo que não foi pago,
 	// inclusive parcelas futuras. O estorno libera limite, então subtrai.
 	CardUsage(ctx context.Context) ([]CardUsageRow, error)
+	// Evita ciclo ao definir pai: sobe a cadeia a partir do NOVO pai e vê se
+	// encontra a própria categoria. Se o novo pai for descendente dela, a cadeia
+	// passa por ela e o ciclo está formado (A->B->A).
+	//
+	// A direção importa: subir a partir da filha não detectaria nada, porque o
+	// vínculo novo ainda não existe no banco neste momento.
+	CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error)
+	// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
+	// de pai visível, e o relatório por categoria quebraria.
+	ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error)
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (CreateAccountRow, error)
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
@@ -26,6 +36,7 @@ type Querier interface {
 	CreateRecurrence(ctx context.Context, arg CreateRecurrenceParams) (CreateRecurrenceRow, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (CreateTransactionRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
+	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	GetTransaction(ctx context.Context, id uuid.UUID) (GetTransactionRow, error)
 	// Contas e categorias.
@@ -34,13 +45,19 @@ type Querier interface {
 	// usuário NÃO aparece aqui: quem filtra é a política de RLS, a partir de
 	// `app.user_id`. Isso é intencional — se o filtro ficasse só no SQL, um bug
 	// aqui vazaria dado; com RLS, o banco barra.
-	ListAccounts(ctx context.Context) ([]ListAccountsRow, error)
+	// Paginação por cursor, com ordem estável: (name, id). O cursor é o último
+	// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
+	// e refletido no contrato).
+	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error)
 	ListCards(ctx context.Context) ([]ListCardsRow, error)
 	// Categorias, cartões, faturas, recorrências e parcelamentos.
 	//
 	// Como em accounts.sql, o filtro por usuário NÃO aparece: quem filtra é a
 	// política de RLS a partir de `app.user_id`.
-	ListCategories(ctx context.Context) ([]ListCategoriesRow, error)
+	// Paginação por cursor: `cursor` é o (name, id) do último item da página
+	// anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
+	// mesmo com nomes repetidos.
+	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error)
 	ListRecurrences(ctx context.Context) ([]ListRecurrencesRow, error)
@@ -50,12 +67,14 @@ type Querier interface {
 	// conta, cartão, categoria, status) e todos opcionais.
 	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	SumByCategoryCompetencia(ctx context.Context, arg SumByCategoryCompetenciaParams) ([]SumByCategoryCompetenciaRow, error)
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 

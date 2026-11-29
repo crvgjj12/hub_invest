@@ -40,26 +40,6 @@ func (s *Server) PayInvoice(w http.ResponseWriter, r *http.Request, id Id, compe
 	notImplemented(w)
 }
 
-func (s *Server) ListCategories(w http.ResponseWriter, r *http.Request, params ListCategoriesParams) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateCategory(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteCategory(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetCategory(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateCategory(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
 func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams) {
 	notImplemented(w)
 }

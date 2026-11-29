@@ -37,7 +37,7 @@ func TestSqlcFuncionaSobR(t *testing.T) {
 	var vistasA, vistasB int
 	err := store.WithUser(ctx, pool, userA, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		contas, err := q.ListAccounts(ctx)
+		contas, err := q.ListAccounts(ctx, sqldb.ListAccountsParams{Limite: 100})
 		if err != nil {
 			return err
 		}
@@ -58,7 +58,7 @@ func TestSqlcFuncionaSobR(t *testing.T) {
 
 	err = store.WithUser(ctx, pool, userB, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		contas, err := q.ListAccounts(ctx)
+		contas, err := q.ListAccounts(ctx, sqldb.ListAccountsParams{Limite: 100})
 		if err != nil {
 			return err
 		}
@@ -105,12 +105,12 @@ func TestSqlcCriaContaDoProprioUsuario(t *testing.T) {
 	// A vê 1; B vê 0.
 	var nA, nB int
 	_ = store.WithUser(ctx, pool, userA, func(tx pgx.Tx) error {
-		c, err := sqldb.New(tx).ListAccounts(ctx)
+		c, err := sqldb.New(tx).ListAccounts(ctx, sqldb.ListAccountsParams{Limite: 100})
 		nA = len(c)
 		return err
 	})
 	_ = store.WithUser(ctx, pool, userB, func(tx pgx.Tx) error {
-		c, err := sqldb.New(tx).ListAccounts(ctx)
+		c, err := sqldb.New(tx).ListAccounts(ctx, sqldb.ListAccountsParams{Limite: 100})
 		nB = len(c)
 		return err
 	})

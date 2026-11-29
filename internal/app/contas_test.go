@@ -30,7 +30,7 @@ func TestCriarEListarConta(t *testing.T) {
 		t.Errorf("saldo = %d", criada.SaldoInicial)
 	}
 
-	lista, err := svc.ListarContas(ctx, userA)
+	lista, _, err := svc.ListarContas(ctx, userA, app.Pagina{}, app.FiltrosConta{})
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestExcluirContaSomeDasListasMasPreservaHistorico(t *testing.T) {
 	}
 
 	// Saiu da lista.
-	lista, err := svc.ListarContas(ctx, userA)
+	lista, _, err := svc.ListarContas(ctx, userA, app.Pagina{}, app.FiltrosConta{})
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}

@@ -75,11 +75,33 @@ type ContaEdicao struct {
 	Arquivada    *bool
 }
 
-// ListarContas devolve as contas do usuário da sessão.
-func (s *ContasService) ListarContas(ctx context.Context, userID string) ([]Conta, error) {
+// ListarContas devolve uma página de contas.
+//
+// Mesma paginação de categorias: cursor sobre (nome, id), ordem estável.
+func (s *ContasService) ListarContas(ctx context.Context, userID string, pagina Pagina, filtros FiltrosConta) ([]Conta, *ProximoCursor, error) {
+	if err := validarLimiteExplicito(pagina.Limite); err != nil {
+		return nil, nil, err
+	}
+	limite := normalizarLimite(pagina.Limite)
+
+	cursorNome, cursorID, err := decodificarCursor(pagina.Cursor)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	params := sqldb.ListAccountsParams{
+		CursorName: cursorNome,
+		CursorID:   cursorID,
+		Limite:     int32(limite) + 1, // uma a mais revela se há próxima página
+	}
+	if filtros.Arquivada != nil {
+		params.Archived = pgtype.Bool{Bool: *filtros.Arquivada, Valid: true}
+	}
+
 	var saida []Conta
-	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		linhas, err := sqldb.New(tx).ListAccounts(ctx)
+	var proximo *ProximoCursor
+	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		linhas, err := sqldb.New(tx).ListAccounts(ctx, params)
 		if err != nil {
 			return err
 		}
@@ -98,7 +120,19 @@ func (s *ContasService) ListarContas(ctx context.Context, userID string) ([]Cont
 		}
 		return nil
 	})
-	return saida, err
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if len(saida) > limite {
+		saida = saida[:limite]
+		ultimo := saida[len(saida)-1]
+		proximo = &ProximoCursor{
+			Cursor:  codificarCursor(ultimo.Nome, ultimo.ID),
+			TemMais: true,
+		}
+	}
+	return saida, proximo, nil
 }
 
 // ObterConta devolve uma conta pelo id.

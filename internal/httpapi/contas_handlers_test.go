@@ -24,11 +24,14 @@ type contaFalsa struct {
 	edicao     app.ContaEdicao
 	ultimoUser string
 	excluiu    bool
+	pagina     app.Pagina
+	proximo    *app.ProximoCursor
 }
 
-func (c *contaFalsa) ListarContas(ctx context.Context, userID string) ([]app.Conta, error) {
+func (c *contaFalsa) ListarContas(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosConta) ([]app.Conta, *app.ProximoCursor, error) {
 	c.ultimoUser = userID
-	return c.contas, c.erro
+	c.pagina = pagina
+	return c.contas, c.proximo, c.erro
 }
 
 func (c *contaFalsa) ObterConta(ctx context.Context, userID string, id uuid.UUID) (*app.Conta, error) {

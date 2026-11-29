@@ -18,19 +18,28 @@ var Version = "dev"
 
 // Server implementa ServerInterface gerada de api/openapi.yaml.
 type Server struct {
-	// contas é o serviço de contas. Nil significa "ainda não ligado": as rotas
-	// respondem 501 em vez de fingir sucesso.
-	contas ServicoDeContas
+	// contas e categorias são os serviços. Nil significa "ainda não ligado":
+	// as rotas respondem 501 em vez de fingir sucesso.
+	contas     ServicoDeContas
+	categorias ServicoDeCategorias
 }
 
-// ServicoDeContas é o contrato que o handler precisa. Interface aqui para o
-// handler não depender de pgxpool e para o teste usar dublê.
+// ServicoDeContas é o contrato que o handler precisa.
 type ServicoDeContas interface {
-	ListarContas(ctx context.Context, userID string) ([]app.Conta, error)
+	ListarContas(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosConta) ([]app.Conta, *app.ProximoCursor, error)
 	ObterConta(ctx context.Context, userID string, id uuid.UUID) (*app.Conta, error)
 	CriarConta(ctx context.Context, userID string, in app.ContaEntrada) (*app.Conta, error)
 	EditarConta(ctx context.Context, userID string, id uuid.UUID, in app.ContaEdicao) (*app.Conta, error)
 	ExcluirConta(ctx context.Context, userID string, id uuid.UUID) error
+}
+
+// ServicoDeCategorias é o contrato do serviço de categorias.
+type ServicoDeCategorias interface {
+	ListarCategorias(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosCategoria) ([]app.Categoria, *app.ProximoCursor, error)
+	ObterCategoria(ctx context.Context, userID string, id uuid.UUID) (*app.Categoria, error)
+	CriarCategoria(ctx context.Context, userID string, in app.CategoriaEntrada) (*app.Categoria, error)
+	EditarCategoria(ctx context.Context, userID string, id uuid.UUID, in app.CategoriaEdicao) (*app.Categoria, error)
+	ExcluirCategoria(ctx context.Context, userID string, id uuid.UUID) error
 }
 
 // New devolve o servidor sem serviços: todas as rotas de dados respondem 501.
@@ -39,6 +48,11 @@ func New() *Server { return &Server{} }
 // NewComContas devolve o servidor com o serviço de contas ligado.
 func NewComContas(contas ServicoDeContas) *Server {
 	return &Server{contas: contas}
+}
+
+// NewComServicos liga contas e categorias.
+func NewComServicos(contas ServicoDeContas, categorias ServicoDeCategorias) *Server {
+	return &Server{contas: contas, categorias: categorias}
 }
 
 func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
