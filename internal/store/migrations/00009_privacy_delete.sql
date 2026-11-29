@@ -17,14 +17,40 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Papel dono da função: sem login, sem DDL, sem herança de privilégios.
+-- Pré-requisito administrativo (P8): o papel abaixo é criado fora da
+-- migration, por quem tem CREATEROLE, e concedido ao hub_migrator:
+--
+--   create role hub_privacy_owner nologin noinherit;
+--   grant hub_privacy_owner to hub_migrator;
+--
+-- Motivo: `hub_migrator` é `login noinherit createdb`, sem CREATEROLE e sem
+-- superuser. Uma migration que tenta criar ou conceder esse papel por conta
+-- própria falha em produção com "permission denied to create role" (ao criar)
+-- ou "must be able to SET ROLE" (ao usar). O mesmo padrão do hub_migrator na
+-- 00001: papel de serviço nasce fora, com senha/credencial vinda de fora.
+--
+-- A migration falha ALTO e com mensagem acionável se o pré-requisito faltar.
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'hub_privacy_owner') then
-    create role hub_privacy_owner nologin noinherit;
+    raise exception
+      'SEG-1: papel hub_privacy_owner ausente. Rode, como administrador: '
+      'CREATE ROLE hub_privacy_owner NOLOGIN NOINHERIT; '
+      'GRANT hub_privacy_owner TO hub_migrator;'
+      using errcode = '42501';
+  end if;
+  if not pg_has_role(current_user, 'hub_privacy_owner', 'MEMBER') then
+    raise exception
+      'SEG-1: o papel executor (%) não é membro de hub_privacy_owner. '
+      'Rode, como administrador: GRANT hub_privacy_owner TO %;',
+      current_user, current_user
+      using errcode = '42501';
   end if;
 end
 $$;
+
+-- O papel precisa criar objetos no schema para ser dono da função.
+grant usage, create on schema app to hub_privacy_owner;
 
 -- USAGE no schema e EXECUTE em current_user_id(): a política RLS das tabelas
 -- chama app.current_user_id(). Se PUBLIC perder esse EXECUTE no futuro, o
@@ -114,6 +140,11 @@ begin
 
   -- Defesa extra (ADR): se sobrou qualquer linha do usuário, aborta em vez
   -- de devolver sucesso. Cobre tabela nova que alguém esqueça de incluir.
+  --
+  -- A contagem sozinha NÃO basta: count() também passa pelo RLS. Sem a
+  -- política de SELECT de uma tabela, ela conta zero linhas invisíveis e a
+  -- função devolveria sucesso com os dados ainda lá — o 204 falso. Por isso
+  -- a política de SELECT do dono é conferida ANTES de confiar na contagem.
   for t in
     select c.relname
     from pg_class c
@@ -121,6 +152,21 @@ begin
     where n.nspname = 'app' and c.relkind = 'r'
     order by c.relname
   loop
+    if not exists (
+      select 1
+      from pg_policy p
+      join pg_class c on c.oid = p.polrelid
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'app' and c.relname = t
+        and p.polname = 'privacy_owner_select'
+        and p.polcmd in ('r', '*')
+    ) then
+      raise exception 'exclusão insegura: falta a política privacy_owner_select em app.% '
+                      '(sem ela a verificação de restos é cega e a exclusão passaria '
+                      'apagando zero linhas)', t
+        using errcode = '23514';
+    end if;
+
     execute format('select count(*) from app.%I where user_id = $1', t)
        into v_restou using v_user;
     if v_restou > 0 then
@@ -149,7 +195,21 @@ grant execute on function app.privacy_delete_my_account() to hub_app;
 
 -- +goose Down
 -- +goose StatementBegin
-drop function if exists app.privacy_delete_my_account();
+-- A função pertence a hub_privacy_owner: só o dono (ou alguém que possa SET
+-- ROLE nele) a dropa. Faz o SET ROLE explícito para o Down funcionar rodando
+-- como hub_migrator.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'hub_privacy_owner') then
+    set local role hub_privacy_owner;
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'app' and p.proname = 'privacy_delete_my_account') then
+    execute 'drop function app.privacy_delete_my_account()';
+  end if;
+  reset role;
+end
+$$;
 
 do $$
 declare
@@ -169,12 +229,24 @@ begin
 end
 $$;
 
-revoke usage on schema app from hub_privacy_owner;
+-- Ordem obrigatória: revogar o EXECUTE em current_user_id() ANTES de dropar o
+-- papel. Sem isso o Postgres recusa com "role cannot be dropped because some
+-- objects depend on it" — foi o que quebrou o Down na sonda da Minúcia.
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'hub_privacy_owner') then
-    drop role hub_privacy_owner;
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname = 'app' and p.proname = 'current_user_id') then
+      execute 'revoke all on function app.current_user_id() from hub_privacy_owner';
+    end if;
+    execute 'revoke all on schema app from hub_privacy_owner';
   end if;
 end
 $$;
+
+-- O papel pertence ao passo administrativo (criado fora da migration), então
+-- o Down NÃO o dropa: quem concedeu é quem revoga. Deixar o DROP aqui faria o
+-- Down falhar de novo por dependência, e apagar um papel de serviço sem o
+-- controle do administrador é pior que deixá-lo sem uso (sem EXECUTE e sem
+-- privilégio em schema).
 -- +goose StatementEnd

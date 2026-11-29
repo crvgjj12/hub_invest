@@ -152,8 +152,24 @@ func (a *ambiente) dsnComPapel(t *testing.T, role, senha string) string {
 // migrar aplica as migrations e devolve erro para o teste decidir.
 func (a *ambiente) migrar(t *testing.T, ctx context.Context) {
 	t.Helper()
+	// Pré-requisito do SEG-1 (00009): o papel dono da função nasce fora da
+	// migration, por quem tem CREATEROLE — hub_migrator não tem. Em produção
+	// isso é um passo do runbook; aqui é feito antes do primeiro `migrate`.
+	if _, err := a.pool.Exec(ctx, `
+		do $$
+		begin
+		  if not exists (select 1 from pg_roles where rolname='hub_privacy_owner') then
+		    create role hub_privacy_owner nologin noinherit;
+		  end if;
+		end $$;`); err != nil {
+		t.Fatalf("passo admin SEG-1 (papel): %v", err)
+	}
 	if err := store.Migrate(ctx, store.Config{ConnectionString: a.dsn, RootCertPEM: a.rootPEM}); err != nil {
 		t.Fatalf("migrations: %v", err)
+	}
+	// O GRANT só faz sentido depois que a 00001 criou o hub_migrator.
+	if _, err := a.pool.Exec(ctx, "grant hub_privacy_owner to hub_migrator"); err != nil {
+		t.Fatalf("passo admin SEG-1 (grant): %v", err)
 	}
 }
 

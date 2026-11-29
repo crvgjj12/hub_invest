@@ -159,6 +159,18 @@ func TestHubctlMigrateAplicaPendentes(t *testing.T) {
 		t.Fatalf("gravar CA: %v", err)
 	}
 
+	// Pré-requisito do SEG-1 (00009): papel dono da função criado fora da
+	// migration. Em produção é passo do runbook, feito por quem tem CREATEROLE.
+	if _, err := amb.pool.Exec(ctx, `
+		do $$
+		begin
+		  if not exists (select 1 from pg_roles where rolname='hub_privacy_owner') then
+		    create role hub_privacy_owner nologin noinherit;
+		  end if;
+		end $$;`); err != nil {
+		t.Fatalf("passo admin SEG-1: %v", err)
+	}
+
 	cmd := exec.Command(bin, "migrate", "--dsn-env", "HUB_TEST_DSN", "--ca-file", caPath)
 	cmd.Env = append(os.Environ(), "HUB_TEST_DSN="+amb.dsn)
 	if saida, err := cmd.CombinedOutput(); err != nil {
