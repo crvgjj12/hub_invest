@@ -1,0 +1,21 @@
+# Normaliza fim de linha no Git: LF no repositório, LF na cópia de trabalho.
+#
+# Sem isso, o Windows converte para CRLF no checkout e o `gofmt -l` acusa
+# arquivo "não formatado" só por causa do fim de linha — ruído que esconde
+# problema real de formatação.
+* text=auto eol=lf
+
+# Binários: nunca converter.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.exe binary
+
+# Scripts do Windows mantêm CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

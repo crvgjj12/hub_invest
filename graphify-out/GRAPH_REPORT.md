@@ -1,17 +1,17 @@
-# Graph Report - hub_invest-b03  (2026-11-28)
+# Graph Report - hub_invest-b04a  (2026-11-28)
 
 ## Corpus Check
-- 107 files · ~23,354 words
+- 118 files · ~43,805 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 725 nodes · 1275 edges · 56 communities (47 shown, 9 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 80 edges (avg confidence: 0.89)
+- 1039 nodes · 2230 edges · 74 communities (63 shown, 11 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 228 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b39d476f`
+- Built from commit: `496673a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,20 +21,20 @@
 - Proposta: Fase 1 (MVP) do hub_invest
 - Design: Fase 1 (MVP) do hub_invest — v3
 - Tarefas: Fase 1 (MVP) do hub_invest — v3
-- api.gen.go
-- package.json
+- server.go
+- net/http.ResponseWriter
 - fase-1-mvp/README.md
-- testing.T
-- 00-indice.md
+- money_test.go
+- Domínio financeiro (`internal/domain`)
 - tasks
 - compilerOptions
 - compilerOptions
 - _indice.md
-- D6 — O que fica no disco local
+- D7-removida.md
 - oapi-codegen.yaml
 - Como rodar e buildar
 - .oxlintrc.json
-- schema.gen.ts
+- client.ts
 - D1 — Compra no cartão e fechamento da fatura
 - D4 — Status da transação
 - D8 — Cartão Inter: `myFuel`, `myMarket`, `myNaofixos`
@@ -46,55 +46,73 @@
 - P7 — Chaves estrangeiras compostas com `user_id`
 - P8 — Credencial de migração não fica no disco
 - Segurança — regras e portões
-- testing.T
+- App.tsx
 - Requirement: Compra no cartão cai na fatura correta
 - f01-base-app/proposal.md
 - pnpm-workspace.yaml
 - React + TypeScript + Vite
-- Design: B03 — Domínio financeiro puro
+- api.gen.go
 - tsconfig.json
 - github.com/crvgjj12/hub_invest
-- money_test.go
-- Requirement: Compra no cartão cai na fatura correta
-- Domínio financeiro (`internal/domain`)
-- Design: B03 — Domínio financeiro puro
-- D5 — Banco: Supabase Postgres + Auth
-- D7 — Removida
+- ADDED Requirements
+- package.json
+- dependencies
+- ADDED Requirements
+- testing.T
+- invoice_test.go
+- BalanceMonth
+- DashboardPage.tsx
+- 00-indice.md
+- Transaction
+- Competencia
 - Tarefas: B03 — Domínio financeiro puro
-- b03-dominio-financeiro/README.md
-- D7 — Removida
-- scripts
-- P2 — Auto-lock por inatividade
-- Tarefas: B03 — Domínio financeiro puro
-- D2 — Competência de compra no cartão
-- Decisões — índice
+- Uuid
+- contract_dto_test.go
 - DESIGN.md
 - b03-dominio-financeiro/README.md
 - f01-base-app/design.md
+- AppShell.tsx
+- Design: B04a — Contrato OpenAPI
+- StateViews.tsx
+- react
+- Tarefas — mapa e dependências
+- ThemeContext.tsx
+- status-fases.md
+- installments_test.go
+- LegacyImportItem
+- ErrorBoundary
+- Proposta: B04a — Contrato OpenAPI da Fase 1
+- Como sincronizar este Vault
+- CategoryKind
+- InvalidParamFormatError
+- RequiredHeaderError
+- UnescapedCookieParamError
+- UnmarshalingParamError
+- b04a-contrato-api/README.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `comp()` - 29 edges
-2. `Cents` - 25 edges
-3. `compilerOptions` - 24 edges
-4. `cn()` - 19 edges
-5. `EmptyState()` - 16 edges
-6. `BalanceMonth()` - 15 edges
-7. `compilerOptions` - 15 edges
-8. `Calendar` - 14 edges
-9. `react` - 14 edges
-10. `tx()` - 13 edges
+1. `ServerInterface` - 46 edges
+2. `HandlerWithOptions()` - 46 edges
+3. `ServerInterfaceWrapper` - 44 edges
+4. `notImplemented()` - 42 edges
+5. `Id` - 41 edges
+6. `Server` - 41 edges
+7. `comp()` - 29 edges
+8. `compilerOptions` - 24 edges
+9. `cn()` - 19 edges
+10. `Uuid` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Onda 1 — domínio e front` --references--> `Cents`  [INFERRED]
-  docs/brain/status-fases.md → internal/domain/money.go
-- `O que muda` --references--> `Cents`  [INFERRED]
-  openspec/changes/b03-dominio-financeiro/proposal.md → internal/domain/money.go
-- `Trade-off` --references--> `ParseBRL()`  [INFERRED]
-  openspec/changes/b03-dominio-financeiro/design.md → internal/domain/money.go
+- `Tipos` --references--> `InvoiceRef`  [INFERRED]
+  docs/brain/dominio.md → internal/domain/invoice.go
+- `Middleware` --references--> `withAuth()`  [INFERRED]
+  openspec/changes/b04a-contrato-api/design.md → internal/httpapi/server.go
 - `O que muda` --references--> `ErrorBoundary`  [INFERRED]
   openspec/changes/f01-base-app/proposal.md → web/src/components/ui/ErrorBoundary.tsx
-- `Requirement: Rotas Navegáveis e Estados da Interface` --references--> `ErrorBoundary`  [INFERRED]
-  openspec/changes/f01-base-app/specs/base-app/spec.md → web/src/components/ui/ErrorBoundary.tsx
+- `Funções` --references--> `SplitInstallments()`  [INFERRED]
+  docs/brain/dominio.md → internal/domain/installments.go
+- `Implementação` --references--> `SplitInstallments()`  [INFERRED]
+  openspec/changes/b03-dominio-financeiro/tasks.md → internal/domain/installments.go
 
 ## Import Cycles
 - 2-file cycle: `internal/domain/balances_test.go -> internal/domain/installments_test.go -> internal/domain/balances_test.go`
@@ -107,6 +125,9 @@
 - 2-file cycle: `internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go`
 - 2-file cycle: `internal/domain/invoice_test.go -> internal/domain/overflow_test.go -> internal/domain/invoice_test.go`
 - 2-file cycle: `internal/domain/money_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go`
+- 2-file cycle: `internal/httpapi/contract_dto_test.go -> internal/httpapi/contract_test.go -> internal/httpapi/contract_dto_test.go`
+- 2-file cycle: `internal/httpapi/contract_dto_test.go -> internal/httpapi/unimplemented_test.go -> internal/httpapi/contract_dto_test.go`
+- 2-file cycle: `internal/httpapi/contract_test.go -> internal/httpapi/unimplemented_test.go -> internal/httpapi/contract_test.go`
 - 3-file cycle: `internal/domain/balances_test.go -> internal/domain/installments_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
 - 3-file cycle: `internal/domain/balances_test.go -> internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
 - 3-file cycle: `internal/domain/balances_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/balances_test.go`
@@ -114,11 +135,8 @@
 - 3-file cycle: `internal/domain/installments_test.go -> internal/domain/invoice_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go`
 - 3-file cycle: `internal/domain/installments_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/installments_test.go`
 - 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go -> internal/domain/balances_test.go`
-- 3-file cycle: `internal/domain/installments_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go -> internal/domain/installments_test.go`
-- 3-file cycle: `internal/domain/invoice_test.go -> internal/domain/overflow_test.go -> internal/domain/money_test.go -> internal/domain/invoice_test.go`
-- 3-file cycle: `internal/domain/balances_test.go -> internal/domain/money_test.go -> internal/domain/overflow_test.go -> internal/domain/balances_test.go`
 
-## Communities (56 total, 9 thin omitted)
+## Communities (74 total, 11 thin omitted)
 
 ### Community 0 - "hub_invest — instruções para agentes"
 Cohesion: 0.20
@@ -140,21 +158,21 @@ Nodes (5): Contexto, Decisões, Design: Fase 1 (MVP) do hub_invest — v3, Pend�
 Cohesion: 0.33
 Nodes (5): Condições herdadas do S0 v3 (para B01/B02), Onda 0 — setup, Onda 1 — domínio e base de dados, Ondas 2–5, Tarefas: Fase 1 (MVP) do hub_invest — v3
 
-### Community 5 - "api.gen.go"
+### Community 5 - "server.go"
+Cohesion: 0.08
+Nodes (24): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), do(), rotasDeDados(), TestContratoTemTodasAsRotas() (+16 more)
+
+### Community 6 - "net/http.ResponseWriter"
 Cohesion: 0.05
-Nodes (40): defaultAddr(), main(), run(), TestEnderecoNaoLoopbackRecusado(), TestRotasRespondem(), Error, Health, HealthStatus (+32 more)
+Nodes (34): AccountCreate, AccountCreateKind, CommitLegacyImportParams, Cursor, DeleteUserDataParams, ExportUserDataParams, GetDashboardParams, Id (+26 more)
 
-### Community 6 - "package.json"
-Cohesion: 0.17
-Nodes (11): oxlint, @types/react-dom, oxlint@^1.94.0, @types/react-dom@^19.3.0, engines, node, name, packageManager (+3 more)
+### Community 8 - "money_test.go"
+Cohesion: 0.11
+Nodes (23): Cents, Vetor, allDigits(), FormatBRL(), ParseBRL(), splitNumber(), carregarVetores(), TestCentsIsJSSafe() (+15 more)
 
-### Community 8 - "testing.T"
-Cohesion: 0.06
-Nodes (77): Funções, Tipos, Calendar, Card, Cents, Installment, InvoiceRef, Kind (+69 more)
-
-### Community 9 - "00-indice.md"
-Cohesion: 0.04
-Nodes (40): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Fontes, O que não é (Fase 1), O que é, Visão geral, Arquitetura v3 (Go + TypeScript + Supabase) (+32 more)
+### Community 9 - "Domínio financeiro (`internal/domain`)"
+Cohesion: 0.14
+Nodes (11): Domínio financeiro (`internal/domain`), Invariantes provadas por teste, Onde está, Para o Frontend, Tipos, Capabilities, Fora de escopo, O que muda (+3 more)
 
 ### Community 10 - "tasks"
 Cohesion: 0.07
@@ -169,12 +187,12 @@ Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
 ### Community 13 - "_indice.md"
-Cohesion: 0.25
-Nodes (4): Consequências, Contexto, D3 — Pagar fatura é transferência, Decisão
+Cohesion: 0.15
+Nodes (11): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão, Consequências, Contexto, D3 — Pagar fatura é transferência, Decisão (+3 more)
 
-### Community 14 - "D6 — O que fica no disco local"
-Cohesion: 0.40
-Nodes (4): Consequências, Contexto, D6 — O que fica no disco local, Decisão
+### Community 14 - "D7-removida.md"
+Cohesion: 0.13
+Nodes (12): Consequências, Contexto, D6 — O que fica no disco local, Decisão, D7 — Removida, O que era, O que substitui, Por que saiu (+4 more)
 
 ### Community 15 - "oapi-codegen.yaml"
 Cohesion: 0.25
@@ -188,9 +206,9 @@ Nodes (5): Comandos, Como rodar e buildar, Dev com hot reload, Notas, Pré-requi
 Cohesion: 0.33
 Nodes (5): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema
 
-### Community 18 - "schema.gen.ts"
-Cohesion: 0.33
-Nodes (5): components, $defs, operations, paths, webhooks
+### Community 18 - "client.ts"
+Cohesion: 0.29
+Nodes (6): apiClient, components, $defs, operations, paths, webhooks
 
 ### Community 19 - "D1 — Compra no cartão e fechamento da fatura"
 Cohesion: 0.40
@@ -233,12 +251,12 @@ Cohesion: 0.40
 Nodes (4): Consequências, P8 — Credencial de migração não fica no disco, Por quê, Proposta
 
 ### Community 29 - "Segurança — regras e portões"
-Cohesion: 0.40
-Nodes (5): Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02, Segurança — regras e portões
+Cohesion: 0.18
+Nodes (9): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão, Dados pessoais no computador, Invariantes, Propostas pendentes de decisão (P1–P8), S0 v3 — condições para B01/B02 (+1 more)
 
-### Community 30 - "testing.T"
-Cohesion: 0.06
-Nodes (63): lucide-react, react, react-router, @tanstack/react-query, apiClient, createAppQueryClient(), AccountsPage, App() (+55 more)
+### Community 30 - "App.tsx"
+Cohesion: 0.17
+Nodes (15): @tanstack/react-query, @tanstack/react-query@^5.108.4, createAppQueryClient(), AccountsPage, App(), AppProviders(), AppRoutes(), CardsPage (+7 more)
 
 ### Community 31 - "Requirement: Compra no cartão cai na fatura correta"
 Cohesion: 0.06
@@ -256,77 +274,141 @@ Nodes (3): allowBuilds, esbuild, onlyBuiltDependencies
 Cohesion: 0.50
 Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScript + Vite
 
-### Community 35 - "Design: B03 — Domínio financeiro puro"
-Cohesion: 0.40
-Nodes (4): Contexto, Design: B03 — Domínio financeiro puro, Riscos, Trade-off
+### Community 35 - "api.gen.go"
+Cohesion: 0.06
+Nodes (28): AccountUpdate, AccountUpdateKind, CommitLegacyImportJSONRequestBody, ConfigAusente, ConfirmRecurrenceJSONRequestBody, CreateAccountJSONRequestBody, CreateCardJSONRequestBody, CreateCategoryJSONRequestBody (+20 more)
 
-### Community 39 - "money_test.go"
-Cohesion: 0.14
-Nodes (13): ADDED Requirements, Requirement: App Shell Responsivo e Acessível, Requirement: Cliente OpenAPI e Formatação BRL, Requirement: Design System e Privacidade de Rede, Requirement: Modo Discreto e Zero PII em Storage, Requirement: Rotas Navegáveis e Estados da Interface, Scenario: Alternar modo discreto, Scenario: Conversão BRL para centavos (+5 more)
+### Community 39 - "ADDED Requirements"
+Cohesion: 0.17
+Nodes (11): ADDED Requirements, Requirement: App Shell Responsivo e Acessível, Requirement: Cliente OpenAPI e Formatação BRL, Requirement: Design System e Privacidade de Rede, Requirement: Modo Discreto e Zero PII em Storage, Requirement: Rotas Navegáveis e Estados da Interface, Scenario: Alternar modo discreto, Scenario: Conversão BRL para centavos (+3 more)
 
-### Community 40 - "Requirement: Compra no cartão cai na fatura correta"
-Cohesion: 0.14
-Nodes (13): jsdom, openapi-fetch, tailwindcss, @testing-library/jest-dom, @types/node, @types/react, devDependencies, jsdom@^31.0.1 (+5 more)
+### Community 40 - "package.json"
+Cohesion: 0.06
+Nodes (44): jsdom, openapi-fetch, openapi-typescript, oxlint, tailwindcss, @tailwindcss/vite, @testing-library/jest-dom, @testing-library/react (+36 more)
 
-### Community 41 - "Domínio financeiro (`internal/domain`)"
+### Community 41 - "dependencies"
+Cohesion: 0.22
+Nodes (9): clsx, react-dom, tailwind-merge, dependencies, clsx@^2.1.1, lucide-react@^1.82.0, react@^19.3.1, react-dom@^19.3.1 (+1 more)
+
+### Community 42 - "ADDED Requirements"
+Cohesion: 0.06
+Nodes (34): ADDED Requirements, Purpose, Requirement: Código gerado casa com o contrato, Requirement: Dinheiro é inteiro dentro do inteiro seguro do JavaScript, Requirement: DTOs de escrita não aceitam campo de controle, Requirement: Erro tem formato único, Requirement: Listas são paginadas por cursor com limite máximo, Requirement: Operações repetíveis exigem chave de idempotência (+26 more)
+
+### Community 43 - "testing.T"
+Cohesion: 0.22
+Nodes (24): neto(), TestAccountBalance(), TestAccountBalanceNegativo(), TestAccountBalanceTransferencia(), TestAvailableLimit(), TestAvailableLimitEstourado(), TestAvailableLimitNegativoRecusado(), TestBalanceMonth() (+16 more)
+
+### Community 44 - "invoice_test.go"
 Cohesion: 0.18
-Nodes (11): clsx, react-dom, tailwind-merge, dependencies, clsx@^2.1.1, lucide-react@^1.82.0, react@^19.3.1, react-dom@^19.3.1 (+3 more)
+Nodes (15): Card, InvoiceRef, Kind, Purchase, Status, Transaction, InvoiceFor(), IsLeapYear() (+7 more)
 
-### Community 42 - "Design: B03 — Domínio financeiro puro"
-Cohesion: 0.18
-Nodes (8): @tailwindcss/vite, vite, @vitejs/plugin-react, vitest, @tailwindcss/vite@^4.3.5, vite@^8.4.0, @vitejs/plugin-react@^6.3.0, vitest@^3.2.4
+### Community 45 - "BalanceMonth"
+Cohesion: 0.22
+Nodes (11): Funções, Calendar, MonthBalance, AccountBalance(), AvailableLimit(), BalanceMonth(), InvoiceTotal(), addChecked() (+3 more)
 
-### Community 43 - "D5 — Banco: Supabase Postgres + Auth"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D5 — Banco: Supabase Postgres + Auth, Decisão
+### Community 46 - "DashboardPage.tsx"
+Cohesion: 0.27
+Nodes (14): Card(), CardContent(), CardDescription(), CardHeader(), CardTitle(), MoneyValue(), MoneyValueProps, ErrorState() (+6 more)
 
-### Community 47 - "D7 — Removida"
-Cohesion: 0.50
-Nodes (4): D7 — Removida, O que era, O que substitui, Por que saiu
+### Community 47 - "00-indice.md"
+Cohesion: 0.11
+Nodes (14): Comece por aqui, hub_invest — memória do projeto (Vault), Regra de ouro, Arquitetura v3 (Go + TypeScript + Supabase), Fluxo de uma requisição, Onde mora cada segredo, Peças, Regra central (+6 more)
 
-### Community 48 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, dev, lint, test, typecheck
+### Community 48 - "Transaction"
+Cohesion: 0.22
+Nodes (15): Account, AccountKind, AccountPage, Card, CardPage, Category, CategoryPage, InvoicePage (+7 more)
 
-### Community 49 - "P2 — Auto-lock por inatividade"
-Cohesion: 0.50
-Nodes (4): P2 — Auto-lock por inatividade, Por quê, Proposta, Se recusada
+### Community 49 - "Competencia"
+Cohesion: 0.16
+Nodes (16): BestPurchaseDay, CentsPositive, Competencia, Data, InstallmentCreate, InstallmentPart, InstallmentPreview, InstallmentPreviewRequest (+8 more)
 
 ### Community 50 - "Tarefas: B03 — Domínio financeiro puro"
 Cohesion: 0.50
 Nodes (3): Tarefas: B03 — Domínio financeiro puro, Testes, Verificação
 
-### Community 51 - "D2 — Competência de compra no cartão"
-Cohesion: 0.50
-Nodes (4): Consequências, Contexto, D2 — Competência de compra no cartão, Decisão
+### Community 51 - "Uuid"
+Cohesion: 0.19
+Nodes (14): AccountSummary, CardCreate, CardSummary, CardUpdate, CategoryTotal, Cents, Dashboard, DashboardTotals (+6 more)
 
-### Community 52 - "Decisões — índice"
-Cohesion: 0.67
-Nodes (3): Decisões — índice, Propostas do Tech Lead (pendentes), Tomadas (D1–D8)
+### Community 52 - "contract_dto_test.go"
+Cohesion: 0.14
+Nodes (7): TestDomainNaoImportaIOPortaO(), TestCentsLimitadosAoInteiroSeguroDoJS(), TestContratoExigeAutenticacaoEmTodasAsRotasDeDados(), TestContratoTemPaginacaoComLimiteMaximo(), TestDTOsDeEscritaNaoTemCampoDeControle(), TestDTOsDeEscritaRejeitamCorpoComCampoExtra(), TestTodasAsRotasV1TemOperationId()
 
 ### Community 53 - "DESIGN.md"
 Cohesion: 0.50
 Nodes (3): 1. Direção Estética: "Digital Bank & Wealth Ledger", 2. Tokens Semânticos, 3. Tipografia, Espaçamento e Movimento
 
+### Community 56 - "AppShell.tsx"
+Cohesion: 0.19
+Nodes (12): react-router, react-router@^8.5.3, AppShell(), NAV_ITEMS, Button(), ButtonProps, ButtonSize, ButtonVariant (+4 more)
+
+### Community 57 - "Design: B04a — Contrato OpenAPI"
+Cohesion: 0.14
+Nodes (11): Contexto, Design: B04a — Contrato OpenAPI, Middleware, Riscos, Trade-off, Comportamento das rotas publicadas, Contrato, Código gerado (+3 more)
+
+### Community 58 - "StateViews.tsx"
+Cohesion: 0.35
+Nodes (7): lucide-react, EmptyState(), AccountsPage(), CardsPage(), ImportPage(), RecurrencesPage(), TransactionsPage()
+
+### Community 59 - "react"
+Cohesion: 0.23
+Nodes (7): react, ToastItem, ToastProvider(), DiscreteModeContext, DiscreteModeContextValue, ToastContext, ToastContextValue
+
+### Community 60 - "Tarefas — mapa e dependências"
+Cohesion: 0.18
+Nodes (9): Fontes, O que não é (Fase 1), O que é, Visão geral, API, Domínio e dados, Ordem de execução, Setup (+1 more)
+
+### Community 61 - "ThemeContext.tsx"
+Cohesion: 0.31
+Nodes (8): ThemeContext, ThemeContextValue, ThemeMode, getSystemTheme(), readStoredTheme(), ThemeProvider(), cycleTheme(), setTheme()
+
+### Community 62 - "status-fases.md"
+Cohesion: 0.22
+Nodes (8): Ambiente instalado, B04a — contrato OpenAPI (worktree `hub_invest-b04a`), Bloqueios atuais, Liberado agora, Onda 0 — setup, Onda 1 — domínio e front, Verificado em B00B, Verificado em B03
+
+### Community 63 - "installments_test.go"
+Cohesion: 0.47
+Nodes (6): Installment, SplitInstallments(), SumInstallments(), TestSplitInstallmentsCasosDoPlano(), TestSplitInstallmentsRecusa(), TestSplitInstallmentsSomaSempreIgualAoTotal()
+
+### Community 64 - "LegacyImportItem"
+Cohesion: 0.25
+Nodes (6): LegacyImportItem, LegacyImportItemAcao, LegacyImportItemOrigem, LegacyImportPreview, LegacyImportResult, LegacyImportTotal
+
+### Community 65 - "ErrorBoundary"
+Cohesion: 0.25
+Nodes (3): ErrorBoundary, Props, State
+
+### Community 66 - "Proposta: B04a — Contrato OpenAPI da Fase 1"
+Cohesion: 0.29
+Nodes (6): Capabilities, Fora de escopo, O que muda, Por que, Proposta: B04a — Contrato OpenAPI da Fase 1, Riscos
+
+### Community 67 - "Como sincronizar este Vault"
+Cohesion: 0.33
+Nodes (6): Como, Como sincronizar este Vault, Estado padrão do Obsidian no Git, O que atualizar, Proibido, Quando atualizar
+
+### Community 68 - "CategoryKind"
+Cohesion: 0.40
+Nodes (4): CategoryCreate, CategoryKind, CategoryNature, CategoryUpdate
+
 ## Knowledge Gaps
 - **1 isolated node(s):** `github.com/crvgjj12/hub_invest`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 314 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 395 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Cents` connect `testing.T` to `00-indice.md`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
-- **Are the 19 inferred relationships involving `comp()` (e.g. with `TestAccountBalance()` and `TestAccountBalanceNegativo()`) actually correct?**
-  _`comp()` has 19 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Domínio financeiro (`internal/domain`)` connect `Domínio financeiro (`internal/domain`)` to `BalanceMonth`?**
+  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+- **Are the 39 inferred relationships involving `HandlerWithOptions()` (e.g. with `.CancelInstallments()` and `.CommitLegacyImport()`) actually correct?**
+  _`HandlerWithOptions()` has 39 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `github.com/crvgjj12/hub_invest` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ADDED Requirements` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `Onda 1 — domínio e front` connect `00-indice.md` to `testing.T`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
-- **Are the 4 inferred relationships involving `Cents` (e.g. with `Tipos` and `Onda 1 — domínio e front`) actually correct?**
-  _`Cents` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **Should `api.gen.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.050286058416139714 - nodes in this community are weakly interconnected._
+- **Why does `Funções` connect `BalanceMonth` to `money_test.go`, `Domínio financeiro (`internal/domain`)`, `invoice_test.go`, `installments_test.go`?**
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+- **Should `server.go` be split into smaller, more focused modules?**
+  _Cohesion score 0.0841813135985199 - nodes in this community are weakly interconnected._
+- **Why does `do()` connect `server.go` to `testing.T`, `net/http.ResponseWriter`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._

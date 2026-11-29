@@ -1,4 +1,4 @@
-﻿package httpapi
+package httpapi
 
 import "net/http"
 
@@ -155,4 +155,3 @@ func (s *Server) GetTransaction(w http.ResponseWriter, r *http.Request, id Id) {
 func (s *Server) UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
-

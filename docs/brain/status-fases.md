@@ -58,3 +58,15 @@ Atualizado: 2026-11-29
 ## Liberado agora
 
 B04a (contrato OpenAPI) não depende do S0 v3.
+
+## B04a — contrato OpenAPI (worktree `hub_invest-b04a`)
+
+| Item | Estado |
+|---|---|
+| `api/openapi.yaml` 3.1, 37 rotas em `/api/v1` | feito |
+| Codegen Go e TS | `check-gen` limpo |
+| `501` nas rotas sem implementacao, `401` em toda `/api/v1` | provado em teste |
+| `go test ./...` e `task lint/test/build` | ok |
+| `openspec validate --all` | 4 passed, 0 failed |
+
+Branch `backend/b04a-openapi` em worktree separado.
