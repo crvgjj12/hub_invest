@@ -1,0 +1,50 @@
+{
+  "openspec/changes/fase-1-mvp/.openspec.yaml": {
+    "mtime": 1795910777.5876663,
+    "seen": 1795910837.7208369,
+    "ast_hash": "6ec1291f6b98b65102cee8c573129ab4",
+    "semantic_hash": ""
+  },
+  "openspec/config.yaml": {
+    "mtime": 1795910759.825862,
+    "seen": 1795910837.720842,
+    "ast_hash": "6eba5185e72303c0bc57f70dc6f8ada1",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1795910832.9869778,
+    "seen": 1795910837.7208443,
+    "ast_hash": "fc60d3bd20926867f8d305eec0bf96cd",
+    "semantic_hash": ""
+  },
+  "openspec/changes/fase-1-mvp/README.md": {
+    "mtime": 1795910777.5876663,
+    "seen": 1795910837.7208462,
+    "ast_hash": "c83790a7e8e99390bbc7c25b86ee8156",
+    "semantic_hash": ""
+  },
+  "openspec/changes/fase-1-mvp/design.md": {
+    "mtime": 1795910820.3946638,
+    "seen": 1795910837.7208474,
+    "ast_hash": "0811d1765c629f7fb5b8b26c785813f9",
+    "semantic_hash": ""
+  },
+  "openspec/changes/fase-1-mvp/proposal.md": {
+    "mtime": 1795910799.137136,
+    "seen": 1795910837.7208486,
+    "ast_hash": "4bfa9333d20fb2930ec4095a58c00620",
+    "semantic_hash": ""
+  },
+  "openspec/changes/fase-1-mvp/specs/protecao-de-dados-locais/spec.md": {
+    "mtime": 1795910805.8058584,
+    "seen": 1795910837.7208498,
+    "ast_hash": "306934780098dda625faf9504f076776",
+    "semantic_hash": ""
+  },
+  "openspec/changes/fase-1-mvp/tasks.md": {
+    "mtime": 1795910825.7311244,
+    "seen": 1795910837.7208507,
+    "ast_hash": "b780ef9cc983b4df52ec93b7f7196114",
+    "semantic_hash": ""
+  }
+}

@@ -1,0 +1,38 @@
+# Dados pessoais e segredos: nunca versionar (regra 0.6 do plano)
+Planejamento_Financeiro.html
+*.env
+.env*
+!.env.example
+*.db
+*.db-*
+*.db3
+*.sqlite
+*.sqlite3
+
+# Exportações de dados
+*export*.json
+*backup*.json
+
+# Dependências e build (stack definida pelo CTO; entradas cobrem Go e Node)
+node_modules/
+dist/
+build/
+coverage/
+out/
+bin/
+tmp/
+*.exe
+*.log
+
+# Cache do graphify (regenerável); o grafo em si é versionado
+graphify-out/cache/
+graphify-out/*.pending.json
+graphify-out/.graphify_build_state.json
+
+# Ferramentas e sistema
+.venv/
+__pycache__/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

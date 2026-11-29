@@ -1,0 +1,15 @@
+# Dados pessoais: nunca extrair para o grafo
+Planejamento_Financeiro.html
+*.env
+.env*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*export*.json
+*backup*.json
+node_modules/
+dist/
+build/
+coverage/
+.git/
