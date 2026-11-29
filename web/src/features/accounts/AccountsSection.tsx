@@ -18,7 +18,7 @@ import {
   useCreateAccount,
   useDeleteAccount,
   useUpdateAccount,
-  errorMessage,
+  friendlyError,
   type Account,
   type AccountCreate,
   type AccountUpdate,
@@ -76,7 +76,7 @@ export function AccountsSection() {
             message={
               isCursorInvalido(query.error)
                 ? "A paginação ficou desatualizada. Recarregue a lista."
-                : query.error.message
+                : friendlyError(query.error)
             }
             onRetry={() => query.refetch()}
           />
@@ -130,7 +130,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
       toast.notify("Conta excluída.", "success");
     } catch (error) {
       toast.notify(
-        isNotFound(error) ? "Esta conta já não está disponível." : errorMessage(error),
+        isNotFound(error) ? "Esta conta já não está disponível." : friendlyError(error),
         "error",
       );
     } finally {
@@ -249,7 +249,7 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
         );
       } else {
         setFormError(
-          isNotFound(error) ? "Esta conta já não está disponível." : errorMessage(error),
+          isNotFound(error) ? "Esta conta já não está disponível." : friendlyError(error),
         );
       }
     }

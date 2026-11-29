@@ -107,6 +107,22 @@ describe("AccountsPage (F03)", () => {
     expect(screen.getByText(/Recarregue a lista/)).toBeInTheDocument();
   });
 
+  it("não mostra a mensagem crua da API em erro 500", async () => {
+    routeGet(() =>
+      fail(500, {
+        error: { code: "interno", message: "detalhe interno do servidor" },
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("O serviço está indisponível no momento. Tente novamente.", undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/detalhe interno do servidor/)).not.toBeInTheDocument();
+  });
+
   it("mostra erro por campo vindo da API ao criar conta", async () => {
     routeGet(() => ok({ items: [account], page: { hasMore: false } }));
     apiMock.POST.mockResolvedValue(

@@ -13,7 +13,7 @@ import {
   useCreateCategory,
   useDeleteCategory,
   useUpdateCategory,
-  errorMessage,
+  friendlyError,
   type Category,
   type CategoryCreate,
   type CategoryUpdate,
@@ -63,7 +63,7 @@ export function CategoriesSection() {
             message={
               isCursorInvalido(query.error)
                 ? "A paginação ficou desatualizada. Recarregue a lista."
-                : query.error.message
+                : friendlyError(query.error)
             }
             onRetry={() => query.refetch()}
           />
@@ -126,7 +126,7 @@ function CategoryRow({
       toast.notify("Categoria excluída.", "success");
     } catch (error) {
       toast.notify(
-        isNotFound(error) ? "Esta categoria já não está disponível." : errorMessage(error),
+        isNotFound(error) ? "Esta categoria já não está disponível." : friendlyError(error),
         "error",
       );
     } finally {
@@ -243,7 +243,7 @@ function CategoryForm({
         setErrors(Object.fromEntries(error.fields.map((f) => [f.field, f.message])));
       } else {
         setFormError(
-          isNotFound(error) ? "Esta categoria já não está disponível." : errorMessage(error),
+          isNotFound(error) ? "Esta categoria já não está disponível." : friendlyError(error),
         );
       }
     }

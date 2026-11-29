@@ -12,6 +12,8 @@ type ErrorBody = components["schemas"]["Error"];
 
 export const PAGE_SIZE = 50;
 
+const GENERIC_MESSAGE = "Não foi possível concluir. Tente novamente.";
+
 export interface FieldError {
   field: string;
   message: string;
@@ -24,7 +26,7 @@ export class ApiError extends Error {
   readonly fields: FieldError[];
 
   constructor(status: number, body?: ErrorBody) {
-    super(body?.error.message ?? "Não foi possível concluir. Tente novamente.");
+    super(GENERIC_MESSAGE);
     this.name = "ApiError";
     this.status = status;
     this.code = body?.error.code ?? "erro_desconhecido";
@@ -150,8 +152,19 @@ export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-/** Mensagem segura para exibir: vem da API ou é genérica. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  return "Não foi possível concluir. Tente novamente.";
+/**
+ * Mensagem segura para exibir ao usuário. Nunca usa `error.message` cru:
+ * a mensagem é derivada do status e do código estável, em pt-BR.
+ */
+export function friendlyError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "cursor_invalido") return "A paginação ficou desatualizada. Recarregue a lista.";
+    if (error.status === 404) return "Este item já não está disponível.";
+    if (error.status === 401 || error.status === 403) return "Sua sessão expirou. Entre novamente.";
+    if (error.status === 429) return "Muitas tentativas seguidas. Aguarde um instante.";
+    if (error.status >= 500) return "O serviço está indisponível no momento. Tente novamente.";
+    return GENERIC_MESSAGE;
+  }
+  if (error instanceof TypeError) return "Sem conexão com o servidor. Verifique a internet.";
+  return GENERIC_MESSAGE;
 }
