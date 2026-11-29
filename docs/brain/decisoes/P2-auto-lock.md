@@ -4,7 +4,7 @@
 
 ## Proposta
 
-5 minutos sem uso encerram a sessão e limpam a tela. O tempo é configurável.
+A inatividade encerra a sessão e limpa a tela: padrão de 15 minutos, configurável entre 5 e 60.
 
 ## Por quê
 

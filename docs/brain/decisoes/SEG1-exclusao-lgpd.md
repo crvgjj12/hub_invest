@@ -32,7 +32,7 @@ Opção (a) rejeitada: a API precisaria ter, em tempo de execução, a credencia
 ## Fora do escopo da função
 
 - **Usuário do Supabase Auth (`auth.users`):** a função não o apaga. Isso exigiria a chave `service_role`, que nunca fica no PC. Na Fase 1, a remoção é pelo painel (ver acima); na fase hospedada, pela Admin API.
-- **Backups do provedor:** cópias automáticas do Supabase retêm os dados até expirar (plano grátis: ~7 dias). Documentar isso na tela e no README como limite da exclusão.
+- **Backups do provedor:** Se o plano contratado tiver backups, eles retêm os dados conforme a política do plano (confirme no painel); no plano gratuito o Supabase não guarda backup acessível — resta o que você mesmo exportou. Documentar isso na tela e no README como limite da exclusão.
 
 ## Testes de aceite
 
