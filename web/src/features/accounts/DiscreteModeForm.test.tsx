@@ -177,34 +177,27 @@ describe("modo discreto no formulario de conta", () => {
     const corpo = opcoes?.body ?? opcoes;
     expect(corpo).not.toHaveProperty("openingBalance");
   });
-  it("digitar o mesmo texto do servidor (e apagar) nao conta como digitacao", async () => {
+  it("texto digitado igual ao do servidor e' preservado (nao e' descartado)", async () => {
     renderPage();
     await abrirEdicao();
     const campo = campSaldo();
-    expect(campo.value).toBe(SALDO_FORMATADO);
 
-    // simula digitar e voltar ao mesmo texto do servidor
-    fireEvent.change(campo, { target: { value: `${SALDO_FORMATADO}0` } });
-    fireEvent.change(campo, { target: { value: SALDO_FORMATADO } });
-
+    fireEvent.change(campo, { target: { value: SEM_MOEDA } });
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(vazamentos()).toEqual([]));
-    expect(campSaldo().value).toBe("");
+    // o que a pessoa escreveu continua la; o servidor nao forneceu esse texto
+    await waitFor(() => expect(campSaldo().value).toBe(SEM_MOEDA));
   });
 
-  it("mesmo saldo escrito sem 'R$' tambem conta como nao digitado", async () => {
+  it("sem digitacao, o valor do servidor nunca aparece no modo discreto", async () => {
     renderPage();
     await abrirEdicao();
-    const campo = campSaldo();
-
-    // "9.876,54" e "R$ 9.876,54" sao o mesmo valor em centavos
-    fireEvent.change(campo, { target: { value: SEM_MOEDA } });
+    expect(campSaldo().value).toBe(SALDO_FORMATADO);
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(vazamentos()).toEqual([]));
-    expect(campSaldo().value).toBe("");
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    expect(vazamentos()).toEqual([]);
   });
 
   it("digitar um valor DIFERENTE continua preservado no modo discreto", async () => {
@@ -259,5 +252,87 @@ describe("modo discreto no formulario de conta", () => {
     fireEvent.change(campo, { target: { value: "1" } });
 
     expect(campSaldo().value).toBe("1");
+  });
+  // --- Reprovação da Dona Minúcia: digitação TECLA POR TECLA no modo discreto.
+  // O campo não pode apagar o que a pessoa escreve, nem gravar valor errado, nem
+  // "sumir" quando a digitação coincide com o saldo oculto.
+  async function digitandoTeclaPorTecla(campo: HTMLInputElement, texto: string) {
+    let acumulado = "";
+    for (const tecla of texto) {
+      acumulado += tecla;
+      fireEvent.change(campo, { target: { value: acumulado } });
+      // o campo precisa refletir exatamente o que foi digitado até aqui
+      expect((screen.getByLabelText(/saldo inicial/i) as HTMLInputElement).value).toBe(acumulado);
+    }
+  }
+
+  async function abrirNoModoDiscreto() {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    await abrirEdicao();
+  }
+
+  it("oculto 5,00 + digitar '50,00' grava 5000 centavos (nao 0)", async () => {
+    const contaCinco = { ...conta, openingBalance: 500, balance: 500 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") return ok({ items: [contaCinco], page: { hasMore: false } });
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    await abrirNoModoDiscreto();
+    await digitandoTeclaPorTecla(campSaldo(), "50,00");
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    const chamada = apiMock.PATCH.mock.calls[0];
+    const corpo = (chamada?.[1] as { body?: Record<string, unknown> } | undefined)?.body;
+    expect(corpo?.openingBalance).toBe(5000);
+  });
+
+  it("oculto 1,00 + digitar '1000' grava 100000 centavos (nao 0)", async () => {
+    const contaUm = { ...conta, openingBalance: 100, balance: 100 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") return ok({ items: [contaUm], page: { hasMore: false } });
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    await abrirNoModoDiscreto();
+    await digitandoTeclaPorTecla(campSaldo(), "1000");
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    const chamada = apiMock.PATCH.mock.calls[0];
+    const corpo = (chamada?.[1] as { body?: Record<string, unknown> } | undefined)?.body;
+    expect(corpo?.openingBalance).toBe(100000);
+  });
+
+  it("oculto 0 + digitar '0,50' envia 50 centavos", async () => {
+    const contaZero = { ...conta, openingBalance: 0, balance: 0 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") return ok({ items: [contaZero], page: { hasMore: false } });
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    await abrirNoModoDiscreto();
+    await digitandoTeclaPorTecla(campSaldo(), "0,50");
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    const chamada = apiMock.PATCH.mock.calls[0];
+    const corpo = (chamada?.[1] as { body?: Record<string, unknown> } | undefined)?.body;
+    expect(corpo?.openingBalance).toBe(50);
+  });
+
+  it("acertar o valor oculto nao faz o campo sumir (nao revela o saldo)", async () => {
+    const contaCinco = { ...conta, openingBalance: 500, balance: 500 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") return ok({ items: [contaCinco], page: { hasMore: false } });
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    await abrirNoModoDiscreto();
+    const campo = campSaldo();
+    // "5,00" equivale aos 500 centavos ocultos: o campo NAO pode ser esvaziado
+    await digitandoTeclaPorTecla(campo, "5,00");
+    expect((screen.getByLabelText(/saldo inicial/i) as HTMLInputElement).value).toBe("5,00");
   });
 });

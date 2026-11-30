@@ -205,24 +205,15 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
-  const digitacaoIgualAoDoServidor =
-    saldoDigitado !== null &&
-    editing?.openingBalance !== undefined &&
-    parseBRL(saldoDigitado) === editing.openingBalance;
-  const textoDoUsuario =
-    saldoDigitado !== null && !digitacaoIgualAoDoServidor ? saldoDigitado : null;
-  /* O que aparece no campo. Duas regras que nao podem se misturar:
-     1) FORA do modo discreto, o texto digitado manda — inclusive quando os
-        centavos coincidem com o do servidor. Reformata-lo por baixo de quem
-        digita impede backspace (apagar o ultimo zero de "R$ 1.000,00" viraria
-        o texto formatado de volta) e trava o campo em saldos redondos
-        (digitar "1" com saldo "R$ 1,00" seria trocado pelo valor formatado).
-     2) DENTRO do modo discreto, digitar e voltar ao mesmo valor do servidor
-        conta como "nao digitou" — comparado em CENTAVOS, porque "9.876,54" e
-        "R$ 9.876,54" sao o mesmo saldo. Ai o campo fica vazio.
-     `saldoDigitado` guarda o texto cru, sem formatacao, para as duas regras. */
+  /* O que aparece no campo:
+     - se a pessoa digitou, o texto digitado manda SEMPRE. Comparar com o saldo
+       do servidor e descartar a digitacao "igual" apagava o que estava sendo
+       escrito (oculto 5,00 + "50,00" virava ""), salvava 0 e ainda revelava o
+       saldo oculto quando a digitação coincidia (Dona Minúcia, 30/11).
+     - sem digitacao: no modo discreto o campo nasce vazio (o valor do servidor
+       nunca vai ao DOM); fora dele, mostra o valor formatado do servidor. */
   const openingBalance =
-    isDiscrete && editing ? (textoDoUsuario ?? "") : (saldoDigitado ?? saldoDoServidor);
+    isDiscrete && editing ? (saldoDigitado ?? "") : (saldoDigitado ?? saldoDoServidor);
   const [archived, setArchived] = useState(editing?.archived ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
