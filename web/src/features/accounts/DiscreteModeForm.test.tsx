@@ -1,0 +1,180 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ui/Toast";
+import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
+import { useDiscreteMode } from "@/contexts/discreteMode";
+import AccountsPage from "./AccountsPage";
+
+/**
+ * Modo discreto no formulario de conta (revisao de privacidade).
+ *
+ * Regra: com o modo ligado, o valor monetario NAO pode existir no DOM — nem como
+ * texto, nem em input.value, nem em aria-label, nem no document.title. Mascarar
+ * com blur/opacity nao vale. Os dados sao ficticios (AGENTS.md regra 5).
+ *
+ * O toggle real vive no AppShell; aqui montamos um botao de teste ligado ao
+ * mesmo provider, para medir o formulario isolado.
+ */
+
+const apiMock = vi.hoisted(() => ({
+  GET: vi.fn(),
+  POST: vi.fn(),
+  PATCH: vi.fn(),
+  DELETE: vi.fn(),
+}));
+
+vi.mock("@/api/client", () => ({ apiClient: apiMock }));
+
+const SALDO_CENTAVOS = 987654;
+const SALDO_FORMATADO = "R$ 9.876,54";
+const SEM_MOEDA = "9.876,54";
+
+const conta = {
+  id: "22222222-2222-4222-8222-222222222222",
+  name: "Conta Ficticia",
+  kind: "checking",
+  institution: "Banco de Teste",
+  openingBalance: SALDO_CENTAVOS,
+  balance: SALDO_CENTAVOS,
+  archived: false,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+};
+
+function ok(data: unknown) {
+  return { data, response: new Response(null, { status: 200 }) };
+}
+
+function ToggleDeTeste() {
+  const { isDiscrete, toggleDiscrete } = useDiscreteMode();
+  return (
+    <button type="button" onClick={toggleDiscrete} aria-pressed={isDiscrete}>
+      alternar modo discreto
+    </button>
+  );
+}
+
+function renderPage() {
+  document.title = "Contas — hub_invest";
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <DiscreteModeProvider>
+        <ToastProvider>
+          <ToggleDeTeste />
+          <AccountsPage />
+        </ToastProvider>
+      </DiscreteModeProvider>
+    </QueryClientProvider>,
+  );
+}
+
+/** Todas as superficies onde um valor monetario pode vazar. */
+function vazamentos(): string[] {
+  const achados: string[] = [];
+  const corpo = document.body.outerHTML;
+  if (corpo.includes(SALDO_FORMATADO)) achados.push("outerHTML");
+  if (corpo.includes(SEM_MOEDA)) achados.push("outerHTML(sem R$)");
+
+  for (const input of Array.from(document.querySelectorAll("input"))) {
+    if (input.value.includes(SEM_MOEDA) || input.value.includes(SALDO_FORMATADO)) {
+      achados.push(`input.value[${input.name || input.type}]`);
+    }
+  }
+  for (const el of Array.from(document.querySelectorAll("[aria-label]"))) {
+    const rotulo = el.getAttribute("aria-label") ?? "";
+    if (rotulo.includes(SEM_MOEDA)) achados.push("aria-label");
+  }
+  if (document.title.includes(SEM_MOEDA)) achados.push("document.title");
+  for (const el of Array.from(document.querySelectorAll(".blur, .opacity-0, [style*='blur']"))) {
+    if ((el.textContent ?? "").includes(SEM_MOEDA)) achados.push("texto sob blur/opacity");
+  }
+  return achados;
+}
+
+function campSaldo(): HTMLInputElement {
+  return screen.getByLabelText(/saldo inicial/i) as HTMLInputElement;
+}
+
+async function abrirEdicao() {
+  const botao = (await screen.findAllByRole("button", { name: /^editar$/i }))[0];
+  expect(botao).toBeDefined();
+  fireEvent.click(botao as HTMLElement);
+  await screen.findByText(/editar conta/i);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  apiMock.GET.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/accounts") return ok({ items: [conta], page: { hasMore: false } });
+    return ok({ items: [], page: { hasMore: false } });
+  });
+  apiMock.PATCH.mockResolvedValue(ok(conta));
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("modo discreto no formulario de conta", () => {
+  it("com o modo ligado antes de abrir, o saldo nao existe no DOM", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+
+    await abrirEdicao();
+
+    expect(vazamentos()).toEqual([]);
+    expect(campSaldo().value).toBe("");
+    expect(screen.getByText(/oculto; digite para alterar/i)).toBeTruthy();
+  });
+
+  it("ligar o modo com o formulario aberto esconde o valor do servidor", async () => {
+    renderPage();
+    await abrirEdicao();
+    expect(campSaldo().value).toBe(SALDO_FORMATADO); // controle: visivel fora do modo
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(vazamentos()).toEqual([]));
+    expect(campSaldo().value).toBe("");
+  });
+
+  it("texto digitado pelo usuario nao e' apagado ao ligar o modo", async () => {
+    renderPage();
+    await abrirEdicao();
+    fireEvent.change(campSaldo(), { target: { value: "1.234,56" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe("1.234,56"));
+  });
+
+  it("desligar o modo sem ter digitado volta a mostrar o valor do servidor", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    await abrirEdicao();
+    expect(campSaldo().value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe(SALDO_FORMATADO));
+  });
+
+  it("PATCH nao envia openingBalance quando o campo esta oculto e vazio", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    await abrirEdicao();
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    const chamada = apiMock.PATCH.mock.calls[0];
+    expect(chamada).toBeDefined();
+    const opcoes = chamada?.[1] as { body?: unknown } | undefined;
+    const corpo = opcoes?.body ?? opcoes;
+    expect(corpo).not.toHaveProperty("openingBalance");
+  });
+});

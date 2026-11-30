@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { useToast } from "@/contexts/toast";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 import { Field } from "./Field";
 import { ACCOUNT_KIND_LABELS } from "./labels";
 import { formatBRL, parseBRL } from "@/lib/money";
@@ -196,9 +197,16 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const [name, setName] = useState(editing?.name ?? "");
   const [kind, setKind] = useState<AccountKind>(editing?.kind ?? "checking");
   const [institution, setInstitution] = useState(editing?.institution ?? "");
-  const [openingBalance, setOpeningBalance] = useState(
-    editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "",
-  );
+  const { isDiscrete } = useDiscreteMode();
+  /* Duas fontes separadas de proposito:
+     - `saldoDoServidor` e' o valor que veio da API (nunca vai ao DOM no modo discreto);
+     - `saldoDigitado` existe so' depois que a pessoa digita, e a digitacao e'
+       dela: alternar o modo nao pode apagar o que ela escreveu. */
+  const saldoDoServidor =
+    editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
+  const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
+  const openingBalance =
+    saldoDigitado ?? (isDiscrete && editing ? "" : saldoDoServidor);
   const [archived, setArchived] = useState(editing?.archived ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -312,10 +320,18 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           inputMode="decimal"
           placeholder="R$ 0,00"
           value={openingBalance}
-          onChange={(e) => setOpeningBalance(e.target.value)}
+          onChange={(e) => setSaldoDigitado(e.target.value)}
           aria-invalid={errors.openingBalance ? true : undefined}
+          aria-describedby={
+            isDiscrete && editing ? "account-opening-hint" : undefined
+          }
           className={cn(FIELD_INPUT, "tabular-nums")}
         />
+        {isDiscrete && editing && (
+          <p id="account-opening-hint" className="mt-1 text-xs text-muted">
+            Valor oculto; digite para alterar.
+          </p>
+        )}
       </Field>
 
       {editing && (
