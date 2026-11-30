@@ -205,8 +205,17 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
+  /* Digitar e voltar ao mesmo valor do servidor e' "nao digitou": comparamos em
+     CENTAVOS, porque "9.876,54" e "R$ 9.876,54" sao o mesmo saldo. Sem isso o
+     modo discreto reexibiria o valor so' porque a pessoa encostou no campo. */
+  const digitacaoIgualAoDoServidor =
+    saldoDigitado !== null &&
+    editing?.openingBalance !== undefined &&
+    parseBRL(saldoDigitado) === editing.openingBalance;
+  const textoDoUsuario =
+    saldoDigitado !== null && !digitacaoIgualAoDoServidor ? saldoDigitado : null;
   const openingBalance =
-    saldoDigitado ?? (isDiscrete && editing ? "" : saldoDoServidor);
+    textoDoUsuario ?? (isDiscrete && editing ? "" : saldoDoServidor);
   const [archived, setArchived] = useState(editing?.archived ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);

@@ -14,6 +14,10 @@ tela. Isso contradiz a promessa do modo: **esconder o valor, não borrar a tela*
 - Com o modo ligado e sem digitação, o campo nasce vazio, com a dica visível
   `Valor oculto; digite para alterar.` ligada por `aria-describedby`.
 - Desligar o modo sem ter digitado volta a mostrar o valor do servidor.
+- **Digitar e voltar ao mesmo valor do servidor conta como "não digitou"**, e a
+  comparação é em **centavos** (`parseBRL`): `9.876,54` e `R$ 9.876,54` são o
+  mesmo saldo. Sem isso, quem encostasse no campo reexibiria o valor no modo
+  discreto. Texto realmente diferente continua preservado.
 - O envio já omitia campo vazio; o teste agora prova que o PATCH **não carrega**
   `openingBalance` nesse caso (não zera o saldo).
 - **Não** se mascara com `blur`/`opacity`: o texto continua no DOM e o teste
@@ -31,6 +35,7 @@ tela. Isso contradiz a promessa do modo: **esconder o valor, não borrar a tela*
 - A **geometria** do gráfico (altura de barra) também revela proporção; é decisão
   de produto ocultar as barras no modo discreto, não um bug a "consertar".
 ## Teste
-`web/src/features/accounts/DiscreteModeForm.test.tsx` (5 casos): modo ligado antes
+`web/src/features/accounts/DiscreteModeForm.test.tsx` (8 casos): modo ligado antes
 de abrir, alternar com o formulário aberto, digitação preservada, voltar ao valor
-do servidor ao desligar, e o PATCH sem `openingBalance`.
+do servidor ao desligar, PATCH sem `openingBalance`, digitação igual ao servidor
+(texto e sem `R$`), e valor diferente preservado.

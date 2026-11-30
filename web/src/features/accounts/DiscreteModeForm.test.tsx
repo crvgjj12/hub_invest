@@ -177,4 +177,44 @@ describe("modo discreto no formulario de conta", () => {
     const corpo = opcoes?.body ?? opcoes;
     expect(corpo).not.toHaveProperty("openingBalance");
   });
+  it("digitar o mesmo texto do servidor (e apagar) nao conta como digitacao", async () => {
+    renderPage();
+    await abrirEdicao();
+    const campo = campSaldo();
+    expect(campo.value).toBe(SALDO_FORMATADO);
+
+    // simula digitar e voltar ao mesmo texto do servidor
+    fireEvent.change(campo, { target: { value: `${SALDO_FORMATADO}0` } });
+    fireEvent.change(campo, { target: { value: SALDO_FORMATADO } });
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(vazamentos()).toEqual([]));
+    expect(campSaldo().value).toBe("");
+  });
+
+  it("mesmo saldo escrito sem 'R$' tambem conta como nao digitado", async () => {
+    renderPage();
+    await abrirEdicao();
+    const campo = campSaldo();
+
+    // "9.876,54" e "R$ 9.876,54" sao o mesmo valor em centavos
+    fireEvent.change(campo, { target: { value: SEM_MOEDA } });
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(vazamentos()).toEqual([]));
+    expect(campSaldo().value).toBe("");
+  });
+
+  it("digitar um valor DIFERENTE continua preservado no modo discreto", async () => {
+    renderPage();
+    await abrirEdicao();
+    fireEvent.change(campSaldo(), { target: { value: "1.234,56" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe("1.234,56"));
+    expect(vazamentos()).toEqual([]);
+  });
 });
