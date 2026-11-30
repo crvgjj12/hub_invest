@@ -217,4 +217,47 @@ describe("modo discreto no formulario de conta", () => {
     await waitFor(() => expect(campSaldo().value).toBe("1.234,56"));
     expect(vazamentos()).toEqual([]);
   });
+  it("com o modo DESLIGADO, apagar de uma conta redonda nao reformata o campo", async () => {
+    // R$ 1.000,00 -> apagar o ultimo zero da "R$ 1.000,0", que em centavos
+    // continua 100000: e' esse o caso que travava o backspace.
+    const contaRedonda = { ...conta, openingBalance: 100000, balance: 100000 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") {
+        return ok({ items: [contaRedonda], page: { hasMore: false } });
+      }
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    renderPage();
+    await abrirEdicao();
+    const campo = campSaldo();
+    expect(campo.value).toBe("R$ 1.000,00");
+
+    fireEvent.change(campo, { target: { value: "R$ 1.000,0" } });
+    expect(campSaldo().value).toBe("R$ 1.000,0");
+
+    fireEvent.change(campSaldo(), { target: { value: "R$ 1.000," } });
+    expect(campSaldo().value).toBe("R$ 1.000,");
+
+    // e apagar tudo continua sendo apagar tudo
+    fireEvent.change(campSaldo(), { target: { value: "" } });
+    expect(campSaldo().value).toBe("");
+  });
+
+  it("com saldo de R$ 1,00, digitar '1' fica '1' e nao volta para o valor formatado", async () => {
+    const contaDeUmReal = { ...conta, openingBalance: 100, balance: 100 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") {
+        return ok({ items: [contaDeUmReal], page: { hasMore: false } });
+      }
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    renderPage();
+    await abrirEdicao();
+    const campo = campSaldo();
+    expect(campo.value).toBe("R$ 1,00");
+
+    fireEvent.change(campo, { target: { value: "1" } });
+
+    expect(campSaldo().value).toBe("1");
+  });
 });

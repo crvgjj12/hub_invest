@@ -205,17 +205,24 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
-  /* Digitar e voltar ao mesmo valor do servidor e' "nao digitou": comparamos em
-     CENTAVOS, porque "9.876,54" e "R$ 9.876,54" sao o mesmo saldo. Sem isso o
-     modo discreto reexibiria o valor so' porque a pessoa encostou no campo. */
   const digitacaoIgualAoDoServidor =
     saldoDigitado !== null &&
     editing?.openingBalance !== undefined &&
     parseBRL(saldoDigitado) === editing.openingBalance;
   const textoDoUsuario =
     saldoDigitado !== null && !digitacaoIgualAoDoServidor ? saldoDigitado : null;
+  /* O que aparece no campo. Duas regras que nao podem se misturar:
+     1) FORA do modo discreto, o texto digitado manda — inclusive quando os
+        centavos coincidem com o do servidor. Reformata-lo por baixo de quem
+        digita impede backspace (apagar o ultimo zero de "R$ 1.000,00" viraria
+        o texto formatado de volta) e trava o campo em saldos redondos
+        (digitar "1" com saldo "R$ 1,00" seria trocado pelo valor formatado).
+     2) DENTRO do modo discreto, digitar e voltar ao mesmo valor do servidor
+        conta como "nao digitou" — comparado em CENTAVOS, porque "9.876,54" e
+        "R$ 9.876,54" sao o mesmo saldo. Ai o campo fica vazio.
+     `saldoDigitado` guarda o texto cru, sem formatacao, para as duas regras. */
   const openingBalance =
-    textoDoUsuario ?? (isDiscrete && editing ? "" : saldoDoServidor);
+    isDiscrete && editing ? (textoDoUsuario ?? "") : (saldoDigitado ?? saldoDoServidor);
   const [archived, setArchived] = useState(editing?.archived ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
