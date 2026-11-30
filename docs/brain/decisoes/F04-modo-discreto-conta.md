@@ -14,30 +14,30 @@ tela. Isso contradiz a promessa do modo: **esconder o valor, não borrar a tela*
 - Com o modo ligado e sem digitação, o campo nasce vazio, com a dica visível
   `Valor oculto; digite para alterar.` ligada por `aria-describedby`.
 - Desligar o modo sem ter digitado volta a mostrar o valor do servidor.
-## Regra vigente: ORIGEM do texto (2FA via Minúcia/Flex, 30/11)
-Duas regras anteriores foram **revogadas**:
+## Regra vigente: DERIVAÇÃO do saldo no instante de ligar (2FA, 30/11)
+Três regras anteriores foram **revogadas**, cada uma por um furo real:
 1. comparar em centavos e descartar a digitação "igual ao servidor" — apagava o
-   que estava sendo escrito (`5,00` oculto + `50,00` virava `""` e salvava 0) e
-   revelava o saldo quando o texto coincidia;
-2. descartar apenas o texto igual — insuficiente: apagar o último dígito de
-   `R$ 1.234,56` e ocultar deixava `R$ 1.234,5` no DOM, quase todo o saldo.
+   que estava sendo escrito e revelava o saldo quando o texto coincidia;
+2. descartar só o texto igual — apagar o último dígito deixava `R$ 1.234,5` no
+   DOM (quase todo o saldo);
+3. flag de **origem** (`servidor`/`usuario`) — o **undo** do navegador restaura
+   o texto depois do `onChange` e a flag ficava `usuario` com conteúdo derivado
+   do saldo; o segundo ciclo (ocultar → mostrar → parcial → ocultar) também
+   furada.
 
-Regra que vale: o formulário guarda a **origem** do texto.
-- `servidor`: o campo abriu pré-preenchido com o modo desligado. Edição
-  **parcial não muda a origem**. Ao **ligar** o modo → descartar
-  (`setSaldoDigitado(null)`, campo vazio e envio omite).
-- `usuario`: a pessoa esvaziou o campo, **substituiu tudo** (seleção total
-  antes da mudança) ou digitou com o modo **ligado**. Ao ligar → preservar.
-- Nunca se compara valor; nada é descartado **durante** a digitação.
-- Criação de conta (sem pré-preenchido) nunca descarta.
-- `substituiu tudo` é detectado pela seleção **antes** do evento
-  (`selectionStart === 0 && selectionEnd === value.length`), guardada em ref.
-- O descarte acontece no render (ajuste de estado quando `isDiscrete` muda), não
-  num `useEffect`: setState síncrono em effect dispara outra renderização.
-- O envio já omitia campo vazio; o teste agora prova que o PATCH **não carrega**
-  `openingBalance` nesse caso (não zera o saldo).
-- **Não** se mascara com `blur`/`opacity`: o texto continua no DOM e o teste
-  reprova esse padrão explicitamente.
+Regra que vale: **no instante de LIGAR** o modo, com a edição aberta, olha o
+texto atual do campo e o saldo formatado do servidor:
+- se o texto inteiro **ou qualquer pedaço de 6+ caracteres dele** aparece dentro
+  do saldo → descarta (`setSaldoDigitado(null)`), o campo fica vazio e o envio
+  omite `openingBalance`;
+- senão, mantém.
+- Só na transição para ligado: nada é descartado durante a digitação nem com o
+  modo já ligado. Criação de conta (sem pré-preenchido) nunca descarta.
+- **Resíduo aceito (fail-closed):** texto autoral que por acaso contenha o
+  saldo é apagado a mais — custo de um campo vazio, a favor da privacidade.
+- O descarte roda no render (ajuste quando `isDiscrete` muda), não em
+  `useEffect`: `setState` síncrono em effect dispara outra renderização.
+
 ## Escopo
 - Ocultar **somente valores monetários** (decisão do Padre Néon): o nome da conta
   e a instituição continuam visíveis.
@@ -51,11 +51,10 @@ Regra que vale: o formulário guarda a **origem** do texto.
 - A **geometria** do gráfico (altura de barra) também revela proporção; é decisão
   de produto ocultar as barras no modo discreto, não um bug a "consertar".
 ## Teste
-`web/src/features/accounts/DiscreteModeForm.test.tsx` (22 casos): vazamento em
-todas as superfícies, alternar com o formulário aberto, os quatro casos da Minúcia
-digitados **tecla por tecla** (`5,00`→`50,00` salva 5000; `1,00`→`1000` salva
-100000; `0`→`0,50` salva 50; acertar o valor oculto não faz o campo sumir), a
-regra por origem (parcial descartado, autoral preservado), e os extras: modo off
-sem editar → vazio; digitar com ON, desligar, editar e ocultar → mantém; após
-descartar e desligar volta o valor do servidor e o PATCH não envia
-`openingBalance`.
+`web/src/features/accounts/DiscreteModeForm.test.tsx` (26 casos): vazamento em
+todas as superfícies, alternar com o formulário aberto, os quatro casos da
+Minúcia digitados **tecla por tecla** (os que ligam o modo usam valores que não
+derivam do saldo, por causa do resíduo fail-closed), parcela parcial e valor
+igual descartados, autoral mantido, **undo após apagar tudo → limpo**, segundo
+ciclo ocultar/mostrar/parcial/ocultar → limpo, e PATCH sem `openingBalance` após
+o descarte.

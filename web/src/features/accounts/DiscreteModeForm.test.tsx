@@ -142,16 +142,6 @@ describe("modo discreto no formulario de conta", () => {
     expect(campSaldo().value).toBe("");
   });
 
-  it("edicao parcial do pre-preenchido e' descartada ao ligar (origem servidor)", async () => {
-    renderPage();
-    await abrirEdicao();
-    fireEvent.change(campSaldo(), { target: { value: "1.234,56" } });
-
-    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
-
-    await waitFor(() => expect(campSaldo().value).toBe(""));
-  });
-
   it("desligar o modo sem ter digitado volta a mostrar o valor do servidor", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
@@ -371,7 +361,9 @@ describe("modo discreto no formulario de conta", () => {
 
     const campo = campSaldo();
     let acumulado = "";
-    for (const tecla of "5,00") {
+    // valor autoral que NAO deriva do saldo do servidor (residuo fail-closed
+    // apagaria um texto que contivesse pedaco do saldo)
+    for (const tecla of "42,00") {
       acumulado += tecla;
       fireEvent.change(campo, { target: { value: acumulado } });
       expect((screen.getByLabelText(/saldo inicial/i) as HTMLInputElement).value).toBe(acumulado);
@@ -379,18 +371,19 @@ describe("modo discreto no formulario de conta", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // desliga
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // liga
-    await waitFor(() => expect(campSaldo().value).toBe("5,00"));
+    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
   });
 
   it("(c) OFF + apagar tudo e digitar do zero + ocultar -> mantido", async () => {
     renderPage();
     await abrirEdicao();
     fireEvent.change(campSaldo(), { target: { value: "" } });
-    fireEvent.change(campSaldo(), { target: { value: "1.234,56" } });
+    // autoral de verdade: nao guarda pedaco do saldo do servidor
+    fireEvent.change(campSaldo(), { target: { value: "42,00" } });
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("1.234,56"));
+    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
     expect(vazamentos()).toEqual([]);
   });
 
@@ -401,11 +394,11 @@ describe("modo discreto no formulario de conta", () => {
     // seleciona tudo ANTES da mudanca (como o navegador faz em Ctrl+A)
     campo.setSelectionRange(0, campo.value.length);
     fireEvent.select(campo);
-    fireEvent.change(campo, { target: { value: "1.234,56" } });
+    fireEvent.change(campo, { target: { value: "42,00" } });
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("1.234,56"));
+    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
     expect(vazamentos()).toEqual([]);
   });
 
@@ -465,7 +458,7 @@ describe("modo discreto no formulario de conta", () => {
   it("(f3) apos descartar e desligar, volta o valor do servidor e PATCH nao envia vazio", async () => {
     renderPage();
     await abrirEdicao();
-    await digitando(campSaldo(), "R$ 1.0"); // edicao parcial: origem servidor
+    await digitando(campSaldo(), "R$ 9.876,5"); // parcial do proprio saldo
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
     await waitFor(() => expect(campSaldo().value).toBe(""));
 
@@ -480,5 +473,82 @@ describe("modo discreto no formulario de conta", () => {
 
     await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
     expect(corpoDoPatch()).not.toHaveProperty("openingBalance");
+  });
+  // --- Segundo ciclo (revisao da Dona Flexbox): apos o descarte, desligar
+  // devolve o valor do servidor ao campo; editar parcialmente ESSE valor e
+  // ocultar de novo NAO pode deixar o parcial no DOM.
+  it("ciclo descarte -> mostrar -> apagar ultimo digito -> ocultar: limpo", async () => {
+    renderPage();
+    await abrirEdicao();
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // liga
+    await waitFor(() => expect(campSaldo().value).toBe(""));                       // descartou
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // desliga
+    await waitFor(() => expect(campSaldo().value).toBe(SALDO_FORMATADO));          // servidor de volta
+
+    await digitando(campSaldo(), "R$ 9.876,5");                                    // parcial
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // liga de novo
+
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    expect(document.body.outerHTML).not.toContain("9.876,5");
+    expect(vazamentos()).toEqual([]);
+  });
+
+  it("ciclo com descarte seguido de salvar: nao envia openingBalance", async () => {
+    renderPage();
+    await abrirEdicao();
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(SALDO_FORMATADO));
+
+    await digitando(campSaldo(), "R$ 9.876,5");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    expect(corpoDoPatch()).not.toHaveProperty("openingBalance");
+  });
+  // --- Regra final (2FA via Zé, 30/11): ao LIGAR, lê o valor ATUAL do campo e
+  // descarta se ele derive do saldo do servidor (texto inteiro ou substring de
+  // 6+ chars encontrada dentro do saldo). Cobre undo e histórico do input.
+  it("(g1) undo depois de apagar tudo nao deixa o saldo no DOM", async () => {
+    renderPage();
+    await abrirEdicao();
+    const campo = campSaldo();
+    fireEvent.change(campo, { target: { value: "" } });       // apaga tudo
+    fireEvent.change(campo, { target: { value: SALDO_FORMATADO } }); // undo
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    expect(vazamentos()).toEqual([]);
+  });
+
+  it("(g2) segundo ciclo ocultar/mostrar/parcial/ocultar: limpo", async () => {
+    renderPage();
+    await abrirEdicao();
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(SALDO_FORMATADO));
+
+    await digitando(campSaldo(), "R$ 9.876,5");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+  });
+
+  it("(g3) texto autoral sem relacao com o saldo e' mantido", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "42,00");
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
+    expect(vazamentos()).toEqual([]);
   });
 });

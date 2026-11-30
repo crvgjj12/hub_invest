@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Wallet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FIELD_INPUT } from "@/components/ui/fieldStyles";
@@ -201,46 +201,35 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
-  /* ORIGEM do texto no campo (regra do 2FA via Minúcia/Flex, 30/11):
-     - "servidor": o campo abriu pre-preenchido com o modo desligado. Edicao
-       PARCIAL mantem a origem, porque o texto ainda deriva do saldo real;
-     - "usuario": a pessoa esvaziou o campo ou substituiu tudo (selecionou tudo
-       e digitou/colou), ou digitou com o modo ligado.
-     Ao LIGAR o modo, "servidor" e' descartado; "usuario" e' preservado. NUNCA
-     se compara valor e nada e' descartado durante a digitacao. */
-  const origemInicial: "servidor" | "usuario" =
-    editing && editing.openingBalance !== undefined ? "servidor" : "usuario";
-  const [origem, setOrigem] = useState<"servidor" | "usuario">(origemInicial);
-  /* Selecao ANTES da mudanca: e' o unico jeito de saber "substituiu tudo". */
-  const selecaoTotalRef = useRef(false);
-  /* Ao LIGAR o modo, descarta o rascunho de origem "servidor". Feito durante o
-     render (padrao React de "ajustar estado quando a prop muda"), nao em effect:
-     setState sincrono num effect dispara outra renderizacao e o lint reprova. */
+  /* Regra FINAL (2FA, 30/11): no instante de LIGAR o modo, olha o texto atual
+     do campo e descarta se ele DERIVA do saldo do servidor — o texto inteiro,
+     ou qualquer pedaco de 6+ caracteres dele, aparece dentro do saldo
+     formatado. Cobre undo (Ctrl+Z devolve o valor antigo) e o historico do
+     input, que uma flag de origem nao cobria. Nada e' descartado durante a
+     digitacao nem com o modo ja ligado. Residuo aceito e' fail-closed: texto
+     autoral que contenha o saldo tambem e' apagado. */
+  function derivaDoSaldo(texto: string, saldo: string): boolean {
+    const limpo = texto.trim();
+    if (limpo === "" || saldo === "") return false;
+    if (saldo.includes(limpo)) return true;
+    for (let i = 0; i + 6 <= limpo.length; i++) {
+      if (saldo.includes(limpo.slice(i, i + 6))) return true;
+    }
+    return false;
+  }
   const [modoAnterior, setModoAnterior] = useState(isDiscrete);
+  /* Feito durante o render (padrao React de ajustar estado quando a prop muda),
+     nao em effect: setState sincrono num effect dispara outra renderizacao. */
   if (modoAnterior !== isDiscrete) {
     setModoAnterior(isDiscrete);
-    if (isDiscrete && editing && origem === "servidor") {
-      setSaldoDigitado(null); // sai do DOM sem depender do texto atual
-      setOrigem("usuario"); // apos o descarte, o campo e' do usuario
+    if (isDiscrete && editing && derivaDoSaldo(saldoDigitado ?? saldoDoServidor,
+                                               saldoDoServidor)) {
+      setSaldoDigitado(null);
     }
   }
-
-  function aoSelecionar(event: React.SyntheticEvent<HTMLInputElement>) {
-    const alvo = event.currentTarget;
-    selecaoTotalRef.current = alvo.selectionStart === 0
-      && alvo.selectionEnd === alvo.value.length && alvo.value.length > 0;
-  }
   function aoDigitar(event: React.ChangeEvent<HTMLInputElement>) {
-    const valor = event.target.value;
-    /* Vira "usuario" (conteudo autoral) quando:
-       - a pessoa digita com o modo LIGADO (o campo nasceu vazio, nada veio do servidor);
-       - apaga tudo;
-       - substitui a selecao inteira. */
-    if (isDiscrete || valor === "" || selecaoTotalRef.current) setOrigem("usuario");
-    selecaoTotalRef.current = false;
-    setSaldoDigitado(valor);
+    setSaldoDigitado(event.target.value);
   }
-
   /* O que aparece no campo: o texto digitado manda; sem digitacao, o modo
      discreto nao deixa o valor do servidor ir ao DOM. */
   const openingBalance =
@@ -359,9 +348,6 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           placeholder="R$ 0,00"
           value={openingBalance}
           onChange={aoDigitar}
-          onSelect={aoSelecionar}
-          onKeyDown={aoSelecionar}
-          onPaste={aoSelecionar}
           aria-invalid={errors.openingBalance ? true : undefined}
           aria-describedby={
             isDiscrete && editing ? "account-opening-hint" : undefined
