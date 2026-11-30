@@ -41,5 +41,4 @@ Não estão no plano v3; aguardam CTO e S0 v3.
 | # | Decisão | ADR |
 |---|---|---|
 | B05 | `includeArchived` substitui `includeDeleted`; excluído nunca volta em listagem | [[B05-filtro-arquivadas]] |
-
-- [[UX1-visao-geral-f1]]: decisões de UX da Visão Geral na F1
+| UX1 | Visão Geral na F1: sem gamificação, "Saldo em contas", modo discreto oculta só valores | [[UX1-visao-geral-f1]] |
