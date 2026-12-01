@@ -42,3 +42,4 @@ Não estão no plano v3; aguardam CTO e S0 v3.
 |---|---|---|
 | B05 | `includeArchived` substitui `includeDeleted`; excluído nunca volta em listagem | [[B05-filtro-arquivadas]] |
 | F04 | Modo discreto: saldo não existe no DOM; valor digitado pelo usuário sobrevive à troca de modo | [[F04-modo-discreto-conta]] |
+| UX1 | Visão Geral na F1: sem gamificação, "Saldo em contas", modo discreto oculta só valores | [[UX1-visao-geral-f1]] |
