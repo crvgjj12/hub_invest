@@ -113,13 +113,13 @@ func TestTetoTotalDaSerieCom59JaGeradas(t *testing.T) {
 		t.Fatalf("competencias: %v", err)
 	}
 	if len(got) != 1 {
-		t.Fatalf("com 59 já geradas o teto de %d deve deixar criar 1, veio %d", domain.TetoOcorrencias, len(got))
+		t.Fatalf("com 59 já geradas o teto de %d deve deixar criar 1, veio %d", domain.MaxOcorrenciasPorSerie, len(got))
 	}
 }
 
 func TestTetoAtingidoNaoGeraNada(t *testing.T) {
 	r := recorrenciaBase()
-	got, err := r.Competencias(cal(2026, time.January), domain.Calendar{}, domain.TetoOcorrencias)
+	got, err := r.Competencias(cal(2026, time.January), domain.Calendar{}, domain.MaxOcorrenciasPorSerie)
 	if err != nil {
 		t.Fatalf("competencias: %v", err)
 	}
@@ -137,11 +137,11 @@ func TestNuncaPassaDoTeto(t *testing.T) {
 	if err != nil {
 		t.Fatalf("competencias: %v", err)
 	}
-	if len(got) > domain.TetoOcorrencias {
-		t.Fatalf("gerou %d, acima do teto %d", len(got), domain.TetoOcorrencias)
+	if len(got) > domain.MaxOcorrenciasPorSerie {
+		t.Fatalf("gerou %d, acima do teto %d", len(got), domain.MaxOcorrenciasPorSerie)
 	}
-	if len(got) != domain.TetoOcorrencias {
-		t.Fatalf("série antiga deveria gerar o teto inteiro (%d), veio %d", domain.TetoOcorrencias, len(got))
+	if len(got) != domain.MaxOcorrenciasPorSerie {
+		t.Fatalf("série antiga deveria gerar o teto inteiro (%d), veio %d", domain.MaxOcorrenciasPorSerie, len(got))
 	}
 }
 

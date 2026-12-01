@@ -13,11 +13,11 @@ var (
 	ErrRecurrenceEnd     = errors.New("fim da recorrência anterior ao início")
 )
 
-// TetoOcorrencias é o total máximo de ocorrências por série.
+// MaxOcorrenciasPorSerie é o total máximo de ocorrências por série.
 //
 // Decisão do Padre Néon: 60 é provisório e substitui o teto de 120 por chamada.
 // Fica numa constante única, nomeada, para a mudança ser um só lugar.
-const TetoOcorrencias = 60
+const MaxOcorrenciasPorSerie = 60
 
 // HorizonteMeses é quantos meses à frente a geração alcança a partir de hoje.
 const HorizonteMeses = 12
@@ -96,7 +96,7 @@ func comparaCalendar(a, b Calendar) int {
 }
 
 // Competencias gera as competências a criar, de `depois` (exclusivo) até
-// `hoje + HorizonteMeses` (inclusivo), respeitando Fim e o TetoOcorrencias.
+// `hoje + HorizonteMeses` (inclusivo), respeitando Fim e o MaxOcorrenciasPorSerie.
 //
 // `depois` é a última competência já gerada (zero quando nenhuma). A retomada
 // começa depois dela, e não do início: começar do início deixaria o horizonte
@@ -127,7 +127,7 @@ func (r Recurrence) Competencias(hoje, depois Calendar, jaGeradas int) ([]Calend
 
 	var out []Calendar
 	for comparaCalendar(atual, limite) <= 0 {
-		if jaGeradas+len(out) >= TetoOcorrencias {
+		if jaGeradas+len(out) >= MaxOcorrenciasPorSerie {
 			break
 		}
 		out = append(out, atual)
