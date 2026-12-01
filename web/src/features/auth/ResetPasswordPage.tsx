@@ -103,7 +103,7 @@ export default function ResetPasswordPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 pr-11 text-sm text-fg"
+                    className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 pr-11 text-sm text-fg"
                   />
                   <button
                     type="button"
@@ -131,7 +131,7 @@ export default function ResetPasswordPage() {
                   required
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-fg"
+                  className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg"
                 />
               </div>
 

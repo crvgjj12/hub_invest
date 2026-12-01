@@ -142,7 +142,7 @@ export function AppShell() {
                 aria-label="Tempo de bloqueio automático"
                 value={autoLockMinutes}
                 onChange={(e) => setAutoLockMinutes(Number(e.target.value))}
-                className="rounded-md border border-border bg-bg px-2 py-1 text-xs text-fg"
+                className="rounded-md border border-border-control bg-bg px-2 py-1 text-xs text-fg"
               >
                 {AUTOLOCK_OPTIONS.map((min) => (
                   <option key={min} value={min}>

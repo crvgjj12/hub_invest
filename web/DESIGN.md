@@ -22,13 +22,14 @@ Inspirado em **Kinvo**, antiga **RealValor** e **apps de bancos digitais** (refe
 | `--hero` | Card destaque de saldo/cartão | `#0F3D36` | `#113832` |
 | `--hero-fg` | Texto sobre `--hero` | `#F8FAFC` | `#F8FAFC` |
 | `--fg` | Texto principal | `#0F172A` | `#F1F5F9` |
-| `--muted` | Texto secundário / rótulos | `#64748B` | `#94A3B8` |
+| `--muted` | Texto secundário / rótulos | `#526076` | `#94A3B8` |
 | `--border` | Divisores e bordas sutis | `#E2E8F0` | `#222933` |
-| `--accent` | Ação primária / positivo | `#0D9488` | `#10B981` |
+| `--border-control` | Contorno de campos (mín. 3:1) | `#748195` | `#657182` |
+| `--accent` | Ação primária / positivo | `#0F766E` | `#10B981` |
 | `--accent-soft` | Realce suave de navegação/tag | `#CCFBF1` | `#064E3B` |
 | `--accent-fg` | Texto sobre `--accent` | `#FFFFFF` | `#052E24` |
-| `--warning` | Alerta (70% / atenção) | `#D97706` | `#F59E0B` |
-| `--destructive` | Erro / 90% / exclusão | `#DC2626` | `#F87171` |
+| `--warning` | Alerta (70% / atenção) | `#A34E00` | `#F59E0B` |
+| `--destructive` | Erro / 90% / exclusão | `#B91C1C` | `#F87171` |
 
 ## 3. Tipografia, Espaçamento e Movimento
 
