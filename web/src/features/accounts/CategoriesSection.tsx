@@ -19,6 +19,7 @@ import {
   type CategoryUpdate,
 } from "./api";
 import { Field } from "./Field";
+import { describedBy, focarPrimeiroInvalido } from "./fieldA11y";
 import { CATEGORY_KIND_LABELS, CATEGORY_NATURE_LABELS } from "./labels";
 
 type CategoryKind = Category["kind"];
@@ -195,6 +196,18 @@ function CategoryForm({
   const [color, setColor] = useState(editing?.color ?? "");
   const [parentId, setParentId] = useState(editing?.parentId ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  /* Task #29 item 2: mesma regra de contas, pela funcao compartilhada. */
+  const ORDEM_CAMPOS = ["name", "kind", "nature", "parentId", "color"];
+  /* Os ids seguem o htmlFor do Field, nao o nome do erro (parentId vira parent). */
+  const IDS_CAMPOS: Record<string, string> = {
+    name: "category-name",
+    kind: "category-kind",
+    nature: "category-nature",
+    parentId: "category-parent",
+    color: "category-color",
+  };
+  const descrito = (campo: string) => describedBy(errors, campo, `category-${campo}`);
   const [formError, setFormError] = useState<string | null>(null);
   const pending = createCategory.isPending || updateCategory.isPending;
 
@@ -212,7 +225,10 @@ function CategoryForm({
     }
     setErrors(nextErrors);
     setFormError(null);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focarPrimeiroInvalido(nextErrors, ORDEM_CAMPOS, IDS_CAMPOS);
+      return;
+    }
 
     const colorValue = color.trim() === "" ? undefined : color.trim();
     try {
@@ -240,7 +256,9 @@ function CategoryForm({
       onDone();
     } catch (error) {
       if (error instanceof ApiError && error.fields.length > 0) {
-        setErrors(Object.fromEntries(error.fields.map((f) => [f.field, f.message])));
+        const daApi = Object.fromEntries(error.fields.map((f) => [f.field, f.message]));
+        setErrors(daApi);
+        focarPrimeiroInvalido(daApi, ORDEM_CAMPOS, IDS_CAMPOS);
       } else {
         setFormError(
           isNotFound(error) ? "Esta categoria já não está disponível." : friendlyError(error),
@@ -266,7 +284,8 @@ function CategoryForm({
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
-          aria-invalid={errors.name ? true : undefined}
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={descrito("name")}
           className={FIELD_INPUT}
         />
       </Field>
@@ -276,6 +295,8 @@ function CategoryForm({
           id="category-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as CategoryKind)}
+          aria-invalid={Boolean(errors.kind)}
+          aria-describedby={descrito("kind")}
           className={FIELD_INPUT}
         >
           {(Object.keys(CATEGORY_KIND_LABELS) as CategoryKind[]).map((k) => (
@@ -291,6 +312,8 @@ function CategoryForm({
           id="category-nature"
           value={nature}
           onChange={(e) => setNature(e.target.value as CategoryNature)}
+          aria-invalid={Boolean(errors.nature)}
+          aria-describedby={descrito("nature")}
           className={FIELD_INPUT}
         >
           {(Object.keys(CATEGORY_NATURE_LABELS) as CategoryNature[]).map((n) => (
@@ -306,6 +329,8 @@ function CategoryForm({
           id="category-parent"
           value={parentId}
           onChange={(e) => setParentId(e.target.value)}
+          aria-invalid={Boolean(errors.parentId)}
+          aria-describedby={descrito("parentId")}
           className={FIELD_INPUT}
         >
           <option value="">Nenhuma</option>
@@ -324,7 +349,8 @@ function CategoryForm({
           value={color}
           maxLength={7}
           onChange={(e) => setColor(e.target.value)}
-          aria-invalid={errors.color ? true : undefined}
+          aria-invalid={Boolean(errors.color)}
+          aria-describedby={descrito("color")}
           className={FIELD_INPUT}
         />
       </Field>

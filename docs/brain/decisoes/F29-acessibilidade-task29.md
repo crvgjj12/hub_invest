@@ -10,10 +10,13 @@ Itens 1, 2, 4 e 5 são desta entrega; o item 3 (cores/contraste em `index.css` e
 O valor continua fora do DOM no modo discreto.
 ## 2. Erros de campo
 `Field` já gerava `id="<campo>-error"`, mas nenhum input o referenciava.
-Agora cada input/select tem `aria-invalid` e `aria-describedby` com o id do erro
-(no saldo, somando a dica/aviso em `account-opening-hint` — não substitui).
-Ao salvar com erro, o foco vai ao **primeiro campo inválido** na ordem visual,
-inclusive quando o erro vem da API.
+Agora cada input/select tem `aria-invalid` (explícito, `false` quando válido) e
+`aria-describedby` com o id do erro (no saldo, somando a dica/aviso em
+`account-opening-hint` — não substitui). Ao salvar com erro, o foco vai ao
+**primeiro campo inválido** na ordem visual, inclusive quando o erro vem da API.
+Vale para **Contas e Categorias**, pela função compartilhada
+`fieldA11y.ts` (`describedBy` + `focarPrimeiroInvalido`); os ids de campo são
+mapeados porque não seguem o nome do erro (`parentId` → `category-parent`).
 ## 4. Toasts
 - erro usa `AlertCircle`; sucesso continua com `CheckCircle2`;
 - **um único container vivo** (`aria-live`), sempre montado; os itens perderam
@@ -26,9 +29,10 @@ Botão de ocultar saldo (hero) e de mostrar senha (login) tinham ~32 px. Passam 
 `min-h-11 min-w-11` no celular e `sm:min-h-9 sm:min-w-9` no desktop.
 ## Testes
 Cada item com teste escrito antes (falhando). Novos arquivos:
-`FieldErrors.test.tsx` (4), `Toast.test.tsx` (4), `TapTargets.test.tsx` (1), mais
+`FieldErrors.test.tsx` (4), `CategoryFieldErrors.test.tsx` (5), `Toast.test.tsx`
+(4), `TapTargets.test.tsx` (1), mais
 casos em `MoneyValue.test.tsx`, `DashboardPage.test.tsx` e `LoginPage.test.tsx`.
-Suíte 75/75, `typecheck`, `lint` e `build` limpos.
+Suíte 80/80, `typecheck`, `lint` e `build` limpos.
 ## O que não foi verificado
 Não houve validação com NVDA, VoiceOver ou Safari — o comportamento de leitor de
 tela foi inferido das regras ARIA, igual ao laudo de origem.
