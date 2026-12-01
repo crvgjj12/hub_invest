@@ -28,7 +28,7 @@ Inspirado em **Kinvo**, antiga **RealValor** e **apps de bancos digitais** (refe
 | `--accent` | Ação primária / positivo | `#0F766E` | `#10B981` |
 | `--accent-soft` | Realce suave de navegação/tag | `#CCFBF1` | `#064E3B` |
 | `--accent-fg` | Texto sobre `--accent` | `#FFFFFF` | `#052E24` |
-| `--warning` | Alerta (70% / atenção) | `#92400E` | `#F59E0B` |
+| `--warning` | Alerta (70% / atenção) | `#A34E00` | `#F59E0B` |
 | `--destructive` | Erro / 90% / exclusão | `#B91C1C` | `#F87171` |
 
 ## 3. Tipografia, Espaçamento e Movimento
