@@ -176,3 +176,31 @@ func TestCompetenciasValidaAntes(t *testing.T) {
 		t.Fatalf("esperava ErrRecurrenceAmount, veio %v", err)
 	}
 }
+
+// Portado do dominio orfao do checkout principal (Task #43). Sao cenarios que o
+// 3aa5f31 nao cobria: competencia implausivel e valor acima do limite do front.
+func TestRecurrenceValidateCompetenciaEValorJSSafe(t *testing.T) {
+	r := recorrenciaBase()
+	r.Inicio = domain.Calendar{} // ano 0
+	if err := r.Validate(); !errors.Is(err, domain.ErrRecurrenceCalendar) {
+		t.Fatalf("início zero deveria dar ErrRecurrenceCalendar, veio %v", err)
+	}
+
+	r = recorrenciaBase()
+	r.Inicio = cal(2026, time.Month(13))
+	if err := r.Validate(); !errors.Is(err, domain.ErrRecurrenceCalendar) {
+		t.Fatalf("mês 13 deveria dar ErrRecurrenceCalendar, veio %v", err)
+	}
+
+	r = recorrenciaBase()
+	r.Fim = domain.Calendar{Year: 2026, Month: 0}
+	if err := r.Validate(); !errors.Is(err, domain.ErrRecurrenceCalendar) {
+		t.Fatalf("fim com mês 0 deveria dar ErrRecurrenceCalendar, veio %v", err)
+	}
+
+	r = recorrenciaBase()
+	r.Valor = domain.MaxSafeCents + 1
+	if err := r.Validate(); !errors.Is(err, domain.ErrRecurrenceAmount) {
+		t.Fatalf("valor acima de 2^53-1 deveria ser recusado, veio %v", err)
+	}
+}

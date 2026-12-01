@@ -7,10 +7,11 @@ import (
 
 // Erros da recorrência. Sentinelas para o chamador distinguir a regra violada.
 var (
-	ErrRecurrenceKind    = errors.New("tipo de recorrência inválido")
-	ErrRecurrenceAmount  = errors.New("valor da recorrência deve ser positivo")
-	ErrRecurrenceAccount = errors.New("recorrência exige exatamente uma conta ou um cartão")
-	ErrRecurrenceEnd     = errors.New("fim da recorrência anterior ao início")
+	ErrRecurrenceKind     = errors.New("tipo de recorrência inválido")
+	ErrRecurrenceAmount   = errors.New("valor da recorrência deve ser positivo")
+	ErrRecurrenceAccount  = errors.New("recorrência exige exatamente uma conta ou um cartão")
+	ErrRecurrenceEnd      = errors.New("fim da recorrência anterior ao início")
+	ErrRecurrenceCalendar = errors.New("competência da recorrência inválida")
 )
 
 // MaxOcorrenciasPorSerie é o total máximo de ocorrências por série.
@@ -66,16 +67,35 @@ func (r Recurrence) Validate() error {
 	if r.Valor <= 0 {
 		return fmt.Errorf("%w: %d", ErrRecurrenceAmount, r.Valor)
 	}
+	// Valor acima de 2^53-1 nao sobrevive ao JSON do navegador (money.go).
+	if !r.Valor.IsJSSafe() {
+		return fmt.Errorf("%w: %d acima do limite seguro para o front", ErrRecurrenceAmount, r.Valor)
+	}
 	if r.Dia < 1 || r.Dia > 31 {
 		return fmt.Errorf("%w: dia %d da recorrência", ErrInvalidDay, r.Dia)
 	}
 	if (r.ContaID == 0) == (r.CartaoID == 0) {
 		return fmt.Errorf("%w: conta=%d cartão=%d", ErrRecurrenceAccount, r.ContaID, r.CartaoID)
 	}
-	if r.TemFim() && comparaCalendar(r.Fim, r.Inicio) < 0 {
-		return fmt.Errorf("%w: início %s, fim %s", ErrRecurrenceEnd, r.Inicio, r.Fim)
+	// Inicio invalido antes de comparar: Inicio zero compararia como "antes de
+	// tudo" e geraria 60 competencias a partir do ano 0 sem erro nenhum.
+	if !r.Inicio.Valido() {
+		return fmt.Errorf("%w: início %s", ErrRecurrenceCalendar, r.Inicio)
+	}
+	if r.TemFim() {
+		if !r.Fim.Valido() {
+			return fmt.Errorf("%w: fim %s", ErrRecurrenceCalendar, r.Fim)
+		}
+		if comparaCalendar(r.Fim, r.Inicio) < 0 {
+			return fmt.Errorf("%w: início %s, fim %s", ErrRecurrenceEnd, r.Inicio, r.Fim)
+		}
 	}
 	return nil
+}
+
+// Valido informa se a competencia e um ano/mes plausivel.
+func (c Calendar) Valido() bool {
+	return c.Year >= 1900 && c.Year <= 9999 && c.Month >= 1 && c.Month <= 12
 }
 
 // comparaCalendar devolve -1, 0 ou 1 comparando ano e mês.
