@@ -374,20 +374,20 @@ describe("modo discreto no formulario de conta", () => {
     await waitFor(() => expect(campSaldo().value).toBe("42,00"));
   });
 
-  it("(c) OFF + apagar tudo e digitar do zero + ocultar -> mantido", async () => {
+  it("(c) OFF + editar o pre-preenchido + ocultar -> descarta (regra doPreenchido)", async () => {
     renderPage();
     await abrirEdicao();
     fireEvent.change(campSaldo(), { target: { value: "" } });
-    // autoral de verdade: nao guarda pedaco do saldo do servidor
     fireEvent.change(campSaldo(), { target: { value: "42,00" } });
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
+    // o rascunho nasceu do pre-preenchido: descarta, nao importa o texto
+    await waitFor(() => expect(campSaldo().value).toBe(""));
     expect(vazamentos()).toEqual([]);
   });
 
-  it("(d) OFF + selecionar tudo e digitar + ocultar -> mantido", async () => {
+  it("(d) OFF + selecionar tudo e digitar + ocultar -> descarta (nasceu do preenchido)", async () => {
     renderPage();
     await abrirEdicao();
     const campo = campSaldo();
@@ -398,7 +398,7 @@ describe("modo discreto no formulario de conta", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
     expect(vazamentos()).toEqual([]);
   });
 
@@ -541,15 +541,33 @@ describe("modo discreto no formulario de conta", () => {
     await waitFor(() => expect(campSaldo().value).toBe(""));
   });
 
-  it("(g3) texto autoral sem relacao com o saldo e' mantido", async () => {
+  it("(g3) aviso visivel quando o rascunho e' descartado ao ocultar", async () => {
     renderPage();
     await abrirEdicao();
     await digitando(campSaldo(), "42,00");
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("42,00"));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    const aviso = screen.getByText(/foi apagado ao ocultar/i);
+    // o no do texto vive dentro da regiao viva (role=status) sempre montada
+    expect(aviso.closest('[role="status"]')).toBeTruthy();
+    // aviso sem nenhum valor
+    expect(aviso.textContent).not.toMatch(/\d/);
     expect(vazamentos()).toEqual([]);
+  });
+
+  it("(g4) ocultar sem ter editado nao mostra aviso", async () => {
+    renderPage();
+    await abrirEdicao();
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    expect(screen.queryByText(/foi apagado ao ocultar/i)).toBeNull();
+    // a regiao viva continua no DOM (so' o texto entra nela)
+    expect(document.getElementById("account-opening-hint")).toBeTruthy();
+    expect(screen.getByText(/Valor oculto; digite para alterar/i)).toBeTruthy();
   });
   // --- SPEC FINAL (2FA): digitos na transicao + remount do input.
   it("(h1) digitar '9876' e ligar: descarta (digitos contidos no saldo)", async () => {
@@ -563,14 +581,15 @@ describe("modo discreto no formulario de conta", () => {
     expect(vazamentos()).toEqual([]);
   });
 
-  it("(h2) 1 ou 2 digitos ficam (nao identificam o saldo)", async () => {
+  it("(h2) edicao do pre-preenchido e' descartada mesmo com 2 digitos", async () => {
     renderPage();
     await abrirEdicao();
     await digitando(campSaldo(), "12");
 
     fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
 
-    await waitFor(() => expect(campSaldo().value).toBe("12"));
+    // a regra por origem nao olha o texto: nasceu do preenchido, descarta
+    await waitFor(() => expect(campSaldo().value).toBe(""));
   });
 
   it("(h3) o no do input e' outro depois de ligar (sem historico de Ctrl+Z)", async () => {
@@ -600,5 +619,56 @@ describe("modo discreto no formulario de conta", () => {
     const chamada = apiMock.PATCH.mock.calls[0];
     const corpo = (chamada?.[1] as { body?: Record<string, unknown> } | undefined)?.body;
     expect(corpo?.openingBalance).toBe(5000);
+  });
+  // --- Aviso de descarte: condições do Dudu (INSTRUCAO-UX-AVISO-DESCARTE).
+  it("aviso some ao digitar e volta a dica normal", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "42,00");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(screen.getByText(/foi apagado ao ocultar/i)).toBeTruthy());
+
+    await digitando(campSaldo(), "7");
+
+    await waitFor(() => expect(screen.queryByText(/foi apagado ao ocultar/i)).toBeNull());
+    expect(screen.getByText(/Valor oculto; digite para alterar/i)).toBeTruthy();
+  });
+
+  it("aviso some ao mostrar os valores", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "42,00");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(screen.getByText(/foi apagado ao ocultar/i)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(screen.queryByText(/foi apagado ao ocultar/i)).toBeNull());
+  });
+
+  it("aviso reaparece num segundo ciclo de descarte", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "42,00");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(screen.getByText(/foi apagado ao ocultar/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // mostra
+    await waitFor(() => expect(screen.queryByText(/foi apagado ao ocultar/i)).toBeNull());
+
+    await digitando(campSaldo(), "99");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i })); // oculta
+
+    await waitFor(() => expect(screen.getByText(/foi apagado ao ocultar/i)).toBeTruthy());
+  });
+
+  it("a dica e o aviso nunca aparecem juntos, e o campo os descreve", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "42,00");
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(screen.getByText(/foi apagado ao ocultar/i)).toBeTruthy());
+
+    expect(screen.queryByText(/Valor oculto; digite para alterar/i)).toBeNull();
+    expect(campSaldo().getAttribute("aria-describedby")).toBe("account-opening-hint");
   });
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Wallet } from "lucide-react";
+import { Info, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FIELD_INPUT } from "@/components/ui/fieldStyles";
 import { cn } from "@/lib/cn";
@@ -201,33 +201,33 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
-  /* Regra FINAL (2FA, 30/11). Comparacao SO na transicao para o modo ligado,
-     nunca durante a digitacao:
-     - extrai apenas os DIGITOS do texto atual do campo (ignora "R$", ponto e
-       virgula) e os do saldo formatado do servidor;
-     - se o texto tiver 3+ digitos e essa sequencia estiver contida nos digitos
-       do saldo, descarta (o campo nasce vazio e o envio omite openingBalance);
-     - 1 ou 2 digitos ficam: nao identificam o saldo e podem ser um valor
-       autoral legitimo.
-     Alem disso, o <input> troca de no' (key) na virada, para o historico de
-     Ctrl+Z do navegador nao sobreviver a mudanca de modo. */
-  function soDigitos(texto: string): string {
-    return texto.replace(/\D/g, '');
-  }
+  /* Regra FINAL (2FA + Minucia, 30/11): NAO se compara valor nenhum.
+     `doPreenchido` marca se o rascunho nasceu do valor pre-preenchido pelo
+     servidor: e' ligado no PRIMEIRO onChange, quando ainda nao havia digitacao
+     e o campo veio preenchido com o modo desligado. Ao LIGAR o modo com a
+     edicao aberta, um rascunho `doPreenchido` e' descartado (o texto derivou
+     do saldo, mesmo que editado parcialmente); rascunho nascido com o modo
+     ligado fica. Nada e' descartado durante a digitacao. */
+  const [doPreenchido, setDoPreenchido] = useState(false);
+  const [avisoDescarte, setAvisoDescarte] = useState(false);
   const [modoAnterior, setModoAnterior] = useState(isDiscrete);
   /* Feito durante o render (padrao React de ajustar estado quando a prop muda),
      nao em effect: setState sincrono num effect dispara outra renderizacao. */
   if (modoAnterior !== isDiscrete) {
     setModoAnterior(isDiscrete);
-    if (isDiscrete && editing) {
-      const digitosDoCampo = soDigitos(saldoDigitado ?? saldoDoServidor);
-      const digitosDoSaldo = soDigitos(saldoDoServidor);
-      if (digitosDoCampo.length >= 3 && digitosDoSaldo.includes(digitosDoCampo)) {
-        setSaldoDigitado(null);
-      }
+    if (isDiscrete && editing && doPreenchido) {
+      setSaldoDigitado(null);
+      setDoPreenchido(false);
+      setAvisoDescarte(true);
     }
+    if (!isDiscrete) setAvisoDescarte(false);
   }
   function aoDigitar(event: React.ChangeEvent<HTMLInputElement>) {
+    // primeiro onChange: a partir daqui sabemos de onde o rascunho nasceu
+    if (saldoDigitado === null && !isDiscrete && saldoDoServidor !== '') {
+      setDoPreenchido(true);
+    }
+    setAvisoDescarte(false); // voltar a digitar tira o aviso e volta a dica
     setSaldoDigitado(event.target.value);
   }
   /* O que aparece no campo: o texto digitado manda; sem digitacao, o modo
@@ -352,15 +352,30 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           onChange={aoDigitar}
           aria-invalid={errors.openingBalance ? true : undefined}
           aria-describedby={
-            isDiscrete && editing ? "account-opening-hint" : undefined
+            avisoDescarte || (isDiscrete && editing) ? "account-opening-hint" : undefined
           }
           className={cn(FIELD_INPUT, "tabular-nums")}
         />
-        {isDiscrete && editing && (
-          <p id="account-opening-hint" className="mt-1 text-xs text-muted">
-            Valor oculto; digite para alterar.
-          </p>
-        )}
+        {/* Regiao viva sempre montada (so' o texto entra): criada ja com texto
+            pode nao ser anunciada. Fica FORA do input com key, para sobreviver
+            ao remount da virada de modo. */}
+        <p
+          id="account-opening-hint"
+          role="status"
+          className="mt-1 flex items-start gap-1 text-xs text-fg"
+        >
+          {avisoDescarte ? (
+            <>
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                O novo saldo que você digitava foi apagado ao ocultar os valores.
+                O saldo salvo não mudou. Digite de novo para alterar.
+              </span>
+            </>
+          ) : (
+            isDiscrete && editing ? 'Valor oculto; digite para alterar.' : null
+          )}
+        </p>
       </Field>
 
       {editing && (

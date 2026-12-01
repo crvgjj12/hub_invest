@@ -14,24 +14,35 @@ tela. Isso contradiz a promessa do modo: **esconder o valor, não borrar a tela*
 - Com o modo ligado e sem digitação, o campo nasce vazio, com a dica visível
   `Valor oculto; digite para alterar.` ligada por `aria-describedby`.
 - Desligar o modo sem ter digitado volta a mostrar o valor do servidor.
-## Regra vigente (SPEC FINAL, 2FA, 30/11)
-Quatro regras anteriores foram **revogadas**, cada uma por um furo real:
-comparação por centavos; descartar só o texto igual; flag de **origem**
-(furada pelo undo); e substring de 6+ caracteres.
+## Regra vigente (2FA + Dona Minúcia, 30/11 — liberada)
+Cinco regras anteriores foram **revogadas**, cada uma por um furo real:
+comparação por centavos; descartar só o texto igual; flag de **origem** (furada
+pelo undo); substring de 6+ caracteres; e comparação por **dígitos** (acrescentar
+um `0` ou trocar o último dígito passava).
 
-Regra que vale, **só na transição para o modo ligado** (nunca durante a digitação):
-1. extrai apenas os **dígitos** do texto atual do campo e os do saldo formatado
-   do servidor;
-2. se o campo tiver **3+ dígitos** e essa sequência estiver **contida** nos
-   dígitos do saldo → `setSaldoDigitado(null)`: campo vazio e envio omite
-   `openingBalance`;
-3. 1–2 dígitos ficam (não identificam o saldo e podem ser valor autoral);
-4. o `<input>` troca de nó na virada (`key={isDiscrete ? "oculto" : "visivel"}`),
-   para o histórico de **Ctrl+Z** do navegador não sobreviver à mudança de modo;
-5. nenhum estado carrega de um ciclo para o outro — sem `origem`, sem
-   `selecaoTotalRef`. Só campo monetário, só em edição. Criação nunca descarta.
+Regra que vale — **sem comparar valor nenhum**:
+- `doPreenchido` é ligada no **primeiro** `onChange` quando ainda não havia
+  digitação e o campo veio pré-preenchido com o modo desligado;
+- ao **LIGAR** o modo com a edição aberta, se `doPreenchido`: descarta
+  (`setSaldoDigitado(null)`), zera a flag e mostra o **aviso**; rascunho nascido
+  com o modo ligado fica;
+- nada é descartado durante a digitação;
+- `<input key={isDiscrete ? "oculto" : "visivel"}>` faz remount real na virada,
+  para o histórico de Ctrl+Z não sobreviver.
 
-## Regra vigente: DERIVAÇÃO do saldo no instante de ligar (2FA, 30/11)
+## Aviso de descarte (INSTRUCAO-UX-AVISO-DESCARTE, Dudu)
+Texto: "O novo saldo que você digitava foi apagado ao ocultar os valores. O
+saldo salvo não mudou. Digite de novo para alterar."
+- fica logo abaixo do campo, **no lugar** da dica (nunca os dois);
+- aparece só na virada para oculto **e** quando algo foi de fato apagado; nunca
+  ao digitar, ao criar conta ou ao ocultar sem edição;
+- some no primeiro caractere digitado, ao mostrar os valores ou ao fechar;
+- contêiner `role="status"` **sempre montado** (só o texto entra — região criada
+  já com texto pode não ser anunciada) e **fora** do input com `key`;
+- `aria-describedby` do campo aponta para o texto visível;
+- `text-xs text-fg` com ícone Lucide `Info` (`aria-hidden`); a dica também passa
+  a `text-fg` — `text-muted` no claro dá ~4,1:1 (mínimo 4,5).
+
 ## Escopo
 - Ocultar **somente valores monetários** (decisão do Padre Néon): o nome da conta
   e a instituição continuam visíveis.
@@ -46,7 +57,7 @@ Regra que vale, **só na transição para o modo ligado** (nunca durante a digit
   de produto ocultar as barras no modo discreto, não um bug a "consertar".
 ## Teste
 Verificado nos dois níveis:
-- **jsdom** `web/src/features/accounts/DiscreteModeForm.test.tsx` (30 casos): vazamento em
+- **jsdom** `web/src/features/accounts/DiscreteModeForm.test.tsx` (35 casos): vazamento em
 todas as superfícies, alternar com o formulário aberto, os quatro casos da
 Minúcia digitados **tecla por tecla** (os que ligam o modo usam valores que não
 derivam do saldo, por causa do resíduo fail-closed), parcela parcial e valor
