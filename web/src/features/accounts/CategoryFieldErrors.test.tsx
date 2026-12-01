@@ -125,4 +125,47 @@ describe("erro de campo em categorias (Task #29 item 2)", () => {
       expect(document.activeElement).toBe(nome);
     });
   });
+  it("todo id do aria-describedby existe no documento (5 campos de categoria)", async () => {
+    renderPage();
+    await abrirNovaCategoria();
+    // provoca erro em TODOS os campos que podem falhar: nome vazio e cor invalida
+    fireEvent.change(screen.getByLabelText(/cor/i), { target: { value: "azul" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^nome$/i).getAttribute("aria-invalid")).toBe("true");
+    });
+
+    for (const rotulo of [/^nome$/i, /tipo/i, /natureza/i, /categoria pai/i, /cor/i]) {
+      const el = screen.getByLabelText(rotulo) as HTMLElement;
+      const descrito = el.getAttribute("aria-describedby");
+      if (!descrito) continue;
+      for (const id of descrito.split(/\s+/).filter(Boolean)) {
+        expect(document.getElementById(id), `id "${id}" do campo ${String(rotulo)} nao existe`).toBeTruthy();
+      }
+    }
+  });
+
+  it("erro da API em parentId referencia um id que existe (category-parent-error)", async () => {
+    apiMock.POST.mockResolvedValue({
+      error: { error: { code: "VALIDATION", message: "Dados invalidos",
+        fields: [{ field: "parentId", message: "Categoria pai invalida." }] } },
+      response: new Response(null, { status: 400 }),
+    });
+    renderPage();
+    await abrirNovaCategoria();
+    fireEvent.change(screen.getByLabelText(/^nome$/i), { target: { value: "Categoria Y" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => {
+      const pai = screen.getByLabelText(/categoria pai/i);
+      expect(pai.getAttribute("aria-invalid")).toBe("true");
+      const descrito = pai.getAttribute("aria-describedby") ?? "";
+      expect(descrito).toContain("category-parent-error");
+      for (const id of descrito.split(/\s+/).filter(Boolean)) {
+        expect(document.getElementById(id)).toBeTruthy();
+      }
+    });
+  });
 });

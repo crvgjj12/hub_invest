@@ -207,7 +207,7 @@ function CategoryForm({
     parentId: "category-parent",
     color: "category-color",
   };
-  const descrito = (campo: string) => describedBy(errors, campo, `category-${campo}`);
+  const descrito = (campo: string) => describedBy(errors, campo, IDS_CAMPOS[campo]);
   const [formError, setFormError] = useState<string | null>(null);
   const pending = createCategory.isPending || updateCategory.isPending;
 

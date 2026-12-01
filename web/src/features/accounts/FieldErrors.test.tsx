@@ -132,4 +132,24 @@ describe("erro de campo acessivel (Task #29 item 2)", () => {
       expect(descrito).toContain("account-opening-hint");
     });
   });
+  it("todo id do aria-describedby existe no documento (campos de conta)", async () => {
+    renderPage();
+    await abrirCriacao();
+    // erro em nome (vazio) e em saldo (invalido ao editar) nao coexistem no
+    // fluxo de criacao; forca o do nome e confere todos os campos
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/nome/i).getAttribute("aria-invalid")).toBe("true");
+    });
+
+    for (const rotulo of [/nome/i, /tipo/i, /institui/i, /saldo inicial/i]) {
+      const el = screen.getByLabelText(rotulo) as HTMLElement;
+      const descrito = el.getAttribute("aria-describedby");
+      if (!descrito) continue;
+      for (const id of descrito.split(/\s+/).filter(Boolean)) {
+        expect(document.getElementById(id), `id "${id}" do campo ${String(rotulo)} nao existe`).toBeTruthy();
+      }
+    }
+  });
 });
