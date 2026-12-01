@@ -222,6 +222,33 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
     }
     if (!isDiscrete) setAvisoDescarte(false);
   }
+  /* Task #29 item 2: liga o id do erro ao campo, somando a dica/aviso do saldo.
+     O Field gera o id do erro a partir do htmlFor: "<id-do-campo>-error". */
+  function describedBy(
+    campo: string,
+    idDoCampo = `account-${campo}`,
+    temDica = false,
+  ): string | undefined {
+    const ids: string[] = [];
+    if (errors[campo]) ids.push(`${idDoCampo}-error`);
+    if (temDica && (avisoDescarte || (isDiscrete && editing))) {
+      ids.push("account-opening-hint");
+    }
+    return ids.length ? ids.join(" ") : undefined;
+  }
+  /* Leva o foco ao primeiro campo invalido, na ordem visual do formulario. */
+  function focarPrimeiroInvalido(erros: Record<string, string>) {
+    const ordem = ["name", "kind", "institution", "openingBalance"];
+    const campo = ordem.find((c) => erros[c]);
+    if (!campo) return;
+    const id = `account-${campo === "openingBalance" ? "opening" : campo}`;
+    // o input do saldo troca de no' com o modo discreto: procurar pelo id atual
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el) (el as HTMLElement).focus();
+    });
+  }
+
   function aoDigitar(event: React.ChangeEvent<HTMLInputElement>) {
     // primeiro onChange: a partir daqui sabemos de onde o rascunho nasceu
     if (saldoDigitado === null && !isDiscrete && saldoDoServidor !== '') {
@@ -254,7 +281,10 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
     }
     setErrors(nextErrors);
     setFormError(null);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focarPrimeiroInvalido(nextErrors);
+      return;
+    }
 
     try {
       if (editing) {
@@ -280,9 +310,9 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
       onDone();
     } catch (error) {
       if (error instanceof ApiError && error.fields.length > 0) {
-        setErrors(
-          Object.fromEntries(error.fields.map((f) => [f.field, f.message])),
-        );
+        const daApi = Object.fromEntries(error.fields.map((f) => [f.field, f.message]));
+        setErrors(daApi);
+        focarPrimeiroInvalido(daApi);
       } else {
         setFormError(
           isNotFound(error) ? "Esta conta já não está disponível." : friendlyError(error),
@@ -309,6 +339,7 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           maxLength={120}
           onChange={(e) => setName(e.target.value)}
           aria-invalid={errors.name ? true : undefined}
+          aria-describedby={describedBy("name", "account-name")}
           className={FIELD_INPUT}
         />
       </Field>
@@ -318,6 +349,8 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           id="account-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as AccountKind)}
+          aria-invalid={errors.kind ? true : undefined}
+          aria-describedby={describedBy("kind", "account-kind")}
           className={FIELD_INPUT}
         >
           {ACCOUNT_KINDS.map((k) => (
@@ -334,6 +367,8 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           value={institution}
           maxLength={120}
           onChange={(e) => setInstitution(e.target.value)}
+          aria-invalid={errors.institution ? true : undefined}
+          aria-describedby={describedBy("institution", "account-institution")}
           className={FIELD_INPUT}
         />
       </Field>
@@ -353,9 +388,7 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           value={openingBalance}
           onChange={aoDigitar}
           aria-invalid={errors.openingBalance ? true : undefined}
-          aria-describedby={
-            avisoDescarte || (isDiscrete && editing) ? "account-opening-hint" : undefined
-          }
+          aria-describedby={describedBy("openingBalance", "account-opening", true)}
           className={cn(FIELD_INPUT, "tabular-nums")}
         />
         {/* Regiao viva sempre montada (so' o texto entra): criada ja com texto

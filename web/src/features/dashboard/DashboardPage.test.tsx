@@ -35,13 +35,16 @@ describe("DashboardPage: decisões de UX da F1", () => {
   it("não promete patrimônio, variação nem gamificação", async () => {
     const { container } = await renderPage();
     expect(container.textContent).not.toMatch(
-      /patrim[oô]nio|varia[cç][aã]o|\bXP\b|miss[aãõo]|sequ[eê]ncia|n[ií]vel|em breve/i,
+      // \b na frente de "nivel": "indisponivel" (texto sr-only) nao e' gamificacao
+      /patrim[oô]nio|varia[cç][aã]o|\bXP\b|miss[aãõo]|sequ[eê]ncia|\bn[ií]vel\b|em breve/i,
     );
   });
 
   it("não mostra número inventado enquanto o resumo não vem da API", async () => {
     const { container } = await renderPage();
     expect(container.textContent).not.toMatch(/R\$|\d+%/);
-    expect(screen.getAllByLabelText("Valor ainda indisponível")).toHaveLength(3);
+    // texto sr-only, nao aria-label em span (ARIA proibido no <span>)
+    expect(screen.getAllByText("Valor ainda indisponível")).toHaveLength(3);
+    expect(container.querySelector('span[aria-label]')).toBeNull();
   });
 });

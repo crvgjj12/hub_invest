@@ -123,4 +123,10 @@ describe("LoginPage e MFA TOTP (F02)", () => {
       await screen.findByText(/Se o e-mail estiver cadastrado, enviaremos um link/i),
     ).toBeInTheDocument();
   });
+  it("o botao de mostrar senha tem 44px no celular (Task #29 item 5)", async () => {
+    renderLogin({});
+    const botao = await screen.findByRole("button", { name: /mostrar senha|ocultar senha/i });
+    expect(botao.className).toMatch(/min-h-11/);
+    expect(botao.className).toMatch(/min-w-11/);
+  });
 });

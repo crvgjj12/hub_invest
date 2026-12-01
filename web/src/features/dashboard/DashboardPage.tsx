@@ -9,7 +9,12 @@ import { useDiscreteMode } from "@/contexts/discreteMode";
 
 // Sem /api/v1/dashboard ainda: um zero fixo passaria por dado real.
 function Indisponivel() {
-  return <span aria-label="Valor ainda indisponível">—</span>;
+  return (
+    <span>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Valor ainda indisponível</span>
+    </span>
+  );
 }
 
 export default function DashboardPage() {
@@ -64,7 +69,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={toggleDiscrete}
                   aria-label={isDiscrete ? "Mostrar saldo" : "Ocultar saldo"}
-                  className="rounded-lg p-2 text-hero-fg/80 hover:bg-white/10 hover:text-hero-fg transition-colors cursor-pointer"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-hero-fg/80 hover:bg-white/10 hover:text-hero-fg transition-colors cursor-pointer sm:min-h-9 sm:min-w-9"
                 >
                   {isDiscrete ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />

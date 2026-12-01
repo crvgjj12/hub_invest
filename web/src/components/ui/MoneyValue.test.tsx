@@ -25,4 +25,17 @@ describe("MoneyValue no modo discreto", () => {
     expect(html).not.toMatch(/blur|opacity|invisible/);
     expect(html).toContain("Valor oculto pelo modo discreto");
   });
+
+  it("usa aria-hidden no simbolo + texto sr-only, sem aria-label em span", () => {
+    const c = renderValue(true);
+    // o simbolo e' decorativo
+    const simbolo = c.querySelector('[aria-hidden="true"]');
+    expect(simbolo).toBeTruthy();
+    expect(simbolo?.textContent).toContain("•");
+    // o texto para leitor de tela existe de verdade no DOM e e' visualmente oculto
+    const srOnly = c.querySelector(".sr-only");
+    expect(srOnly?.textContent).toBe("Valor oculto pelo modo discreto");
+    // aria-label em <span> sem papel nao e' permitido
+    expect(c.querySelector("[aria-label]")).toBeNull();
+  });
 });
