@@ -118,6 +118,9 @@ export default function LoginPage() {
     }
   };
 
+  // Sem o cartão (carregando ou erro de configuração), a marca é o h1 da página.
+  const Marca = status === "booting" || status === "config_error" ? "h1" : "span";
+
   return (
     <main
       id="conteudo-principal"
@@ -128,7 +131,7 @@ export default function LoginPage() {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-hero text-hero-fg font-mono text-sm font-bold">
             HI
           </div>
-          <span className="text-xl font-semibold tracking-tight">hub_invest</span>
+          <Marca className="text-xl font-semibold tracking-tight">hub_invest</Marca>
         </div>
 
         {status === "booting" && <LoadingSkeleton lines={4} label="Inicializando autenticação" />}
@@ -147,7 +150,7 @@ export default function LoginPage() {
         {(status === "unauthenticated" || status === "mfa_verify" || status === "mfa_enroll") && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle as="h1" className="flex items-center gap-2 text-lg">
                 {status === "unauthenticated" && mode === "login" && (
                   <>
                     <Lock className="h-4 w-4 text-accent" aria-hidden="true" />

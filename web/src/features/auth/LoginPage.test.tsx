@@ -52,6 +52,19 @@ describe("LoginPage e MFA TOTP (F02)", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ["unauthenticated", "Entrar na conta"],
+    ["mfa_verify", "Verificação em duas etapas (MFA)"],
+    ["booting", "hub_invest"],
+    ["config_error", "hub_invest"],
+  ] as const)("tem um único h1 no estado %s", (status, nome) => {
+    renderLogin({ status });
+
+    const titulos = screen.getAllByRole("heading", { level: 1 });
+    expect(titulos).toHaveLength(1);
+    expect(titulos[0]?.textContent).toBe(nome);
+  });
+
   it("envia login com e-mail e senha e alterna visibilidade da senha", async () => {
     const signInWithPassword = vi.fn().mockResolvedValue(undefined);
     renderLogin({ signInWithPassword });
