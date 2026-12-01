@@ -120,10 +120,11 @@ describe("AppShell, Auth e rotas F02", () => {
 
     const toggle = screen.getByRole("button", { name: /ocultar valores/i });
     fireEvent.click(toggle);
-    expect(screen.getAllByLabelText("Valor oculto pelo modo discreto").length).toBeGreaterThan(0);
+    // A máscara do valor é testada em MoneyValue.test.tsx: o resumo ainda não tem valores.
+    expect(screen.getByRole("button", { name: /mostrar valores/i })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(screen.getByRole("button", { name: /mostrar valores/i }));
-    expect(screen.queryByLabelText("Valor oculto pelo modo discreto")).toBeNull();
+    expect(screen.getByRole("button", { name: /ocultar valores/i })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("aciona lockSession ao clicar em Sair / Bloquear sem gravar tokens no storage", async () => {

@@ -4,9 +4,13 @@ import { Link } from "react-router";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
-import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { useDiscreteMode } from "@/contexts/discreteMode";
+
+// Sem /api/v1/dashboard ainda: um zero fixo passaria por dado real.
+function Indisponivel() {
+  return <span aria-label="Valor ainda indisponível">—</span>;
+}
 
 export default function DashboardPage() {
   const { isDiscrete, toggleDiscrete } = useDiscreteMode();
@@ -51,9 +55,9 @@ export default function DashboardPage() {
             <Card className="bg-hero text-hero-fg border-transparent">
               <CardHeader className="flex-row items-start justify-between space-y-0">
                 <div className="space-y-1">
-                  <CardDescription className="text-hero-fg/75">Saldo disponível</CardDescription>
+                  <CardDescription className="text-hero-fg/75">Saldo em contas</CardDescription>
                   <CardTitle className="text-2xl sm:text-3xl font-semibold">
-                    <MoneyValue cents={0} />
+                    <Indisponivel />
                   </CardTitle>
                 </div>
                 <button
@@ -69,14 +73,14 @@ export default function DashboardPage() {
                   )}
                 </button>
               </CardHeader>
-              <CardContent className="text-xs text-hero-fg/75">0% comprometido no mês</CardContent>
+              <CardContent className="text-xs text-hero-fg/75">Resumo ainda não ligado à API</CardContent>
             </Card>
 
             <Card>
               <CardHeader>
                 <CardDescription>Receitas do mês</CardDescription>
                 <CardTitle className="text-2xl font-semibold">
-                  <MoneyValue cents={0} />
+                  <Indisponivel />
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted">Previsto e realizado</CardContent>
@@ -86,7 +90,7 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardDescription>Despesas do mês</CardDescription>
                 <CardTitle className="text-2xl font-semibold">
-                  <MoneyValue cents={0} />
+                  <Indisponivel />
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted">Contas e faturas</CardContent>
