@@ -8,13 +8,14 @@
   --hero: #0f3d36;
   --hero-fg: #f8fafc;
   --fg: #0f172a;
-  --muted: #64748b;
+  --muted: #526076;
   --border: #e2e8f0;
-  --accent: #0d9488;
+  --border-control: #748195;
+  --accent: #0f766e;
   --accent-soft: #ccfbf1;
   --accent-fg: #ffffff;
-  --warning: #d97706;
-  --destructive: #dc2626;
+  --warning: #92400e;
+  --destructive: #b91c1c;
 }
 
 .dark {
@@ -26,6 +27,7 @@
   --fg: #f1f5f9;
   --muted: #94a3b8;
   --border: #222933;
+  --border-control: #657182;
   --accent: #10b981;
   --accent-soft: #064e3b;
   --accent-fg: #052e24;
@@ -42,6 +44,7 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-control: var(--border-control);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);

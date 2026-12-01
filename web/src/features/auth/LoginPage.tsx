@@ -231,7 +231,7 @@ export default function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-fg"
+                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg"
                     />
                   </div>
 
@@ -247,7 +247,7 @@ export default function LoginPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 pr-11 text-sm text-fg"
+                        className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 pr-11 text-sm text-fg"
                       />
                       <button
                         type="button"
@@ -298,7 +298,7 @@ export default function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-fg"
+                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg"
                     />
                   </div>
 
@@ -368,7 +368,7 @@ export default function LoginPage() {
                       placeholder="000000"
                       value={totpCode}
                       onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
-                      className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-center font-mono text-lg tracking-widest text-fg"
+                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-center font-mono text-lg tracking-widest text-fg"
                     />
                   </div>
 
