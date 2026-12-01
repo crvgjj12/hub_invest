@@ -10,7 +10,7 @@
 ## Domínio
 
 - [ ] 2.1 `domain.Recurrence` valida: tipo, valor positivo, dia 1 a 31, conta ou cartão, fim não anterior ao início.
-- [ ] 2.2 Função pura que gera a lista de competências entre início e horizonte, respeitando fim e teto de 60. Sem `time.Now`.
+- [ ] 2.2 Função pura que gera a lista de competências entre início e horizonte, respeitando fim e o teto **total** da série. Cada série gera no máximo 60 ocorrências no total, somando todas as chamadas (`jaGeradas + novas ≤ 60`; constante única `MaxOcorrenciasPorSerie = 60`, provisória). Cada chamada gera da competência seguinte à última gerada até o menor entre: fim da série, horizonte de 12 meses a partir da competência atual, e o teto total. Ao atingir 60, a série não gera mais nada, sem erro. Sem `time.Now`.
 - [ ] 2.3 Dia 31 cai no último dia do mês em fevereiro e meses de 30 dias.
 - [ ] 2.4 Teste de pureza do B03 continua passando.
 

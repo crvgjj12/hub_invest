@@ -51,7 +51,7 @@ O sistema SHALL garantir, no banco, uma única transação por par (recorrência
 
 ### Requirement: A geração respeita início, fim e horizonte
 
-A geração SHALL criar ocorrências `planned` de `startCompetencia` até a competência atual mais doze meses, sem passar de `endCompetencia` e sem criar mais de 60 por chamada.
+Cada série SHALL gerar no máximo 60 ocorrências no total, somando todas as chamadas (`jaGeradas + novas ≤ 60`; constante única `MaxOcorrenciasPorSerie = 60`, provisória). Cada chamada SHALL gerar da competência seguinte à última gerada até o menor entre: o fim da série (`endCompetencia`), o horizonte de doze meses a partir da competência atual, e o teto total. Ao atingir 60 ocorrências, a série SHALL NOT gerar mais nada, e isso não é erro.
 
 #### Scenario: Recorrência com fim
 
@@ -63,11 +63,22 @@ A geração SHALL criar ocorrências `planned` de `startCompetencia` até a comp
 - **WHEN** a regra não tem fim e começa em 2026-01, com a competência atual em 2026-11
 - **THEN** as ocorrências vão de 2026-01 a 2027-11
 
-#### Scenario: Teto por chamada avança pela última competência gerada
+#### Scenario: Teto total da série entre 59 e 60
+
+- **WHEN** a série já tem 59 ocorrências geradas
+- **THEN** a chamada cria exatamente 1 ocorrência, chegando a 60
+
+#### Scenario: Teto total atingido não gera nada
+
+- **WHEN** a série já tem 60 ocorrências geradas
+- **THEN** a chamada cria 0 ocorrências
+- **AND** não devolve erro
+
+#### Scenario: Retomada continua depois da última competência gerada
 
 - **WHEN** a regra começa dez anos antes da competência atual e é chamada repetidamente
-- **THEN** cada chamada cria no máximo 60 ocorrências
-- **AND** a chamada seguinte continua depois da última competência já gerada, sem recomeçar do início
+- **THEN** cada chamada continua depois da última competência já gerada, sem recomeçar do início
+- **AND** a série para de gerar ao somar 60 ocorrências no total
 - **AND** `MAX(competencia)` considera ocorrências excluídas logicamente, para a retomada não regredir
 
 ### Requirement: Dia 31 cai no último dia do mês
