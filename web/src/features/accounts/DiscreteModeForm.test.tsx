@@ -551,4 +551,54 @@ describe("modo discreto no formulario de conta", () => {
     await waitFor(() => expect(campSaldo().value).toBe("42,00"));
     expect(vazamentos()).toEqual([]);
   });
+  // --- SPEC FINAL (2FA): digitos na transicao + remount do input.
+  it("(h1) digitar '9876' e ligar: descarta (digitos contidos no saldo)", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "9876");
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+    expect(vazamentos()).toEqual([]);
+  });
+
+  it("(h2) 1 ou 2 digitos ficam (nao identificam o saldo)", async () => {
+    renderPage();
+    await abrirEdicao();
+    await digitando(campSaldo(), "12");
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+
+    await waitFor(() => expect(campSaldo().value).toBe("12"));
+  });
+
+  it("(h3) o no do input e' outro depois de ligar (sem historico de Ctrl+Z)", async () => {
+    renderPage();
+    await abrirEdicao();
+    const antes = campSaldo();
+
+    fireEvent.click(screen.getByRole("button", { name: /alternar modo discreto/i }));
+    await waitFor(() => expect(campSaldo().value).toBe(""));
+
+    expect(campSaldo()).not.toBe(antes);
+  });
+
+  it("(h4) 5,00 oculto + digitar '50,00' tecla por tecla grava 5000 centavos", async () => {
+    const contaCinco = { ...conta, openingBalance: 500, balance: 500 };
+    apiMock.GET.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/accounts") return ok({ items: [contaCinco], page: { hasMore: false } });
+      return ok({ items: [], page: { hasMore: false } });
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    await abrirEdicao();
+    await digitando(campSaldo(), "50,00");
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+    await waitFor(() => expect(apiMock.PATCH).toHaveBeenCalled());
+    const chamada = apiMock.PATCH.mock.calls[0];
+    const corpo = (chamada?.[1] as { body?: Record<string, unknown> } | undefined)?.body;
+    expect(corpo?.openingBalance).toBe(5000);
+  });
 });

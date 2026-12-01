@@ -201,30 +201,30 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
   const saldoDoServidor =
     editing?.openingBalance !== undefined ? formatBRL(editing.openingBalance) : "";
   const [saldoDigitado, setSaldoDigitado] = useState<string | null>(null);
-  /* Regra FINAL (2FA, 30/11): no instante de LIGAR o modo, olha o texto atual
-     do campo e descarta se ele DERIVA do saldo do servidor — o texto inteiro,
-     ou qualquer pedaco de 6+ caracteres dele, aparece dentro do saldo
-     formatado. Cobre undo (Ctrl+Z devolve o valor antigo) e o historico do
-     input, que uma flag de origem nao cobria. Nada e' descartado durante a
-     digitacao nem com o modo ja ligado. Residuo aceito e' fail-closed: texto
-     autoral que contenha o saldo tambem e' apagado. */
-  function derivaDoSaldo(texto: string, saldo: string): boolean {
-    const limpo = texto.trim();
-    if (limpo === "" || saldo === "") return false;
-    if (saldo.includes(limpo)) return true;
-    for (let i = 0; i + 6 <= limpo.length; i++) {
-      if (saldo.includes(limpo.slice(i, i + 6))) return true;
-    }
-    return false;
+  /* Regra FINAL (2FA, 30/11). Comparacao SO na transicao para o modo ligado,
+     nunca durante a digitacao:
+     - extrai apenas os DIGITOS do texto atual do campo (ignora "R$", ponto e
+       virgula) e os do saldo formatado do servidor;
+     - se o texto tiver 3+ digitos e essa sequencia estiver contida nos digitos
+       do saldo, descarta (o campo nasce vazio e o envio omite openingBalance);
+     - 1 ou 2 digitos ficam: nao identificam o saldo e podem ser um valor
+       autoral legitimo.
+     Alem disso, o <input> troca de no' (key) na virada, para o historico de
+     Ctrl+Z do navegador nao sobreviver a mudanca de modo. */
+  function soDigitos(texto: string): string {
+    return texto.replace(/\D/g, '');
   }
   const [modoAnterior, setModoAnterior] = useState(isDiscrete);
   /* Feito durante o render (padrao React de ajustar estado quando a prop muda),
      nao em effect: setState sincrono num effect dispara outra renderizacao. */
   if (modoAnterior !== isDiscrete) {
     setModoAnterior(isDiscrete);
-    if (isDiscrete && editing && derivaDoSaldo(saldoDigitado ?? saldoDoServidor,
-                                               saldoDoServidor)) {
-      setSaldoDigitado(null);
+    if (isDiscrete && editing) {
+      const digitosDoCampo = soDigitos(saldoDigitado ?? saldoDoServidor);
+      const digitosDoSaldo = soDigitos(saldoDoServidor);
+      if (digitosDoCampo.length >= 3 && digitosDoSaldo.includes(digitosDoCampo)) {
+        setSaldoDigitado(null);
+      }
     }
   }
   function aoDigitar(event: React.ChangeEvent<HTMLInputElement>) {
@@ -234,6 +234,7 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
      discreto nao deixa o valor do servidor ir ao DOM. */
   const openingBalance =
     isDiscrete && editing ? (saldoDigitado ?? "") : (saldoDigitado ?? saldoDoServidor);
+
   const [archived, setArchived] = useState(editing?.archived ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -343,6 +344,7 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
         htmlFor="account-opening"
       >
         <input
+          key={isDiscrete ? "oculto" : "visivel"}
           id="account-opening"
           inputMode="decimal"
           placeholder="R$ 0,00"
