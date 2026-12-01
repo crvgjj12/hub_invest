@@ -22,9 +22,9 @@ O que falta: a tabela de transações **não tem** nenhuma garantia de que uma r
 
 - **Trava da recorrência antes de gerar.** `SELECT ... FOR UPDATE` na linha da recorrência, na mesma transação da geração. Duas gerações da mesma regra andam em fila; gerações de regras diferentes não se bloqueiam. A trava é a segunda linha de defesa: o índice garante o resultado, e a trava evita que duas gerações façam o mesmo trabalho e gerem conflitos em massa.
 
-- **Horizonte de geração.** Ao consultar ou confirmar, gera-se de `startCompetencia` até `competência atual + 12`, limitado por `endCompetencia` quando existir. Teto de 120 ocorrências por chamada. Recorrência antiga não gera 200 linhas de uma vez. Este número (12 meses, 120 de teto) é uma escolha inicial da PO, a confirmar com o Padre Néon ou o CTO.
+- **Horizonte de geração.** Ao consultar ou confirmar, gera-se de `startCompetencia` até `competência atual + 12`, limitado por `endCompetencia` quando existir. Teto de 60 ocorrências por chamada. Recorrência antiga não gera 200 linhas de uma vez. Os números (12 meses e teto de 60) foram definidos pelo Padre Néon.
 
-  **O teto avança a partir da última competência gerada**, e não do início. A primeira chamada de uma recorrência antiga (ex.: início em 2019) cria as 120 primeiras competências; a chamada seguinte continua de `MAX(competencia) + 1` e assim por diante até alcançar `atual + 12`. Começar sempre do início deixaria o horizonte inatingível para qualquer recorrência com mais de 120 competências — as competências recentes nunca seriam geradas.
+  **O teto avança a partir da última competência gerada**, e não do início. A primeira chamada de uma recorrência antiga (ex.: início em 2019) cria as 60 primeiras competências; a chamada seguinte continua de `MAX(competencia) + 1` e assim por diante até alcançar `atual + 12`. Começar sempre do início deixaria o horizonte inatingível para qualquer recorrência com mais de 60 competências — as competências recentes nunca seriam geradas.
 
   Ao calcular `MAX(competencia)` **não se filtra `deleted_at`**: é a mesma regra do índice único (que também não filtra). Se a última ocorrência foi excluída logicamente, a retomada continua depois dela em vez de regredir e tentar recriar competência já existente. (Confirmado pelo Padre Néon.)
 
@@ -45,6 +45,6 @@ Gerar sob demanda em vez de job agendado é mais simples e não exige infraestru
 ## Riscos
 
 - **Migration em tabela com dados:** o índice único falha se já existir duplicata. Hoje não há geração no sistema, então a tabela não tem `recurrence_id` preenchido em produção; a migration deve checar isso e parar com mensagem clara se houver linhas duplicadas.
-- **Lock e latência:** a trava da recorrência serializa gerações da mesma regra. Volume alto por regra é improvável (uma regra gera no máximo 120 linhas por chamada).
+- **Lock e latência:** a trava da recorrência serializa gerações da mesma regra. Volume alto por regra é improvável (uma regra gera no máximo 60 linhas por chamada).
 - **Fuso e dia 31:** dia 31 em fevereiro cai no último dia do mês, como diz a migration 00005. Teste de regressão obrigatório.
 - **Migration roda como `hub_migrator`:** o `hub_app` não faz DDL. A ordem de execução segue o mesmo fluxo do B04b.

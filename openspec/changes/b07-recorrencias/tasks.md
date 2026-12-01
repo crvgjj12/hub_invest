@@ -10,7 +10,7 @@
 ## Domínio
 
 - [ ] 2.1 `domain.Recurrence` valida: tipo, valor positivo, dia 1 a 31, conta ou cartão, fim não anterior ao início.
-- [ ] 2.2 Função pura que gera a lista de competências entre início e horizonte, respeitando fim e teto de 120. Sem `time.Now`.
+- [ ] 2.2 Função pura que gera a lista de competências entre início e horizonte, respeitando fim e teto de 60. Sem `time.Now`.
 - [ ] 2.3 Dia 31 cai no último dia do mês em fevereiro e meses de 30 dias.
 - [ ] 2.4 Teste de pureza do B03 continua passando.
 

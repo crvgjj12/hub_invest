@@ -51,7 +51,7 @@ O sistema SHALL garantir, no banco, uma única transação por par (recorrência
 
 ### Requirement: A geração respeita início, fim e horizonte
 
-A geração SHALL criar ocorrências `planned` de `startCompetencia` até a competência atual mais doze meses, sem passar de `endCompetencia` e sem criar mais de 120 por chamada.
+A geração SHALL criar ocorrências `planned` de `startCompetencia` até a competência atual mais doze meses, sem passar de `endCompetencia` e sem criar mais de 60 por chamada.
 
 #### Scenario: Recorrência com fim
 
@@ -66,7 +66,7 @@ A geração SHALL criar ocorrências `planned` de `startCompetencia` até a comp
 #### Scenario: Teto por chamada avança pela última competência gerada
 
 - **WHEN** a regra começa dez anos antes da competência atual e é chamada repetidamente
-- **THEN** cada chamada cria no máximo 120 ocorrências
+- **THEN** cada chamada cria no máximo 60 ocorrências
 - **AND** a chamada seguinte continua depois da última competência já gerada, sem recomeçar do início
 - **AND** `MAX(competencia)` considera ocorrências excluídas logicamente, para a retomada não regredir
 
