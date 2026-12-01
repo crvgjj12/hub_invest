@@ -671,4 +671,28 @@ describe("modo discreto no formulario de conta", () => {
     expect(screen.queryByText(/Valor oculto; digite para alterar/i)).toBeNull();
     expect(campSaldo().getAttribute("aria-describedby")).toBe("account-opening-hint");
   });
+  // --- Placeholder do campo de saldo (Dudu).
+  it("placeholder: edicao com o modo LIGADO mostra 'Valor oculto'", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    await abrirEdicao();
+    expect(campSaldo().getAttribute("placeholder")).toBe("Valor oculto");
+    expect(campSaldo().getAttribute("placeholder")).not.toContain("•");
+  });
+
+  it("placeholder: edicao com o modo DESLIGADO mantem 'R$ 0,00'", async () => {
+    renderPage();
+    await abrirEdicao();
+    expect(campSaldo().getAttribute("placeholder")).toBe("R$ 0,00");
+  });
+
+  it("placeholder: criacao de conta nao muda, mesmo com o modo ligado", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /alternar modo discreto/i }));
+    const abrir = await screen.findByRole("button", { name: /nova conta/i });
+    fireEvent.click(abrir);
+    // aguarda o formulario de criacao (campo de nome), nao o titulo
+    await screen.findByLabelText(/nome/i);
+    expect(campSaldo().getAttribute("placeholder")).toBe("R$ 0,00");
+  });
 });

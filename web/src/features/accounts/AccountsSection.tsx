@@ -347,7 +347,9 @@ function AccountForm({ state, onDone }: { state: FormState; onDone: () => void }
           key={isDiscrete ? "oculto" : "visivel"}
           id="account-opening"
           inputMode="decimal"
-          placeholder="R$ 0,00"
+          /* Em edicao com o modo ligado o campo nasce vazio: o placeholder
+             diz por que, sem usar "••••" (que sugere valor mascarado). */
+          placeholder={isDiscrete && editing ? "Valor oculto" : "R$ 0,00"}
           value={openingBalance}
           onChange={aoDigitar}
           aria-invalid={errors.openingBalance ? true : undefined}

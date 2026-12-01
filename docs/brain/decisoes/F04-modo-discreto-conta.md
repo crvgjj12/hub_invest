@@ -42,6 +42,9 @@ saldo salvo não mudou. Digite de novo para alterar."
 - `aria-describedby` do campo aponta para o texto visível;
 - `text-xs text-fg` com ícone Lucide `Info` (`aria-hidden`); a dica também passa
   a `text-fg` — `text-muted` no claro dá ~4,1:1 (mínimo 4,5).
+- **Placeholder do campo**: em edição com o modo ligado é `Valor oculto` (nunca
+  `••••`, que sugere valor mascarado); criação de conta e modo visível mantêm
+  `R$ 0,00`.
 
 ## Escopo
 - Ocultar **somente valores monetários** (decisão do Padre Néon): o nome da conta
@@ -57,7 +60,7 @@ saldo salvo não mudou. Digite de novo para alterar."
   de produto ocultar as barras no modo discreto, não um bug a "consertar".
 ## Teste
 Verificado nos dois níveis:
-- **jsdom** `web/src/features/accounts/DiscreteModeForm.test.tsx` (35 casos): vazamento em
+- **jsdom** `web/src/features/accounts/DiscreteModeForm.test.tsx` (38 casos): vazamento em
 todas as superfícies, alternar com o formulário aberto, os quatro casos da
 Minúcia digitados **tecla por tecla** (os que ligam o modo usam valores que não
 derivam do saldo, por causa do resíduo fail-closed), parcela parcial e valor
