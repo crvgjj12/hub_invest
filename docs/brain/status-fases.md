@@ -18,6 +18,15 @@ Atualizado: 2026-11-29
 | B04a — Contrato OpenAPI | aprovado e na `main` | `backend/b04a-openapi` | 37 rotas em `/api/v1`, DTOs sem campo de controle, 501 nos stubs |
 | F01 — Base do app (`web/`) | aprovado e na `main` | `frontend/f01-design-shell` | Tokens, claro/escuro, modo discreto, AppShell, rotas lazy |
 | F02 — Login, sessão e bloqueio | aprovado e na `main` | `frontend/f02-auth-mfa` | Paridade de `money.ts` com `testdata/money_vectors.json` |
+| F03 — Contas e categorias | pronto para revisão (Cyber + QA) | `frontend/f03-contas-categorias` | Ligado à API real de B05 (cursor, `includeArchived`, 404, `cursor_invalido`); validação ao vivo com o Auditor/QA |
+
+## Verificado em F03
+
+- `openspec validate f03-contas-categorias` válido.
+- `pnpm lint` sem avisos; `pnpm test` 22/22; `pnpm build` ok (TypeScript 5.9.3).
+- Telas usam só o contrato gerado (`schema.gen.ts`); nenhum dado de conta ou categoria em `localStorage`/`sessionStorage`.
+- Erros: nenhuma tela mostra `error.message` cru; teste cobre erro 5xx com mensagem interna.
+- Pendente: validação ao vivo contra o backend real (Auditor/QA).
 
 ## Verificado em B03
 
