@@ -4,16 +4,17 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 
 ## Fase 0 — Estabilizar (fila atual)
 - [ ] #32/#33 (aguarda D23), #36/#37, #135, #136/#148, #138/#149, #139, #140
-- [ ] #34 (arquiteta) linha canônica do B07
+- [x] #34 (arquiteta) linha canônica do B07 → `backend/vovo-b07-geracao` (aula `B07-linha-canonica.md`)
 - [ ] H00 (ops) Pousar `arquiteto/hub-roadmap-v2` na main
 
 ## Fase 1 — Recorrências e cartões
 - [ ] #35 B07 recorrências (fila atual)
-- [ ] H01 (backend) B08: cartões — CRUD na API (sai do 501)
-- [ ] H02 (backend) B08: faturas — fechamento e consulta na API
-- [ ] H03 (frontend) Tela de cartões e faturas
-- [ ] H04 (ops) Rodar os 77 testes de `internal/store` com Docker e registrar a prova
-- [ ] H05 (revisao) Gate da Fase 1
+- [ ] H01 (backend) B08: cartões — CRUD + melhor dia de compra na API
+- [ ] H02 (backend) B08: pagamento de fatura no banco e no domínio (ADR-003)
+- [ ] H03 (backend) B08: faturas na API (listar, pagar, limite disponível)
+- [ ] H04 (frontend) Tela de cartões e faturas
+- [ ] H05 (ops) Rodar `internal/store` com Docker e registrar 0 SKIP
+- [ ] H06 (revisao) Gate da Fase 1
 
 ## Fase 2 — Visão geral (aulas: tarefa arquiteto)
 - [ ] B10 dashboard (API + tela) · B09 parcelamentos (API + tela) · Gate
