@@ -102,8 +102,10 @@ func run(addr string) error {
 	}
 
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           mux,
+		Addr: addr,
+		// O mux inteiro (API + SPA) sai com os cabeçalhos de defesa; a API já
+		// os põe por dentro, e Set é idempotente.
+		Handler:           httpapi.WithSecurityHeaders(op.HSTS, mux),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

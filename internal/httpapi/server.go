@@ -116,33 +116,6 @@ func NewHandler(si ServerInterface, op Opcoes) http.Handler {
 	return MontarCompleto(op.Auth, op.ReauthWindow, op.HSTS, mux)
 }
 
-// withSecurityHeaders põe os cabeçalhos que o navegador precisa.
-func withSecurityHeaders(hsts bool, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Cross-Origin-Opener-Policy", "same-origin")
-		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		// CSP: nada de script inline, nada de origem externa além do próprio
-		// app e do projeto Supabase (login).
-		h.Set("Content-Security-Policy",
-			"default-src 'self'; "+
-				"script-src 'self'; "+
-				"style-src 'self' 'unsafe-inline'; "+
-				"img-src 'self' data:; "+
-				"connect-src 'self' https://*.supabase.co; "+
-				"frame-ancestors 'none'; "+
-				"base-uri 'none'; "+
-				"form-action 'self'")
-		if hsts {
-			h.Set("Strict-Transport-Security", "max-age=31536000")
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
 // withIdempotency exige `Idempotency-Key` nas rotas que o contrato marca como
 // repetíveis. Ausente é 400, não 500: é erro do cliente, e a resposta precisa
 // dizer qual campo falta.
