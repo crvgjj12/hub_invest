@@ -96,11 +96,27 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 	amb.super = amb.novoPool(t, ctx, testUser, testPass)
 	amb.app = amb.novoPool(t, ctx, "hub_app", senhaApp)
 
+	// Pré-requisito administrativo da SEG-1 (00009): o papel dono da função
+	// nasce FORA da migration, por quem tem CREATEROLE — em produção é passo do
+	// runbook. O superusuário do container faz o mesmo aqui.
+	if _, err := amb.super.Exec(ctx, `
+		do $$
+		begin
+		  if not exists (select 1 from pg_roles where rolname='hub_privacy_owner') then
+		    create role hub_privacy_owner nologin noinherit;
+		  end if;
+		end $$;`); err != nil {
+		t.Fatalf("passo admin SEG-1 (papel): %v", err)
+	}
 	// Migrations com o superusuário (é o que tem DDL no container).
 	if err := store.Migrate(ctx, store.Config{
 		ConnectionString: amb.dsn, RootCertPEM: amb.rootPEM,
 	}); err != nil {
 		t.Fatalf("migrate: %v", err)
+	}
+	// O GRANT só faz sentido depois que a 00001 criou o hub_migrator.
+	if _, err := amb.super.Exec(ctx, "grant hub_privacy_owner to hub_migrator"); err != nil {
+		t.Fatalf("passo admin SEG-1 (grant): %v", err)
 	}
 	// Senha fictícia para o papel do app poder logar.
 	if _, err := amb.super.Exec(ctx,
