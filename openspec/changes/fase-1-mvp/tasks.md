@@ -16,10 +16,10 @@ Critérios de aceite completos: plano do Tech Lead v3. Fonte de requisitos: `spe
 
 ## Onda 1 — domínio e base de dados
 
-- [ ] 2.1 B01 — Supabase: pgxpool com `verify-full`, migrate (goose), papéis, schema `app`, RLS forçado. **Bloqueado:** S0 v3 + projetos Supabase.
-- [ ] 2.2 B02 — Auth JWT por JWKS, `app.user_id` por transação, `hubctl config` com DPAPI, `Host`/`Origin`, rate limit. **Bloqueado:** B01, S0 v3.
-- [ ] 2.3 B03 — `internal/domain`: money, parcelas, fatura, saldo, limite + goldens. Liberado.
-- [ ] 2.4 B04 — Schema, sqlc, OpenAPI das rotas B05–B14. **Bloqueado:** B02, B03.
+- [x] 2.1 B01 — Supabase: pgxpool com `verify-full`, migrate (goose), papéis, schema `app`, RLS forçado.
+- [x] 2.2 B02 — Auth JWT por JWKS, `app.user_id` por transação, `hubctl config` com DPAPI, `Host`/`Origin`, rate limit.
+- [x] 2.3 B03 — `internal/domain`: money, parcelas, fatura, saldo, limite + goldens.
+- [x] 2.4 B04 — Schema, sqlc, OpenAPI das rotas B05–B14.
 
 ## Ondas 2–5
 

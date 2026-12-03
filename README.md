@@ -2,7 +2,7 @@
 
 Aplicativo de finanças pessoais para uso no computador: API em Go, interface em React embutida no mesmo binário e dados em Postgres no Supabase.
 
-> **Em desenvolvimento. Ainda não use com dados reais.** A autenticação na API não está pronta: toda rota em `/api/v1/` responde 401, e as telas ainda não gravam nem leem dados financeiros. Veja o [status](#status-das-fases).
+> **Fase 1 (MVP) operacional.** Módulos B01 a B06 integrados (banco local/Supabase, auth, domínio e transações). Veja o [status de estado](docs/STATE.md).
 
 ## Arquitetura
 
@@ -17,7 +17,7 @@ flowchart LR
 - O navegador recebe apenas a URL do Supabase e a chave pública `anon`. A chave `service_role` não entra no app.
 - O servidor só aceita escutar em `127.0.0.1`/`localhost`.
 - As regras financeiras ficam em `internal/domain`, sem acesso a banco ou rede.
-- O diagrama mostra o desenho previsto: a ligação da API com o banco existe na camada `internal/store`, mas o servidor ainda não a usa.
+- O diagrama mostra a arquitetura ativa: a API Go conecta-se ao banco via camada `internal/store` e módulos B01 a B06.
 
 ## Stack
 
