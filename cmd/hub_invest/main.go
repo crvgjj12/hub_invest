@@ -81,7 +81,7 @@ func run(addr string) error {
 			app.NovoContasService(pool),
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
-		)
+		).WithPrivacidade(app.NovoPrivacidadeService(pool))
 	} else {
 		servidor = httpapi.New()
 	}

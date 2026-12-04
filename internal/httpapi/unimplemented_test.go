@@ -22,7 +22,7 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		path   string
 		temKey bool
 	}{
-		// Contas, categorias e transações já têm handler; as demais seguem stub.
+		// Contas, categorias, transações e privacidade já têm handler; as demais seguem stub.
 		{http.MethodGet, "/api/v1/recurrences", false},
 		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/installments/preview", false},
@@ -30,7 +30,6 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
-		{http.MethodGet, "/api/v1/privacy/export", true},
 	}
 	for _, c := range casos {
 		method, path := c.method, c.path

@@ -1,0 +1,247 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/crvgjj12/hub_invest/internal/store"
+)
+
+// ConfirmacaoExclusaoConta é o texto exato exigido para confirmar a exclusão LGPD.
+const ConfirmacaoExclusaoConta = "EXCLUIR TUDO"
+
+// Cartao representa um cartão de crédito para exportação LGPD.
+type Cartao struct {
+	ID               uuid.UUID
+	ContaPagamentoID *uuid.UUID
+	Nome             string
+	Bandeira         *string
+	LimiteCredito    int64
+	DiaFechamento    int
+	DiaVencimento    int
+	CriadoEm         time.Time
+	AtualizadoEm     time.Time
+	ExcluidoEm       *time.Time
+}
+
+// Recorrencia representa uma recorrência para exportação LGPD.
+type Recorrencia struct {
+	ID                uuid.UUID
+	ContaID           *uuid.UUID
+	CartaoID          *uuid.UUID
+	CategoriaID       *uuid.UUID
+	Tipo              string
+	Valor             int64
+	Descricao         *string
+	DiaDoMes          int
+	CompetenciaInicio string
+	CompetenciaFim    *string
+	Ativa             bool
+	CriadaEm          time.Time
+	AtualizadaEm      time.Time
+	ExcluidaEm        *time.Time
+}
+
+// ExportacaoDados reúne todos os dados do usuário no schema app.
+type ExportacaoDados struct {
+	Versao       string
+	ExportadoEm  time.Time
+	Contas       []Conta
+	Categorias   []Categoria
+	Transacoes   []Transacao
+	Cartoes      []Cartao
+	Recorrencias []Recorrencia
+}
+
+// PrivacidadeService implementa exportação e exclusão LGPD.
+type PrivacidadeService struct {
+	pool *pgxpool.Pool
+}
+
+// NovoPrivacidadeService cria o serviço de privacidade com o pool do banco.
+func NovoPrivacidadeService(pool *pgxpool.Pool) *PrivacidadeService {
+	return &PrivacidadeService{pool: pool}
+}
+
+// ExportarDados devolve todos os registros do usuário autenticado (filtrado por RLS).
+func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (*ExportacaoDados, error) {
+	out := &ExportacaoDados{
+		Versao:       "1",
+		ExportadoEm:  time.Now().UTC(),
+		Contas:       make([]Conta, 0),
+		Categorias:   make([]Categoria, 0),
+		Transacoes:   make([]Transacao, 0),
+		Cartoes:      make([]Cartao, 0),
+		Recorrencias: make([]Recorrencia, 0),
+	}
+
+	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		var err error
+		if out.Contas, err = listarContasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Categorias, err = listarCategoriasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Transacoes, err = listarTransacoesExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Cartoes, err = listarCartoesExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Recorrencias, err = listarRecorrenciasExport(ctx, tx); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ExcluirConta executa app.privacy_delete_my_account() na transação com SET LOCAL app.user_id.
+// Não remove o registro de auth.users (documentado em README.md e SEG-1).
+func (s *PrivacidadeService) ExcluirConta(ctx context.Context, userID string, confirmacao string) error {
+	if confirmacao != ConfirmacaoExclusaoConta {
+		return fmt.Errorf("%w: confirmação deve ser exatamente %s", ErrCampoInvalido, ConfirmacaoExclusaoConta)
+	}
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		var contagens []byte
+		return tx.QueryRow(ctx, "select app.privacy_delete_my_account()").Scan(&contagens)
+	})
+}
+
+func listarContasExport(ctx context.Context, tx pgx.Tx) ([]Conta, error) {
+	rows, err := tx.Query(ctx, `
+		select id, name, kind, institution, opening_balance, archived, created_at, updated_at
+		from app.accounts
+		where deleted_at is null
+		order by created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Conta, 0)
+	for rows.Next() {
+		var c Conta
+		if err := rows.Scan(&c.ID, &c.Nome, &c.Tipo, &c.Instituicao, &c.SaldoInicial, &c.Arquivada, &c.CriadaEm, &c.AtualizadaEm); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func listarCategoriasExport(ctx context.Context, tx pgx.Tx) ([]Categoria, error) {
+	rows, err := tx.Query(ctx, `
+		select id, parent_id, name, kind, nature, color, created_at, updated_at
+		from app.categories
+		where deleted_at is null
+		order by created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Categoria, 0)
+	for rows.Next() {
+		var c Categoria
+		if err := rows.Scan(&c.ID, &c.PaiID, &c.Nome, &c.Tipo, &c.Natureza, &c.Cor, &c.CriadaEm, &c.AtualizadaEm); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func listarTransacoesExport(ctx context.Context, tx pgx.Tx) ([]Transacao, error) {
+	rows, err := tx.Query(ctx, `
+		select id, account_id, card_id, category_id, transfer_account_id, invoice_id,
+		       refund_of_id, recurrence_id, installment_plan_id,
+		       kind, status, amount, date, competencia, description, created_at, updated_at
+		from app.transactions
+		where deleted_at is null
+		order by date, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Transacao, 0)
+	for rows.Next() {
+		var t Transacao
+		if err := rows.Scan(
+			&t.ID, &t.ContaID, &t.CartaoID, &t.CategoriaID, &t.ContaDestinoID, &t.FaturaID,
+			&t.EstornoDeID, &t.RecorrenciaID, &t.PlanoParceladoID,
+			&t.Tipo, &t.Status, &t.Valor, &t.Data, &t.Competencia, &t.Descricao, &t.CriadaEm, &t.AtualizadaEm,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func listarCartoesExport(ctx context.Context, tx pgx.Tx) ([]Cartao, error) {
+	rows, err := tx.Query(ctx, `
+		select id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at, deleted_at
+		from app.cards
+		where deleted_at is null
+		order by created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Cartao, 0)
+	for rows.Next() {
+		var c Cartao
+		if err := rows.Scan(
+			&c.ID, &c.ContaPagamentoID, &c.Nome, &c.Bandeira, &c.LimiteCredito,
+			&c.DiaFechamento, &c.DiaVencimento, &c.CriadoEm, &c.AtualizadoEm, &c.ExcluidoEm,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]Recorrencia, error) {
+	rows, err := tx.Query(ctx, `
+		select id, account_id, card_id, category_id, kind, amount, description,
+		       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
+		from app.recurrences
+		where deleted_at is null
+		order by created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Recorrencia, 0)
+	for rows.Next() {
+		var r Recorrencia
+		if err := rows.Scan(
+			&r.ID, &r.ContaID, &r.CartaoID, &r.CategoriaID, &r.Tipo, &r.Valor, &r.Descricao,
+			&r.DiaDoMes, &r.CompetenciaInicio, &r.CompetenciaFim, &r.Ativa,
+			&r.CriadaEm, &r.AtualizadaEm, &r.ExcluidaEm,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
