@@ -2,10 +2,12 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/crvgjj12/hub_invest/internal/store"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -84,6 +86,19 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 	if _, err := amb.pool.Exec(ctx, "drop function if exists app.privacy_delete_my_account() cascade"); err != nil {
 		t.Fatalf("drop função: %v", err)
 	}
+	// O bootstrap rodou a 00009 como superusuário e deixou grants no schema
+	// concedidos por ele. Só o grantor revoga, então o hub_migrator não
+	// conseguiria desfazer o CREATE da 00009. Limpa o estado para o reapply
+	// refletir a produção, onde a 00009 roda uma única vez como migrator.
+	if _, err := amb.pool.Exec(ctx, "revoke all on schema app from hub_privacy_owner"); err != nil {
+		t.Fatalf("limpar grants do schema: %v", err)
+	}
+	// Em produção o schema nasce da 00001 rodada pelo hub_migrator, então o
+	// dono é ele. Aqui o bootstrap foi pelo superusuário; passar a propriedade
+	// é o que permite o reapply conceder e revogar o CREATE do dono da função.
+	if _, err := amb.pool.Exec(ctx, "alter schema app owner to hub_migrator"); err != nil {
+		t.Fatalf("owner do schema app: %v", err)
+	}
 
 	if _, err := amb.pool.Exec(ctx,
 		"alter role hub_migrator with login password '"+senhaMig+"'"); err != nil {
@@ -144,6 +159,18 @@ func TestMigration00009RodaComMigratorSemSuperusuario(t *testing.T) {
 	}
 	if !pode {
 		t.Error("hub_app não recebeu EXECUTE na função")
+	}
+
+	// O CREATE no schema só existe durante o ALTER OWNER. Em repouso o dono
+	// fica sem DDL (ADR-002): sem CREATE ele não cria tabela nem função.
+	var podeCriar bool
+	if err := amb.pool.QueryRow(ctx,
+		"select has_schema_privilege('hub_privacy_owner', 'app', 'CREATE')").
+		Scan(&podeCriar); err != nil {
+		t.Fatalf("has_schema_privilege: %v", err)
+	}
+	if podeCriar {
+		t.Error("hub_privacy_owner ainda tem CREATE no schema app em repouso")
 	}
 }
 
@@ -228,6 +255,62 @@ func TestGuardaSobrouLinhaNaoEhCegaSobRLS(t *testing.T) {
 	if !strings.Contains(msg, "insegura") && !strings.Contains(msg, "politica") &&
 		!strings.Contains(msg, "incompleta") {
 		t.Errorf("erro inesperado da guarda: %v", err)
+	}
+}
+
+// TestPrivacyDelete_SearchPathMalicioso prova a defesa do search_path fixo.
+//
+// Sem `pg_temp` por último e sem os catálogos qualificados, o Postgres acha
+// primeiro uma tabela temporária do chamador: aqui, um `pg_class`/`pg_policy`
+// falsos e vazios. A guarda da função consultaria essas tabelas, não veria
+// política nenhuma e o `raise` nunca dispararia — a exclusão passaria apagando
+// zero linhas (204 falso), que é o defeito de LGPD do ADR.
+//
+// O cenário força a guarda a abortar: dropa `privacy_owner_select` de uma
+// tabela app. Com o search_path íntegro, a função vê a falta e levanta 23514.
+func TestPrivacyDelete_SearchPathMalicioso(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	migrarComMigrator(t, ctx, amb)
+	amb.definirSenha(t, ctx)
+	tornarTabelasDoMigrator(t, ctx, amb)
+
+	pool := abrirApp(t, ctx, amb)
+	semearContaCompleta(t, ctx, amb, userA)
+
+	if _, err := amb.pool.Exec(ctx,
+		"drop policy if exists privacy_owner_select on app.accounts"); err != nil {
+		t.Fatalf("drop policy: %v", err)
+	}
+
+	// Mesma sessão do chamador: cria as tabelas temporárias que sombreiam o
+	// catálogo e chama a função na MESMA transação (SET LOCAL + SELECT).
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	for _, ddl := range []string{
+		`create temp table pg_class (relname name, relnamespace oid, relkind char, oid oid)`,
+		`create temp table pg_policy (polname name, polrelid oid, polcmd char)`,
+	} {
+		if _, err := tx.Exec(ctx, ddl); err != nil {
+			t.Fatalf("criar isca temporária: %v", err)
+		}
+	}
+
+	if _, err := tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userA); err != nil {
+		t.Fatalf("set app.user_id: %v", err)
+	}
+
+	_, err = tx.Exec(ctx, "select app.privacy_delete_my_account()")
+	if err == nil {
+		t.Fatal("guarda foi pulada: a função devolveu sucesso com a política ausente")
+	}
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23514" {
+		t.Fatalf("erro esperado 23514, veio: %v", err)
 	}
 }
 

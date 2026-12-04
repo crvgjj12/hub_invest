@@ -55,7 +55,6 @@ grant usage, create on schema app to hub_privacy_owner;
 -- USAGE no schema e EXECUTE em current_user_id(): a política RLS das tabelas
 -- chama app.current_user_id(). Se PUBLIC perder esse EXECUTE no futuro, o
 -- dono continua funcionando (condição do Agente 2FA).
-grant usage on schema app to hub_privacy_owner;
 grant execute on function app.current_user_id() to hub_privacy_owner;
 
 -- Grants de tabela: SELECT e DELETE só nas 9 tabelas do schema app.
@@ -94,7 +93,7 @@ create or replace function app.privacy_delete_my_account()
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, app
+set search_path = pg_catalog, app, pg_temp
 as $$
 declare
   v_user uuid;
@@ -147,16 +146,16 @@ begin
   -- a política de SELECT do dono é conferida ANTES de confiar na contagem.
   for t in
     select c.relname
-    from pg_class c
-    join pg_namespace n on n.oid = c.relnamespace
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'app' and c.relkind = 'r'
     order by c.relname
   loop
     if not exists (
       select 1
-      from pg_policy p
-      join pg_class c on c.oid = p.polrelid
-      join pg_namespace n on n.oid = c.relnamespace
+      from pg_catalog.pg_policy p
+      join pg_catalog.pg_class c on c.oid = p.polrelid
+      join pg_catalog.pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'app' and c.relname = t
         and p.polname = 'privacy_owner_select'
         and p.polcmd in ('r', '*')
@@ -184,6 +183,10 @@ $$;
 -- dedicado, sem DDL, com DELETE só via política — não vale. Este ALTER precisa
 -- vir DEPOIS do create, e o owner precisa estar qualificado para o corpo.
 alter function app.privacy_delete_my_account() owner to hub_privacy_owner;
+
+-- O CREATE no schema existiu so para o ALTER OWNER acima. Em repouso o dono
+-- nao pode ter DDL (ADR-002): sem CREATE ele nao cria tabela nem funcao.
+revoke create on schema app from hub_privacy_owner;
 
 -- Só o hub_app executa; PUBLIC (e portanto anon/authenticated) não.
 revoke all on function app.privacy_delete_my_account() from public;
