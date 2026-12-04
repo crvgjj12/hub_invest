@@ -17,6 +17,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -111,6 +112,35 @@ func lerCA(flagValue string) ([]byte, error) {
 	return dados, nil
 }
 
+// exigirSSLVerifyFull garante que a DSN explicita sslmode=verify-full antes
+// de qualquer tentativa de conexão ou abertura de pool.
+func exigirSSLVerifyFull(dsn string) error {
+	sslmode := extrairSSLMode(dsn)
+	if !strings.EqualFold(sslmode, "verify-full") {
+		if sslmode == "" {
+			return fmt.Errorf("%w: sslmode ausente", store.ErrTLSRequired)
+		}
+		return fmt.Errorf("%w: veio %q", store.ErrTLSRequired, sslmode)
+	}
+	return nil
+}
+
+func extrairSSLMode(dsn string) string {
+	trimmed := strings.TrimSpace(dsn)
+	if strings.Contains(trimmed, "://") {
+		u, err := url.Parse(trimmed)
+		if err == nil {
+			return strings.TrimSpace(u.Query().Get("sslmode"))
+		}
+	}
+	for _, campo := range strings.Fields(trimmed) {
+		if k, v, ok := strings.Cut(campo, "="); ok && strings.EqualFold(k, "sslmode") {
+			return strings.Trim(v, "'\"")
+		}
+	}
+	return ""
+}
+
 func cmdMigrate(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
@@ -121,6 +151,9 @@ func cmdMigrate(ctx context.Context, args []string) error {
 
 	dsn, err := lerDSN(*env)
 	if err != nil {
+		return err
+	}
+	if err := exigirSSLVerifyFull(dsn); err != nil {
 		return err
 	}
 	caPEM, err := lerCA(*ca)
@@ -167,6 +200,9 @@ func cmdStatus(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := exigirSSLVerifyFull(dsn); err != nil {
+		return err
+	}
 	caPEM, err := lerCA(*ca)
 	if err != nil {
 		return err
@@ -200,6 +236,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 
 	dsn, err := lerDSN(*env)
 	if err != nil {
+		return err
+	}
+	if err := exigirSSLVerifyFull(dsn); err != nil {
 		return err
 	}
 	caPEM, err := lerCA(*ca)

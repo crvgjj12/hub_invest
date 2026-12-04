@@ -108,8 +108,7 @@ go run ./cmd/hubctl check   --dsn-env HUB_APP_DSN --ca-file <arquivo da CA em PE
 
 Pontos de atenção:
 
-- `check` **recusa** conexão sem `sslmode=verify-full` e exige `--ca-file`.
-- `migrate` e `status` **ainda não impõem** TLS: a proteção depende da connection string que você informar.
+- `check`, `migrate` e `status` **recusam** conexão sem `sslmode=verify-full` e exigem `--ca-file` (ou `HUB_DB_CA_FILE`).
 - As migrations criam o papel `hub_app` sem login e sem senha, e `hub_migrator` sem senha. Habilitar o acesso desses papéis é um passo manual, feito fora do repositório, ainda não automatizado. A primeira migração precisa de um usuário com permissão para criar papéis.
 - Os atalhos `task migrate` e `task migrate-status` não passam `--dsn-env` (pedem a connection string no terminal). `task db-check` não passa `--ca-file` e por isso falha hoje; use o comando completo acima.
 - A conexão com um projeto Supabase real ainda não foi validada.

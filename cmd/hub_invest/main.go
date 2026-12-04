@@ -138,30 +138,45 @@ func run(addr string) error {
 // configurarAuth monta o verificador a partir do ambiente.
 //
 // Exige `SUPABASE_URL`; o emissor e o JWKS derivam dela. `SUPABASE_AUDIENCE`
-// e `SUPABASE_EXIGIR_MFA` ajustam o resto (P4: aal2 ligado por padrão).
+// e `SUPABASE_EXIGIR_MFA` ajustam o resto (P4: aal2 ligado por padrão;
+// `SUPABASE_EXIGIR_MFA=false` só tem efeito quando `HUB_ENV=dev`).
 func configurarAuth() httpapi.AuthConfig {
-	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
-	if base == "" {
+	cfg, ok := lerAuthConfig()
+	if !ok {
 		slog.Warn("SUPABASE_URL ausente: toda rota de dados responderá 401")
 		return httpapi.AuthConfig{Limiter: httpapi.NovoLimiteTentativas(10, time.Minute)}
+	}
+
+	return httpapi.AuthConfig{
+		Verifier: auth.NewVerifier(cfg, strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")+"/auth/v1/.well-known/jwks.json", nil),
+		Limiter:  httpapi.NovoLimiteTentativas(10, time.Minute),
+	}
+}
+
+func lerAuthConfig() (auth.Config, bool) {
+	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
+	if base == "" {
+		return auth.Config{}, false
 	}
 
 	audiencia := os.Getenv("SUPABASE_AUDIENCE")
 	if audiencia == "" {
 		audiencia = "authenticated"
 	}
-	exigirMFA := os.Getenv("SUPABASE_EXIGIR_MFA") != "false"
+	exigirMFA := true
+	if os.Getenv("SUPABASE_EXIGIR_MFA") == "false" {
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("HUB_ENV")), "dev") {
+			exigirMFA = false
+		} else {
+			slog.Warn("SUPABASE_EXIGIR_MFA=false ignorado fora de dev (HUB_ENV=dev)")
+		}
+	}
 
-	cfg := auth.Config{
+	return auth.Config{
 		Issuer:      base + "/auth/v1",
 		Audience:    audiencia,
 		RequireAAL2: exigirMFA,
-	}
-
-	return httpapi.AuthConfig{
-		Verifier: auth.NewVerifier(cfg, base+"/auth/v1/.well-known/jwks.json", nil),
-		Limiter:  httpapi.NovoLimiteTentativas(10, time.Minute),
-	}
+	}, true
 }
 
 // abrirBancoSeConfigurado abre o pool com o segredo do cofre, se houver.
