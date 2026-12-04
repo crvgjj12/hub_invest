@@ -1,0 +1,235 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/crvgjj12/hub_invest/internal/app"
+	"github.com/crvgjj12/hub_invest/internal/httpapi"
+)
+
+type privacidadeFalsa struct {
+	dadosPorUsuario map[string]*app.ExportacaoDados
+	erroExport      error
+	erroDelete      error
+	ultimoUser      string
+	excluiu         bool
+	confirmacao     string
+}
+
+func (p *privacidadeFalsa) ExportarDados(ctx context.Context, userID string) (*app.ExportacaoDados, error) {
+	p.ultimoUser = userID
+	if p.erroExport != nil {
+		return nil, p.erroExport
+	}
+	if d, ok := p.dadosPorUsuario[userID]; ok {
+		return d, nil
+	}
+	return &app.ExportacaoDados{
+		Versao:       "1",
+		ExportadoEm:  time.Now().UTC(),
+		Contas:       []app.Conta{},
+		Categorias:   []app.Categoria{},
+		Transacoes:   []app.Transacao{},
+		Cartoes:      []app.Cartao{},
+		Recorrencias: []app.Recorrencia{},
+	}, nil
+}
+
+func (p *privacidadeFalsa) ExcluirConta(ctx context.Context, userID string, confirmacao string) error {
+	p.ultimoUser = userID
+	p.confirmacao = confirmacao
+	if p.erroDelete != nil {
+		return p.erroDelete
+	}
+	p.excluiu = true
+	return nil
+}
+
+func servidorComPrivacidade(t *testing.T, svc httpapi.ServicoDePrivacidade, exigirReauth bool) (http.Handler, *ambienteAuthLog) {
+	t.Helper()
+	amb := novoAmbienteAuthLog(t)
+	cfg := amb.cfg(t, true)
+	if exigirReauth {
+		cfg.RotasQueExigemReauth = []httpapi.Route{
+			{Method: http.MethodDelete, Path: "/api/v1/privacy/account"},
+		}
+	}
+	op := httpapi.Opcoes{
+		Auth:         cfg,
+		ReauthWindow: 5 * time.Minute,
+	}
+	srv := httpapi.New()
+	if svc != nil {
+		srv.WithPrivacidade(svc)
+	}
+	return httpapi.NewHandler(srv, op), amb
+}
+
+func fazerComKey(t *testing.T, h http.Handler, method, caminho, token, key, corpo string) *httptest.ResponseRecorder {
+	t.Helper()
+	var r *http.Request
+	if corpo == "" {
+		r = httptest.NewRequest(method, "http://127.0.0.1:3333"+caminho, nil)
+	} else {
+		r = httptest.NewRequest(method, "http://127.0.0.1:3333"+caminho, strings.NewReader(corpo))
+	}
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	if key != "" {
+		r.Header.Set("Idempotency-Key", key)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	return rec
+}
+
+func TestExportUserData_Sucesso(t *testing.T) {
+	contaID := uuid.New()
+	catID := uuid.New()
+	cardID := uuid.New()
+	txID := uuid.New()
+	recID := uuid.New()
+	agora := time.Now().UTC().Truncate(time.Second)
+
+	cor := "#123456"
+
+	svc := &privacidadeFalsa{
+		dadosPorUsuario: map[string]*app.ExportacaoDados{
+			subA: {
+				Versao:      "1",
+				ExportadoEm: agora,
+				Contas: []app.Conta{
+					{ID: contaID, Nome: "Corrente", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora},
+				},
+				Categorias: []app.Categoria{
+					{ID: catID, Nome: "Mercado", Tipo: "expense", Natureza: "essential", Cor: &cor, CriadaEm: agora, AtualizadaEm: agora},
+				},
+				Transacoes: []app.Transacao{
+					{ID: txID, ContaID: &contaID, CategoriaID: &catID, Tipo: "expense", Status: "confirmed", Valor: 4200, Data: agora, Competencia: "2026-12", CriadaEm: agora, AtualizadaEm: agora},
+				},
+				Cartoes: []app.Cartao{
+					{ID: cardID, ContaPagamentoID: &contaID, Nome: "Visa", LimiteCredito: 500000, DiaFechamento: 5, DiaVencimento: 12, CriadoEm: agora, AtualizadoEm: agora},
+				},
+				Recorrencias: []app.Recorrencia{
+					{ID: recID, ContaID: &contaID, Tipo: "expense", Valor: 10000, DiaDoMes: 10, CompetenciaInicio: "2026-01", Ativa: true, CriadaEm: agora, AtualizadaEm: agora},
+				},
+			},
+			subB: {
+				Versao:      "1",
+				ExportadoEm: agora,
+				Contas:      []app.Conta{{ID: uuid.New(), Nome: "Conta B", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora}},
+			},
+		},
+	}
+
+	h, amb := servidorComPrivacidade(t, svc, false)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	rec := fazerComKey(t, h, http.MethodGet, "/api/v1/privacy/export", tokenA, "chave-export-12345678", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, quer 200: %s", rec.Code, rec.Body.String())
+	}
+	if svc.ultimoUser != subA {
+		t.Fatalf("ultimoUser = %q, quer %q", svc.ultimoUser, subA)
+	}
+
+	var out httpapi.UserDataExport
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("json inválido: %v", err)
+	}
+	if out.Version != "1" {
+		t.Errorf("version = %q, quer 1", out.Version)
+	}
+	if len(out.Accounts) != 1 || out.Accounts[0].Name != "Corrente" {
+		t.Errorf("accounts inesperadas: %+v", out.Accounts)
+	}
+	if len(out.Categories) != 1 || out.Categories[0].Name != "Mercado" {
+		t.Errorf("categories inesperadas: %+v", out.Categories)
+	}
+	if len(out.Transactions) != 1 || out.Transactions[0].Amount != 4200 {
+		t.Errorf("transactions inesperadas: %+v", out.Transactions)
+	}
+	if len(out.Cards) != 1 || out.Cards[0].Name != "Visa" {
+		t.Errorf("cards inesperados: %+v", out.Cards)
+	}
+	if len(out.Recurrences) != 1 || out.Recurrences[0].DayOfMonth != 10 {
+		t.Errorf("recurrences inesperadas: %+v", out.Recurrences)
+	}
+}
+
+func TestExportUserData_ErrosDeBorda(t *testing.T) {
+	svc := &privacidadeFalsa{}
+	h, amb := servidorComPrivacidade(t, svc, false)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	recSemAuth := fazerComKey(t, h, http.MethodGet, "/api/v1/privacy/export", "", "chave-export-12345678", "")
+	if recSemAuth.Code != http.StatusUnauthorized {
+		t.Errorf("sem auth = %d, quer 401", recSemAuth.Code)
+	}
+
+	recSemKey := fazerComKey(t, h, http.MethodGet, "/api/v1/privacy/export", tokenA, "", "")
+	if recSemKey.Code != http.StatusBadRequest {
+		t.Errorf("sem Idempotency-Key = %d, quer 400", recSemKey.Code)
+	}
+}
+
+func TestDeleteUserData_Sucesso(t *testing.T) {
+	svc := &privacidadeFalsa{}
+	h, amb := servidorComPrivacidade(t, svc, true)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	rec := fazerComKey(t, h, http.MethodDelete, "/api/v1/privacy/account", tokenA, "chave-delete-12345678", `{"confirmation":"EXCLUIR TUDO"}`)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, quer 204: %s", rec.Code, rec.Body.String())
+	}
+	if !svc.excluiu || svc.ultimoUser != subA || svc.confirmacao != "EXCLUIR TUDO" {
+		t.Fatalf("chamada inesperada: excluiu=%v user=%q conf=%q", svc.excluiu, svc.ultimoUser, svc.confirmacao)
+	}
+}
+
+func TestDeleteUserData_ConfirmacaoInvalida(t *testing.T) {
+	svc := &privacidadeFalsa{}
+	h, amb := servidorComPrivacidade(t, svc, true)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	rec := fazerComKey(t, h, http.MethodDelete, "/api/v1/privacy/account", tokenA, "chave-delete-12345678", `{"confirmation":"apagar"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, quer 400: %s", rec.Code, rec.Body.String())
+	}
+	if svc.excluiu {
+		t.Fatal("não deveria chamar ExcluirConta com confirmação inválida")
+	}
+}
+
+func TestDeleteUserData_ReauthExpirada(t *testing.T) {
+	svc := &privacidadeFalsa{}
+	h, amb := servidorComPrivacidade(t, svc, true)
+	tokenAntigo := amb.token(t, subA, "aal2", time.Now().Add(-10*time.Minute))
+
+	rec := fazerComKey(t, h, http.MethodDelete, "/api/v1/privacy/account", tokenAntigo, "chave-delete-12345678", `{"confirmation":"EXCLUIR TUDO"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, quer 401 (reauth): %s", rec.Code, rec.Body.String())
+	}
+	if svc.excluiu {
+		t.Fatal("não deveria chamar ExcluirConta com reauth expirada")
+	}
+}
+
+func TestDeleteUserData_SemServico501(t *testing.T) {
+	h, amb := servidorComPrivacidade(t, nil, false)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	rec := fazerComKey(t, h, http.MethodDelete, "/api/v1/privacy/account", tokenA, "chave-delete-12345678", `{"confirmation":"EXCLUIR TUDO"}`)
+	if rec.Code != http.StatusNotImplemented {
+		t.Fatalf("status = %d, quer 501: %s", rec.Code, rec.Body.String())
+	}
+}
