@@ -26,18 +26,30 @@ type Querier interface {
 	// A direção importa: subir a partir da filha não detectaria nada, porque o
 	// vínculo novo ainda não existe no banco neste momento.
 	CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error)
+	ConfirmRecurrenceOccurrence(ctx context.Context, arg ConfirmRecurrenceOccurrenceParams) (ConfirmRecurrenceOccurrenceRow, error)
 	// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
 	// de pai visível, e o relatório por categoria quebraria.
 	ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error)
+	// Ocorrências já geradas da série (teto TOTAL de 60, spec B07).
+	// Conta também as excluídas logicamente: a exclusão não libera vaga do teto.
+	CountOccurrencesByRecurrence(ctx context.Context, recurrenceID pgtype.UUID) (int32, error)
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (CreateAccountRow, error)
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
 	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (CreateInstallmentPlanRow, error)
+	// Recorrências e suas ocorrências em app.transactions.
+	//
+	// O filtro por usuário é do RLS; as FKs compostas garantem que conta, cartão e
+	// categoria pertençam ao mesmo usuário.
 	CreateRecurrence(ctx context.Context, arg CreateRecurrenceParams) (CreateRecurrenceRow, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (CreateTransactionRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
+	GetRecurrence(ctx context.Context, id uuid.UUID) (GetRecurrenceRow, error)
+	// Trava a linha da recorrência durante a geração de ocorrências.
+	GetRecurrenceForUpdate(ctx context.Context, id uuid.UUID) (GetRecurrenceForUpdateRow, error)
+	GetRecurrenceOccurrenceForUpdate(ctx context.Context, arg GetRecurrenceOccurrenceForUpdateParams) (GetRecurrenceOccurrenceForUpdateRow, error)
 	GetTransaction(ctx context.Context, id uuid.UUID) (GetTransactionRow, error)
 	// Le a transacao e trava a linha ate o fim da transacao.
 	//
@@ -45,6 +57,8 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
+	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
+	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -66,7 +80,8 @@ type Querier interface {
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error)
-	ListRecurrences(ctx context.Context) ([]ListRecurrencesRow, error)
+	// Paginação por cursor com ordem estável: (created_at desc, id desc).
+	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
 	// Transações.
 	//
 	// O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
@@ -75,8 +90,14 @@ type Querier interface {
 	// id desc). O id desempata transações do mesmo instante, que é comum quando
 	// várias são criadas na mesma requisição de importação.
 	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
+	// Última competência já gerada para esta recorrência.
+	// Não filtra deleted_at: se uma ocorrência foi excluída logicamente, a retomada
+	// continua depois dela sem regredir.
+	MaxCompetenciaRecorrencia(ctx context.Context, recurrenceID pgtype.UUID) (string, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
+	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
 	// estornos passe do valor original.
@@ -87,6 +108,9 @@ type Querier interface {
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
+	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
+	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)
+	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }

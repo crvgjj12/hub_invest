@@ -2,9 +2,9 @@
 
 ## Banco
 
-- [ ] 1.1 Migration `00010_recorrencias_idempotencia.sql`: índice único parcial `(user_id, recurrence_id, competencia)` em `app.transactions`, sem filtro de `deleted_at`.
-- [ ] 1.2 Migration aborta com mensagem clara se já houver duplicata antes do índice.
-- [ ] 1.3 Queries sqlc: criar recorrência, listar com cursor, obter, atualizar, soft delete, `GetRecurrenceForUpdate` (`FOR UPDATE`), inserir ocorrência com `ON CONFLICT DO NOTHING`, atualizar ocorrências `planned` futuras, confirmar ocorrência por competência.
+- [x] 1.1 Migration `00010_recorrencias_idempotencia.sql`: índice único parcial `(user_id, recurrence_id, competencia)` em `app.transactions`, sem filtro de `deleted_at`.
+- [x] 1.2 Migration aborta com mensagem clara se já houver duplicata antes do índice.
+- [x] 1.3 Queries sqlc: criar recorrência, listar com cursor, obter, atualizar, soft delete, `GetRecurrenceForUpdate` (`FOR UPDATE`), inserir ocorrência com `ON CONFLICT DO NOTHING`, atualizar ocorrências `planned` futuras, confirmar ocorrência por competência.
 - [ ] 1.4 `task check-gen` limpo após o sqlc.
 
 ## Domínio

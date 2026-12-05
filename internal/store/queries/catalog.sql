@@ -100,20 +100,6 @@ from app.invoices
 where card_id = $1
 order by competencia desc;
 
--- name: ListRecurrences :many
-select id, user_id, account_id, card_id, category_id, kind, amount, description,
-       day_of_month, start_comp, end_comp, active, created_at, updated_at
-from app.recurrences
-where deleted_at is null
-order by description;
-
--- name: CreateRecurrence :one
-insert into app.recurrences
-  (user_id, account_id, card_id, category_id, kind, amount, description, day_of_month, start_comp, end_comp)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-returning id, user_id, account_id, card_id, category_id, kind, amount, description,
-          day_of_month, start_comp, end_comp, active, created_at, updated_at;
-
 -- name: ListInstallmentPlans :many
 select id, user_id, card_id, category_id, total, count, start_number, description, created_at, updated_at
 from app.installment_plans
