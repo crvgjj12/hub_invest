@@ -94,6 +94,17 @@ func (s *Server) DeleteUserData(w http.ResponseWriter, r *http.Request, params D
 		return
 	}
 
+	// Depois do schema app: o login sai do auth.users pela Admin API (D39 A).
+	// Se falhar, a exclusão de dados já foi feita e a repetição é segura
+	// (a função é idempotente e a Admin API trata 404 como já removido).
+	if s.removerAuth != nil {
+		if err := s.removerAuth.ApagarUsuario(r.Context(), userID); err != nil {
+			WriteError(w, http.StatusBadGateway, "remocao_login_falhou",
+				"dados apagados, mas o login não foi removido; tente a exclusão de novo")
+			return
+		}
+	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
 

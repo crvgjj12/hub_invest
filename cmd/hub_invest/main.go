@@ -82,6 +82,9 @@ func run(addr string) error {
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
 		).WithPrivacidade(app.NovoPrivacidadeService(pool))
+		if removedor := configurarRemocaoDeLogin(); removedor != nil {
+			servidor = servidor.WithRemocaoDeLogin(removedor)
+		}
 	} else {
 		servidor = httpapi.New()
 	}
