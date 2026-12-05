@@ -20,16 +20,9 @@ var Version = "dev"
 type Server struct {
 	// Serviços. Nil significa "ainda não ligado": as rotas respondem 501 em
 	// vez de fingir sucesso.
-	contas      ServicoDeContas
-	categorias  ServicoDeCategorias
-	transacoes  ServicoDeTransacoes
-	privacidade ServicoDePrivacidade
-}
-
-// ServicoDePrivacidade é o contrato do serviço de exportação e exclusão LGPD.
-type ServicoDePrivacidade interface {
-	ExportarDados(ctx context.Context, userID string) (*app.ExportacaoDados, error)
-	ExcluirConta(ctx context.Context, userID string, confirmacao string) error
+	contas     ServicoDeContas
+	categorias ServicoDeCategorias
+	transacoes ServicoDeTransacoes
 }
 
 // ServicoDeTransacoes é o contrato do serviço de transações.
@@ -75,12 +68,6 @@ func NewComServicos(contas ServicoDeContas, categorias ServicoDeCategorias) *Ser
 // NewComTresServicos liga contas, categorias e transações.
 func NewComTresServicos(contas ServicoDeContas, categorias ServicoDeCategorias, transacoes ServicoDeTransacoes) *Server {
 	return &Server{contas: contas, categorias: categorias, transacoes: transacoes}
-}
-
-// WithPrivacidade anexa o serviço de privacidade (LGPD) ao servidor.
-func (s *Server) WithPrivacidade(privacidade ServicoDePrivacidade) *Server {
-	s.privacidade = privacidade
-	return s
 }
 
 func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {

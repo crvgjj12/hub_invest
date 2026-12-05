@@ -64,6 +64,14 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 	notImplemented(w)
 }
 
+func (s *Server) DeleteUserData(w http.ResponseWriter, r *http.Request, params DeleteUserDataParams) {
+	notImplemented(w)
+}
+
+func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params ExportUserDataParams) {
+	notImplemented(w)
+}
+
 func (s *Server) ListRecurrences(w http.ResponseWriter, r *http.Request, params ListRecurrencesParams) {
 	notImplemented(w)
 }
