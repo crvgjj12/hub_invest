@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"testing"
 	"time"
 
@@ -71,6 +72,9 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 		ContainerRequest: req, Started: true,
 	})
 	if err != nil {
+		if os.Getenv("HUB_EXIGIR_DOCKER") == "1" {
+			t.Fatalf("Docker indisponível: %v", err)
+		}
 		t.Skipf("Docker indisponível: %v", err)
 	}
 	t.Cleanup(func() { _ = c.Terminate(context.Background()) })

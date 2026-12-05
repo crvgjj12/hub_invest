@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -80,6 +81,9 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 		Started:          true,
 	})
 	if err != nil {
+		if os.Getenv("HUB_EXIGIR_DOCKER") == "1" {
+			t.Fatalf("Docker indisponível para teste de integração: %v", err)
+		}
 		t.Skipf("Docker indisponível para teste de integração: %v", err)
 	}
 	t.Cleanup(func() { _ = c.Terminate(context.Background()) })
