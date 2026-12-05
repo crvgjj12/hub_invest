@@ -2,12 +2,12 @@
 
 Critério: WCAG AA, texto normal >= 4,5:1; componente de interface e borda de controle >= 3:1. Medido sobre os tokens de `web/src/index.css` e sobre as classes que os componentes realmente usam (`web/src/components`, `web/src/features`).
 
-## Pares usados (antes = depois, nenhuma cor alterada)
+## Pares usados (nenhuma cor alterada; só o hover do botão primário passou de opacity 90 para 95, retrabalho #1)
 
 | Tema | Uso | Par | Razão |
 |---|---|---|---|
 | claro | Botão primário | `accent-fg` sobre `accent` | 5,47 |
-| claro | Botão primário em hover (opacity 90) | `accent-fg` sobre `accent` | 4,75 |
+| claro | Botão primário em hover (opacity 95) | `accent-fg` sobre `accent` | 4,96 (menor, sobre superfície) |
 | claro | Botão destrutivo | `accent-fg` sobre `destructive` | 6,47 |
 | claro | Texto secundário em superfície | `muted` sobre `surface-elevated` | 5,43 |
 | claro | Ativo da navegação | `fg` sobre `accent-soft` | 15,84 |
@@ -15,6 +15,7 @@ Critério: WCAG AA, texto normal >= 4,5:1; componente de interface e borda de co
 | claro | Texto do card de saldo (80%) | `hero-fg` a 80% sobre `hero` | 7,96 |
 | claro | Link/ícone ativo | `accent` sobre `surface` | 5,47 |
 | escuro | Botão primário | `accent-fg` sobre `accent` | 5,82 |
+| escuro | Botão primário em hover (opacity 95) | `accent-fg` sobre `accent` | 5,28 (menor, sobre superfície) |
 | escuro | Botão destrutivo | `accent-fg` sobre `destructive` | 5,34 |
 | escuro | Texto secundário em superfície | `muted` sobre `surface-elevated` | 6,18 |
 | escuro | Ativo da navegação | `fg` sobre `accent-soft` | 8,87 |
