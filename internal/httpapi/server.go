@@ -24,14 +24,6 @@ type Server struct {
 	categorias  ServicoDeCategorias
 	transacoes  ServicoDeTransacoes
 	privacidade ServicoDePrivacidade
-	// removerAuth apaga o login em auth.users (Admin API, decisão D39 A).
-	// Nil = não configurado: a exclusão atinge só o schema app.
-	removerAuth RemovedorDeLogin
-}
-
-// RemovedorDeLogin remove o usuário do Supabase Auth (auth.users).
-type RemovedorDeLogin interface {
-	ApagarUsuario(ctx context.Context, userID string) error
 }
 
 // ServicoDePrivacidade é o contrato do serviço de exportação e exclusão LGPD.
@@ -88,12 +80,6 @@ func NewComTresServicos(contas ServicoDeContas, categorias ServicoDeCategorias, 
 // WithPrivacidade anexa o serviço de privacidade (LGPD) ao servidor.
 func (s *Server) WithPrivacidade(privacidade ServicoDePrivacidade) *Server {
 	s.privacidade = privacidade
-	return s
-}
-
-// WithRemocaoDeLogin anexa a remoção de auth.users à exclusão de conta.
-func (s *Server) WithRemocaoDeLogin(r RemovedorDeLogin) *Server {
-	s.removerAuth = r
 	return s
 }
 

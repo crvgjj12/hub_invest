@@ -173,7 +173,7 @@ Redefinir a senha por e-mail não substitui o segundo fator.
 Exportação e exclusão da conta estão no contrato da API, mas **ainda não foram implementadas**. O desenho aprovado para a exclusão está em [SEG-1](docs/brain/decisoes/SEG1-exclusao-lgpd.md), com estes limites:
 
 - A exclusão apaga os dados do usuário no schema `app`.
-- **O login (`auth.users`) é removido pela Admin API do Supabase** (decisão D39 A), depois dos dados do schema `app`. Isso exige `SUPABASE_URL` e `HUB_SUPABASE_SERVICE_ROLE` no ambiente do servidor; a chave `service_role` nunca vai ao cliente nem é gravada em commit. Se a remoção do login falhar, a API responde 502 e a exclusão pode ser repetida. Sem essas variáveis, só o schema `app` é apagado, e o usuário deve ser removido **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões.
+- **Ela não apaga o usuário de login (`auth.users`) sozinha.** Pendência: a remoção será feita pela Admin API do Supabase (decisão D39 A do CEO), pelo pacote `internal/authadmin`, com a chave `service_role` só no servidor (nunca no cliente nem em commit). Até a rota ser religada, remova o usuário **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões.
 - **Backups do provedor:** Se o plano contratado tiver backups, eles retêm os dados conforme a política do plano (confirme no painel); no plano gratuito o Supabase não guarda backup acessível — resta o que você mesmo exportou.
 - Arquivos que você mesmo tenha exportado ou copiado não são alcançados pela exclusão.
 
