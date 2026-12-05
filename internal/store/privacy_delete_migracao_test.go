@@ -79,12 +79,15 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 		t.Fatalf("grant hub_privacy_owner to hub_migrator (passo admin): %v", err)
 	}
 
-	// Desfaz a 00009 aplicada pelo superusuário e reaplica como hub_migrator.
-	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 9"); err != nil {
-		t.Fatalf("reset da versão 9: %v", err)
+	// Desfaz a 00009 e a 00010 aplicadas pelo superusuário e reaplica como hub_migrator.
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10)"); err != nil {
+		t.Fatalf("reset das versões 9 e 10: %v", err)
 	}
 	if _, err := amb.pool.Exec(ctx, "drop function if exists app.privacy_delete_my_account() cascade"); err != nil {
 		t.Fatalf("drop função: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, "drop index if exists app.transactions_recorrencia_competencia_uq"); err != nil {
+		t.Fatalf("drop índice 00010: %v", err)
 	}
 	// O bootstrap rodou a 00009 como superusuário e deixou grants no schema
 	// concedidos por ele. Só o grantor revoga, então o hub_migrator não
