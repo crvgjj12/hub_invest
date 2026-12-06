@@ -100,6 +100,8 @@ from app.invoices
 where card_id = $1
 order by competencia desc;
 
+-- Recorrências: ver recorrencias.sql.
+
 -- name: ListInstallmentPlans :many
 select id, user_id, card_id, category_id, total, count, start_number, description, created_at, updated_at
 from app.installment_plans

@@ -16,6 +16,12 @@ type Querier interface {
 	// subtrai, estorno soma; transferencia sai da origem e entra no destino.
 	// Nunca gravado em coluna: saldo em coluna vira duas verdades.
 	AccountBalance(ctx context.Context, accountID pgtype.UUID) (int64, error)
+	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
+	// mês da competência (28/29 em fevereiro, 30 em abril).
+	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
+	// Edição da regra: só altera `planned`. Ocorrência `posted` é histórico.
+	AtualizarOcorrenciasPlanejadas(ctx context.Context, arg AtualizarOcorrenciasPlanejadasParams) (int64, error)
+	AtualizarRecorrencia(ctx context.Context, arg AtualizarRecorrenciaParams) (AppRecurrence, error)
 	// Limite usado por cartão: compras menos estornos, tudo que não foi pago,
 	// inclusive parcelas futuras. O estorno libera limite, então subtrai.
 	CardUsage(ctx context.Context) ([]CardUsageRow, error)
@@ -26,7 +32,13 @@ type Querier interface {
 	// A direção importa: subir a partir da filha não detectaria nada, porque o
 	// vínculo novo ainda não existe no banco neste momento.
 	CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error)
+	// LGPD: confirmação de ocorrência de recorrência (versão em inglês para compatibilidade).
 	ConfirmRecurrenceOccurrence(ctx context.Context, arg ConfirmRecurrenceOccurrenceParams) (ConfirmRecurrenceOccurrenceRow, error)
+	// planned -> posted. Se a linha já estiver posted, o UPDATE não casa e a
+	// consulta devolve zero linhas; quem chama então lê a mesma transação com
+	// ObterOcorrenciaPorCompetencia. Isso faz duas confirmações simultâneas
+	// devolverem a mesma transação, sem erro.
+	ConfirmarOcorrencia(ctx context.Context, arg ConfirmarOcorrenciaParams) (ConfirmarOcorrenciaRow, error)
 	// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
 	// de pai visível, e o relatório por categoria quebraria.
 	ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error)
@@ -43,6 +55,16 @@ type Querier interface {
 	// categoria pertençam ao mesmo usuário.
 	CreateRecurrence(ctx context.Context, arg CreateRecurrenceParams) (CreateRecurrenceRow, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (CreateTransactionRow, error)
+	// Recorrências (B07).
+	//
+	// O filtro por usuário é do RLS (app.recurrences e app.transactions). As
+	// queries de ocorrência escrevem `user_id` explícito porque o insert precisa
+	// dele para o índice único (user_id, recurrence_id, competencia).
+	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
+	// Exclusão da recorrência: as `planned` a partir da competência informada somem
+	// do saldo projetado. As `posted` ficam, porque já aconteceram.
+	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
+	ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
@@ -59,6 +81,9 @@ type Querier interface {
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
 	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
+	// Geração idempotente: o índice único (user_id, recurrence_id, competencia)
+	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
+	InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaParams) (int64, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -78,6 +103,7 @@ type Querier interface {
 	// anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
 	// mesmo com nomes repetidos.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	// Recorrências: ver recorrencias.sql.
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
@@ -90,10 +116,23 @@ type Querier interface {
 	// id desc). O id desempata transações do mesmo instante, que é comum quando
 	// várias são criadas na mesma requisição de importação.
 	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
+	// Paginação por cursor com ordem estável: (created_at desc, id desc). O id
+	// desempata recorrências criadas no mesmo instante.
+	ListarRecorrencias(ctx context.Context, arg ListarRecorrenciasParams) ([]AppRecurrence, error)
 	// Última competência já gerada para esta recorrência.
 	// Não filtra deleted_at: se uma ocorrência foi excluída logicamente, a retomada
 	// continua depois dela sem regredir.
 	MaxCompetenciaRecorrencia(ctx context.Context, recurrenceID pgtype.UUID) (string, error)
+	ObterOcorrenciaPorCompetencia(ctx context.Context, arg ObterOcorrenciaPorCompetenciaParams) (ObterOcorrenciaPorCompetenciaRow, error)
+	ObterRecorrencia(ctx context.Context, id uuid.UUID) (AppRecurrence, error)
+	// Trava a recorrência até o fim da transação. A geração e a edição passam por
+	// aqui: sem a trava, duas gerações simultâneas leem o mesmo "última competência"
+	// e tentam criar as mesmas ocorrências (o índice único barra, mas o erro subiria
+	// como 500 em vez de idempotência).
+	ObterRecorrenciaParaAtualizar(ctx context.Context, id uuid.UUID) (AppRecurrence, error)
+	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
+	// continua ocupando o teto da série e não pode ser recriada.
+	ResumoOcorrencias(ctx context.Context, recurrenceID pgtype.UUID) (ResumoOcorrenciasRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)

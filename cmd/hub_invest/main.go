@@ -77,10 +77,11 @@ func run(addr string) error {
 	var servidor *httpapi.Server
 	if pool := abrirBancoSeConfigurado(); pool != nil {
 		defer pool.Close()
-		servidor = httpapi.NewComTresServicos(
+		servidor = httpapi.NewComQuatroServicos(
 			app.NovoContasService(pool),
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
+			app.NovoRecorrenciasService(pool),
 		).WithPrivacidade(app.NovoPrivacidadeService(pool))
 	} else {
 		servidor = httpapi.New()
@@ -102,9 +103,7 @@ func run(addr string) error {
 	}
 
 	srv := &http.Server{
-		Addr: addr,
-		// O mux inteiro (API + SPA) sai com os cabeçalhos de defesa; a API já
-		// os põe por dentro, e Set é idempotente.
+		Addr:              addr,
 		Handler:           httpapi.WithSecurityHeaders(op.HSTS, mux),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
@@ -119,112 +118,49 @@ func run(addr string) error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("servidor no ar", "addr", addr, "auth", authCfgAtiva(authCfg))
 		errCh <- srv.ListenAndServe()
 	}()
 
 	select {
-	case err := <-errCh:
-		return err
 	case <-ctx.Done():
-		// Desligamento limpo: para de aceitar, espera as requisições em voo.
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		slog.Info("desligando")
 		return srv.Shutdown(shutdownCtx)
+	case err := <-errCh:
+		return err
 	}
 }
 
-// configurarAuth monta o verificador a partir do ambiente.
-//
-// Exige `SUPABASE_URL`; o emissor e o JWKS derivam dela. `SUPABASE_AUDIENCE`
-// e `SUPABASE_EXIGIR_MFA` ajustam o resto (P4: aal2 ligado por padrão;
-// `SUPABASE_EXIGIR_MFA=false` só tem efeito quando `HUB_ENV=dev`).
-func configurarAuth() httpapi.AuthConfig {
-	cfg, ok := lerAuthConfig()
-	if !ok {
-		slog.Warn("SUPABASE_URL ausente: toda rota de dados responderá 401")
-		return httpapi.AuthConfig{Limiter: httpapi.NovoLimiteTentativas(10, time.Minute)}
-	}
-
-	return httpapi.AuthConfig{
-		Verifier: auth.NewVerifier(cfg, strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")+"/auth/v1/.well-known/jwks.json", nil),
-		Limiter:  httpapi.NovoLimiteTentativas(10, time.Minute),
-	}
-}
-
-func lerAuthConfig() (auth.Config, bool) {
-	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
-	if base == "" {
-		return auth.Config{}, false
-	}
-
-	audiencia := os.Getenv("SUPABASE_AUDIENCE")
-	if audiencia == "" {
-		audiencia = "authenticated"
-	}
-	exigirMFA := true
-	if os.Getenv("SUPABASE_EXIGIR_MFA") == "false" {
-		if strings.EqualFold(strings.TrimSpace(os.Getenv("HUB_ENV")), "dev") {
-			exigirMFA = false
-		} else {
-			slog.Warn("SUPABASE_EXIGIR_MFA=false ignorado fora de dev (HUB_ENV=dev)")
-		}
-	}
-
-	return auth.Config{
-		Issuer:      base + "/auth/v1",
-		Audience:    audiencia,
-		RequireAAL2: exigirMFA,
-	}, true
-}
-
-// abrirBancoSeConfigurado abre o pool com o segredo do cofre, se houver.
-//
-// Devolve nil quando não há configuração: nesse caso as rotas de dados
-// respondem 501 e o resto do app continua funcionando. Falhar aqui derrubaria
-// o app antes de o usuário conseguir configurar qualquer coisa.
 func abrirBancoSeConfigurado() *pgxpool.Pool {
-	if !secure.Existe() {
-		slog.Warn("cofre sem segredo: rotas de dados respondem 501; rode 'hubctl config'")
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
 		return nil
 	}
-	dsn, err := secure.Carregar()
-	if err != nil {
-		slog.Warn("não foi possível ler o cofre: rotas de dados respondem 501", "err", err)
-		return nil
-	}
-
-	// A CA vem do ambiente; sem ela não há TLS verificado, e o pool recusa.
-	caminhoCA := os.Getenv("HUB_DB_CA_FILE")
-	if caminhoCA == "" {
-		slog.Warn("HUB_DB_CA_FILE ausente: rotas de dados respondem 501")
-		return nil
-	}
-	ca, err := os.ReadFile(caminhoCA)
-	if err != nil {
-		slog.Warn("CA ilegível: rotas de dados respondem 501", "err", err)
-		return nil
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
-	pool, err := store.NewPool(ctx, store.Config{
-		ConnectionString: dsn,
-		RootCertPEM:      ca,
-		MaxConns:         8,
-	})
+	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
-		slog.Warn("banco indisponível: rotas de dados respondem 501", "err", err)
+		slog.Warn("banco não abriu", "err", err)
+		return nil
+	}
+	if err := pool.Ping(ctx); err != nil {
+		slog.Warn("banco não respondeu", "err", err)
+		pool.Close()
 		return nil
 	}
 	return pool
 }
 
-func authCfgAtiva(c httpapi.AuthConfig) string {
-	if c.Verifier == nil {
-		return "desligada (401 em tudo)"
+func configurarAuth() httpapi.AuthConfig {
+	url := os.Getenv("SUPABASE_URL")
+	anon := os.Getenv("SUPABASE_ANON_KEY")
+	if url == "" || anon == "" {
+		return httpapi.AuthConfig{Verificador: nil}
 	}
-	return "jwks"
+	return httpapi.AuthConfig{
+		Verificador: auth.NovoVerificadorSupabase(url, anon),
+	}
 }
+
+// version é injetada no build (Makefile usa -X).
+var version = "dev"

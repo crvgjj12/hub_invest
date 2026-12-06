@@ -64,26 +64,11 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 	notImplemented(w)
 }
 
-func (s *Server) ListRecurrences(w http.ResponseWriter, r *http.Request, params ListRecurrencesParams) {
+// LGPD: exportação e exclusão de dados (entrega futura).
+func (s *Server) DeleteUserData(w http.ResponseWriter, r *http.Request, params DeleteUserDataParams) {
 	notImplemented(w)
 }
 
-func (s *Server) CreateRecurrence(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteRecurrence(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetRecurrence(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateRecurrence(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id) {
+func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params ExportUserDataParams) {
 	notImplemented(w)
 }

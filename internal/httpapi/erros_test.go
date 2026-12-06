@@ -55,6 +55,7 @@ func TestTodoSentinelaDoAppTemMapeamento(t *testing.T) {
 		"ErrCampoInvalido":  app.ErrCampoInvalido,
 		"ErrConflito":       app.ErrConflito,
 		"ErrCursorInvalido": app.ErrCursorInvalido,
+		"ErrRegraDeNegocio": app.ErrRegraDeNegocio,
 	}
 
 	// Cada sentinela precisa produzir status diferente de 500.

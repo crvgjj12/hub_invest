@@ -23,32 +23,21 @@ const MaxOcorrenciasPorSerie = 60
 // HorizonteMeses é quantos meses à frente a geração alcança a partir de hoje.
 const HorizonteMeses = 12
 
-// TipoRecorrencia é o tipo de uma recorrência.
-type TipoRecorrencia string
-
-const (
-	// RecorrenciaFixa é o valor igual todo mês (aluguel, assinatura).
-	RecorrenciaFixa TipoRecorrencia = "fixa"
-	// RecorrenciaVariavel é o valor estimado, ajustado a cada competência.
-	RecorrenciaVariavel TipoRecorrencia = "variavel"
-)
-
-// Valido informa se o tipo é conhecido.
-func (t TipoRecorrencia) Valido() bool {
-	return t == RecorrenciaFixa || t == RecorrenciaVariavel
-}
-
-// Recurrence é a regra de uma despesa que se repete todo mês.
+// Recurrence é a regra de uma transação que se repete todo mês.
+//
+// A natureza fixa/variável NÃO é tipo de recorrência: ela pertence à categoria
+// (D51 A). A recorrência usa a mesma natureza de transação das demais (income,
+// expense, refund, transfer).
 type Recurrence struct {
-	// Tipo é fixa ou variável.
-	Tipo TipoRecorrencia
+	// Kind é a natureza da transação gerada (income, expense, refund ou transfer).
+	Kind Kind
 	// Valor é o valor previsto por competência, em centavos.
 	Valor Cents
 	// Dia é o dia do mês da competência, de 1 a 31.
 	Dia int
 	// ContaID e CartaoID são exclusivos: exatamente um deve estar preenchido.
-	ContaID  int64
-	CartaoID int64
+	ContaID  string
+	CartaoID string
 	// Inicio e Fim delimitam as competências. Fim zero significa sem fim.
 	Inicio Calendar
 	Fim    Calendar
@@ -61,8 +50,10 @@ func (r Recurrence) TemFim() bool {
 
 // Validate confere a regra inteira.
 func (r Recurrence) Validate() error {
-	if !r.Tipo.Valido() {
-		return fmt.Errorf("%w: %q", ErrRecurrenceKind, string(r.Tipo))
+	switch r.Kind {
+	case KindIncome, KindExpense, KindRefund, KindTransfer:
+	default:
+		return fmt.Errorf("%w: %q", ErrRecurrenceKind, string(r.Kind))
 	}
 	if r.Valor <= 0 {
 		return fmt.Errorf("%w: %d", ErrRecurrenceAmount, r.Valor)
@@ -74,8 +65,8 @@ func (r Recurrence) Validate() error {
 	if r.Dia < 1 || r.Dia > 31 {
 		return fmt.Errorf("%w: dia %d da recorrência", ErrInvalidDay, r.Dia)
 	}
-	if (r.ContaID == 0) == (r.CartaoID == 0) {
-		return fmt.Errorf("%w: conta=%d cartão=%d", ErrRecurrenceAccount, r.ContaID, r.CartaoID)
+	if (r.ContaID == "") == (r.CartaoID == "") {
+		return fmt.Errorf("%w: conta=%q cartão=%q", ErrRecurrenceAccount, r.ContaID, r.CartaoID)
 	}
 	// Inicio invalido antes de comparar: Inicio zero compararia como "antes de
 	// tudo" e geraria 60 competencias a partir do ano 0 sem erro nenhum.

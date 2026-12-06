@@ -411,6 +411,7 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 }
 
 const listInstallmentPlans = `-- name: ListInstallmentPlans :many
+
 select id, user_id, card_id, category_id, total, count, start_number, description, created_at, updated_at
 from app.installment_plans
 where deleted_at is null
@@ -430,6 +431,7 @@ type ListInstallmentPlansRow struct {
 	UpdatedAt   time.Time   `json:"updated_at"`
 }
 
+// Recorrências: ver recorrencias.sql.
 func (q *Queries) ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error) {
 	rows, err := q.db.Query(ctx, listInstallmentPlans)
 	if err != nil {

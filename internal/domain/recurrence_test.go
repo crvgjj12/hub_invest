@@ -12,10 +12,10 @@ func cal(y int, m time.Month) domain.Calendar { return domain.Calendar{Year: y, 
 
 func recorrenciaBase() domain.Recurrence {
 	return domain.Recurrence{
-		Tipo:    domain.RecorrenciaFixa,
+		Kind:    domain.KindExpense,
 		Valor:   10000,
 		Dia:     1,
-		ContaID: 1,
+		ContaID: "conta-1",
 		Inicio:  cal(2026, time.January),
 	}
 }
@@ -26,13 +26,15 @@ func TestRecurrenceValidate(t *testing.T) {
 		muta func(*domain.Recurrence)
 		quer error
 	}{
-		{"tipo desconhecido", func(r *domain.Recurrence) { r.Tipo = "semanal" }, domain.ErrRecurrenceKind},
+		{"tipo desconhecido", func(r *domain.Recurrence) { r.Kind = "semanal" }, domain.ErrRecurrenceKind},
+		// fixa/variável é natureza de categoria, não tipo de recorrência.
+		{"fixa nao e tipo", func(r *domain.Recurrence) { r.Kind = "fixa" }, domain.ErrRecurrenceKind},
 		{"valor zero", func(r *domain.Recurrence) { r.Valor = 0 }, domain.ErrRecurrenceAmount},
 		{"valor negativo", func(r *domain.Recurrence) { r.Valor = -1 }, domain.ErrRecurrenceAmount},
 		{"dia zero", func(r *domain.Recurrence) { r.Dia = 0 }, domain.ErrInvalidDay},
 		{"dia 32", func(r *domain.Recurrence) { r.Dia = 32 }, domain.ErrInvalidDay},
-		{"sem conta nem cartão", func(r *domain.Recurrence) { r.ContaID = 0 }, domain.ErrRecurrenceAccount},
-		{"conta e cartão", func(r *domain.Recurrence) { r.CartaoID = 9 }, domain.ErrRecurrenceAccount},
+		{"sem conta nem cartão", func(r *domain.Recurrence) { r.ContaID = "" }, domain.ErrRecurrenceAccount},
+		{"conta e cartão", func(r *domain.Recurrence) { r.CartaoID = "cartao-9" }, domain.ErrRecurrenceAccount},
 		{"fim antes do início", func(r *domain.Recurrence) {
 			r.Inicio = cal(2026, time.June)
 			r.Fim = cal(2026, time.May)

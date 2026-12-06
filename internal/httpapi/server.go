@@ -20,10 +20,21 @@ var Version = "dev"
 type Server struct {
 	// Serviços. Nil significa "ainda não ligado": as rotas respondem 501 em
 	// vez de fingir sucesso.
-	contas      ServicoDeContas
-	categorias  ServicoDeCategorias
-	transacoes  ServicoDeTransacoes
-	privacidade ServicoDePrivacidade
+	contas       ServicoDeContas
+	categorias   ServicoDeCategorias
+	transacoes   ServicoDeTransacoes
+	recorrencias ServicoDeRecorrencias
+	privacidade  ServicoDePrivacidade
+}
+
+// ServicoDeRecorrencias é o contrato do serviço de recorrências (B07).
+type ServicoDeRecorrencias interface {
+	CriarRecorrencia(ctx context.Context, userID string, in app.RecorrenciaEntrada) (*app.Recorrencia, error)
+	ObterRecorrencia(ctx context.Context, userID string, id uuid.UUID) (*app.Recorrencia, error)
+	ListarRecorrencias(ctx context.Context, userID string, pagina app.Pagina) ([]app.Recorrencia, *app.ProximoCursor, error)
+	EditarRecorrencia(ctx context.Context, userID string, id uuid.UUID, in app.RecorrenciaEdicao) (*app.Recorrencia, error)
+	ExcluirRecorrencia(ctx context.Context, userID string, id uuid.UUID) error
+	ConfirmarOcorrencia(ctx context.Context, userID string, id uuid.UUID, competencia string) (*app.Transacao, error)
 }
 
 // ServicoDePrivacidade é o contrato do serviço de exportação e exclusão LGPD.
@@ -75,6 +86,11 @@ func NewComServicos(contas ServicoDeContas, categorias ServicoDeCategorias) *Ser
 // NewComTresServicos liga contas, categorias e transações.
 func NewComTresServicos(contas ServicoDeContas, categorias ServicoDeCategorias, transacoes ServicoDeTransacoes) *Server {
 	return &Server{contas: contas, categorias: categorias, transacoes: transacoes}
+}
+
+// NewComQuatroServicos liga contas, categorias, transações e recorrências.
+func NewComQuatroServicos(contas ServicoDeContas, categorias ServicoDeCategorias, transacoes ServicoDeTransacoes, recorrencias ServicoDeRecorrencias) *Server {
+	return &Server{contas: contas, categorias: categorias, transacoes: transacoes, recorrencias: recorrencias}
 }
 
 // WithPrivacidade anexa o serviço de privacidade (LGPD) ao servidor.
