@@ -29,8 +29,8 @@ type Cartao struct {
 	ExcluidoEm       *time.Time
 }
 
-// Recorrencia representa uma recorrência para exportação LGPD.
-type Recorrencia struct {
+// RecorrenciaExport representa uma recorrência para exportação LGPD.
+type RecorrenciaExport struct {
 	ID                uuid.UUID
 	ContaID           *uuid.UUID
 	CartaoID          *uuid.UUID
@@ -55,7 +55,7 @@ type ExportacaoDados struct {
 	Categorias   []Categoria
 	Transacoes   []Transacao
 	Cartoes      []Cartao
-	Recorrencias []Recorrencia
+	Recorrencias []RecorrenciaExport
 }
 
 // PrivacidadeService implementa exportação e exclusão LGPD.
@@ -77,7 +77,7 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		Categorias:   make([]Categoria, 0),
 		Transacoes:   make([]Transacao, 0),
 		Cartoes:      make([]Cartao, 0),
-		Recorrencias: make([]Recorrencia, 0),
+		Recorrencias: make([]RecorrenciaExport, 0),
 	}
 
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -218,7 +218,7 @@ func listarCartoesExport(ctx context.Context, tx pgx.Tx) ([]Cartao, error) {
 	return out, rows.Err()
 }
 
-func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]Recorrencia, error) {
+func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]RecorrenciaExport, error) {
 	rows, err := tx.Query(ctx, `
 		select id, account_id, card_id, category_id, kind, amount, description,
 		       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
@@ -231,9 +231,9 @@ func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]Recorrencia, er
 	}
 	defer rows.Close()
 
-	out := make([]Recorrencia, 0)
+	out := make([]RecorrenciaExport, 0)
 	for rows.Next() {
-		var r Recorrencia
+		var r RecorrenciaExport
 		if err := rows.Scan(
 			&r.ID, &r.ContaID, &r.CartaoID, &r.CategoriaID, &r.Tipo, &r.Valor, &r.Descricao,
 			&r.DiaDoMes, &r.CompetenciaInicio, &r.CompetenciaFim, &r.Ativa,

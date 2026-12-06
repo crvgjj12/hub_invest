@@ -42,7 +42,7 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 	}
 	recorrencias := make([]Recurrence, 0, len(dados.Recorrencias))
 	for _, rec := range dados.Recorrencias {
-		recorrencias = append(recorrencias, recorrenciaParaContrato(rec))
+		recorrencias = append(recorrencias, recorrenciaExportParaContrato(rec))
 	}
 
 	writeJSON(w, http.StatusOK, UserDataExport{
@@ -116,7 +116,7 @@ func cartaoParaContrato(c app.Cartao) Card {
 	return out
 }
 
-func recorrenciaParaContrato(r app.Recorrencia) Recurrence {
+func recorrenciaExportParaContrato(r app.RecorrenciaExport) Recurrence {
 	out := Recurrence{
 		Id:               r.ID,
 		Kind:             TransactionKind(r.Tipo),

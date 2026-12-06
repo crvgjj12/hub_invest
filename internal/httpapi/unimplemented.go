@@ -63,12 +63,3 @@ func (s *Server) PreviewInstallments(w http.ResponseWriter, r *http.Request) {
 func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
-
-// LGPD: exportação e exclusão de dados (entrega futura).
-func (s *Server) DeleteUserData(w http.ResponseWriter, r *http.Request, params DeleteUserDataParams) {
-	notImplemented(w)
-}
-
-func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params ExportUserDataParams) {
-	notImplemented(w)
-}
