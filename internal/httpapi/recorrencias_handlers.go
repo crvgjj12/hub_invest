@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -14,6 +15,13 @@ import (
 // Ordem de checagem igual à das transações: sessão primeiro (401), serviço
 // desligado depois (501), e só então o corpo. Assim um cliente sem token nunca
 // chega ao serviço.
+
+// respostaCorpoInvalido devolve 400 com mensagem fixa. O texto do decoder vai só
+// para o log do servidor, nunca para o cliente (item 4 da #734).
+func respostaCorpoInvalido(w http.ResponseWriter, err error) {
+	slog.Warn("corpo JSON inválido em recorrências", slog.String("erro", err.Error()))
+	WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+}
 
 // ListRecurrences devolve uma página de recorrências.
 func (s *Server) ListRecurrences(w http.ResponseWriter, r *http.Request, params ListRecurrencesParams) {
@@ -60,7 +68,7 @@ func (s *Server) CreateRecurrence(w http.ResponseWriter, r *http.Request) {
 
 	var corpo RecurrenceCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		respostaCorpoInvalido(w, err)
 		return
 	}
 
@@ -142,7 +150,7 @@ func (s *Server) UpdateRecurrence(w http.ResponseWriter, r *http.Request, id Id)
 
 	var corpo RecurrenceUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		respostaCorpoInvalido(w, err)
 		return
 	}
 
@@ -214,7 +222,7 @@ func (s *Server) ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id
 
 	var corpo RecurrenceConfirm
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		respostaCorpoInvalido(w, err)
 		return
 	}
 
