@@ -65,6 +65,7 @@ type Querier interface {
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
 	ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
+	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	GetRecurrence(ctx context.Context, id uuid.UUID) (GetRecurrenceRow, error)
@@ -93,7 +94,9 @@ type Querier interface {
 	// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
 	// e refletido no contrato).
 	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error)
-	ListCards(ctx context.Context) ([]ListCardsRow, error)
+	// Paginação por cursor, com ordem estável: (name, id). `limite` nunca passa
+	// de 200 (validado na aplicação).
+	ListCards(ctx context.Context, arg ListCardsParams) ([]ListCardsRow, error)
 	// Categorias, cartões, faturas, recorrências e parcelamentos.
 	//
 	// Como em accounts.sql, o filtro por usuário NÃO aparece: quem filtra é a
@@ -133,6 +136,7 @@ type Querier interface {
 	// continua ocupando o teto da série e não pode ser recriada.
 	ResumoOcorrencias(ctx context.Context, recurrenceID pgtype.UUID) (ResumoOcorrenciasRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteCard(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
@@ -145,6 +149,9 @@ type Querier interface {
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
+	// Campos nulos não mudam. `limpar_conta` é o único jeito de desvincular a
+	// conta de pagamento: null no corpo significa "não mexer" (contrato PATCH).
+	UpdateCard(ctx context.Context, arg UpdateCardParams) (UpdateCardRow, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)

@@ -70,15 +70,49 @@ with recursive ascendentes as (
 select exists (select 1 from ascendentes where ascendentes.id = sqlc.arg('filha')::uuid);
 
 -- name: ListCards :many
+-- Paginação por cursor, com ordem estável: (name, id). `limite` nunca passa
+-- de 200 (validado na aplicação).
 select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
 from app.cards
 where deleted_at is null
-order by name;
+  and (
+    sqlc.narg('cursor_name')::text is null
+    or (name, id) > (sqlc.narg('cursor_name')::text, sqlc.narg('cursor_id')::uuid)
+  )
+order by name, id
+limit sqlc.arg('limite');
 
 -- name: CreateCard :one
 insert into app.cards (user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day)
 values ($1, $2, $3, $4, $5, $6, $7)
 returning id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at;
+
+-- name: GetCard :one
+select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
+from app.cards
+where id = $1 and deleted_at is null;
+
+-- name: UpdateCard :one
+-- Campos nulos não mudam. `limpar_conta` é o único jeito de desvincular a
+-- conta de pagamento: null no corpo significa "não mexer" (contrato PATCH).
+update app.cards
+set name = coalesce(sqlc.narg('name'), name),
+    brand = coalesce(sqlc.narg('brand'), brand),
+    credit_limit = coalesce(sqlc.narg('credit_limit'), credit_limit),
+    closing_day = coalesce(sqlc.narg('closing_day'), closing_day),
+    due_day = coalesce(sqlc.narg('due_day'), due_day),
+    payment_account_id = case
+      when sqlc.arg('limpar_conta')::boolean then null
+      else coalesce(sqlc.narg('payment_account_id'), payment_account_id)
+    end,
+    updated_at = now()
+where id = sqlc.arg('id') and deleted_at is null
+returning id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at;
+
+-- name: SoftDeleteCard :execrows
+update app.cards
+set deleted_at = now(), updated_at = now()
+where id = $1 and deleted_at is null;
 
 -- name: GetInvoice :one
 select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at

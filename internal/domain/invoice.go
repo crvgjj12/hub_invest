@@ -133,6 +133,28 @@ func (ref InvoiceRef) DueDate(card Card) (time.Time, error) {
 	return time.Date(ref.Competencia.Year, ref.Competencia.Month, day, 0, 0, 0, 0, time.UTC), nil
 }
 
+// BestPurchaseDay devolve o melhor dia de compra do cartão no mês `hoje`: o
+// dia do fechamento (ajustado ao mês). Uma compra nesse dia ou depois cai na
+// fatura seguinte, que é o maior prazo de pagamento.
+//
+// A competência sai de InvoiceFor, para a regra D1 existir num lugar só.
+// Função pura: o handler passa o mês atual.
+func BestPurchaseDay(card Card, hoje Calendar) (day int, next Calendar, err error) {
+	if err := card.validate(); err != nil {
+		return 0, Calendar{}, err
+	}
+	dia, err := hoje.ClampDay(card.ClosingDay)
+	if err != nil {
+		return 0, Calendar{}, err
+	}
+	compra := time.Date(hoje.Year, hoje.Month, dia, 0, 0, 0, 0, time.UTC)
+	ref, err := InvoiceFor(card, Purchase{Date: compra})
+	if err != nil {
+		return 0, Calendar{}, err
+	}
+	return dia, ref.Competencia, nil
+}
+
 // Kind é o tipo de um lançamento.
 type Kind string
 

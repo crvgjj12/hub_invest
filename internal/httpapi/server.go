@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
+	"github.com/crvgjj12/hub_invest/internal/domain"
 )
 
 // Version é informada pelo main no build.
@@ -25,6 +26,17 @@ type Server struct {
 	transacoes   ServicoDeTransacoes
 	recorrencias ServicoDeRecorrencias
 	privacidade  ServicoDePrivacidade
+	cartoes      ServicoDeCartoes
+}
+
+// ServicoDeCartoes é o contrato do serviço de cartões (B08).
+type ServicoDeCartoes interface {
+	ListarCartoes(ctx context.Context, userID string, pagina app.Pagina) ([]app.Cartao, *app.ProximoCursor, error)
+	ObterCartao(ctx context.Context, userID string, id uuid.UUID) (*app.Cartao, error)
+	CriarCartao(ctx context.Context, userID string, in app.CartaoEntrada) (*app.Cartao, error)
+	EditarCartao(ctx context.Context, userID string, id uuid.UUID, in app.CartaoEdicao) (*app.Cartao, error)
+	ExcluirCartao(ctx context.Context, userID string, id uuid.UUID) error
+	MelhorDiaDeCompra(ctx context.Context, userID string, id uuid.UUID, hoje domain.Calendar) (app.MelhorDia, error)
 }
 
 // ServicoDeRecorrencias é o contrato do serviço de recorrências (B07).
@@ -96,6 +108,13 @@ func NewComQuatroServicos(contas ServicoDeContas, categorias ServicoDeCategorias
 // WithPrivacidade anexa o serviço de privacidade (LGPD) ao servidor.
 func (s *Server) WithPrivacidade(privacidade ServicoDePrivacidade) *Server {
 	s.privacidade = privacidade
+	return s
+}
+
+// ComCartoes anexa o serviço de cartões (B08). Sem ele, as rotas de cartão
+// respondem 501.
+func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
+	s.cartoes = cartoes
 	return s
 }
 

@@ -218,6 +218,43 @@ func (q *Queries) CreateInstallmentPlan(ctx context.Context, arg CreateInstallme
 	return i, err
 }
 
+const getCard = `-- name: GetCard :one
+select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
+from app.cards
+where id = $1 and deleted_at is null
+`
+
+type GetCardRow struct {
+	ID               uuid.UUID   `json:"id"`
+	UserID           uuid.UUID   `json:"user_id"`
+	PaymentAccountID pgtype.UUID `json:"payment_account_id"`
+	Name             string      `json:"name"`
+	Brand            pgtype.Text `json:"brand"`
+	CreditLimit      int64       `json:"credit_limit"`
+	ClosingDay       int32       `json:"closing_day"`
+	DueDay           int32       `json:"due_day"`
+	CreatedAt        time.Time   `json:"created_at"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+}
+
+func (q *Queries) GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error) {
+	row := q.db.QueryRow(ctx, getCard, id)
+	var i GetCardRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.PaymentAccountID,
+		&i.Name,
+		&i.Brand,
+		&i.CreditLimit,
+		&i.ClosingDay,
+		&i.DueDay,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getCategory = `-- name: GetCategory :one
 select id, user_id, parent_id, name, kind, nature, color, created_at, updated_at
 from app.categories
@@ -285,8 +322,19 @@ const listCards = `-- name: ListCards :many
 select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
 from app.cards
 where deleted_at is null
-order by name
+  and (
+    $1::text is null
+    or (name, id) > ($1::text, $2::uuid)
+  )
+order by name, id
+limit $3
 `
+
+type ListCardsParams struct {
+	CursorName pgtype.Text `json:"cursor_name"`
+	CursorID   pgtype.UUID `json:"cursor_id"`
+	Limite     int32       `json:"limite"`
+}
 
 type ListCardsRow struct {
 	ID               uuid.UUID   `json:"id"`
@@ -301,8 +349,10 @@ type ListCardsRow struct {
 	UpdatedAt        time.Time   `json:"updated_at"`
 }
 
-func (q *Queries) ListCards(ctx context.Context) ([]ListCardsRow, error) {
-	rows, err := q.db.Query(ctx, listCards)
+// Paginação por cursor, com ordem estável: (name, id). `limite` nunca passa
+// de 200 (validado na aplicação).
+func (q *Queries) ListCards(ctx context.Context, arg ListCardsParams) ([]ListCardsRow, error) {
+	rows, err := q.db.Query(ctx, listCards, arg.CursorName, arg.CursorID, arg.Limite)
 	if err != nil {
 		return nil, err
 	}
@@ -500,6 +550,20 @@ func (q *Queries) ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]A
 	return items, nil
 }
 
+const softDeleteCard = `-- name: SoftDeleteCard :execrows
+update app.cards
+set deleted_at = now(), updated_at = now()
+where id = $1 and deleted_at is null
+`
+
+func (q *Queries) SoftDeleteCard(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteCard, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const softDeleteCategory = `-- name: SoftDeleteCategory :execrows
 update app.categories
 set deleted_at = now(), updated_at = now()
@@ -512,6 +576,75 @@ func (q *Queries) SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const updateCard = `-- name: UpdateCard :one
+update app.cards
+set name = coalesce($1, name),
+    brand = coalesce($2, brand),
+    credit_limit = coalesce($3, credit_limit),
+    closing_day = coalesce($4, closing_day),
+    due_day = coalesce($5, due_day),
+    payment_account_id = case
+      when $6::boolean then null
+      else coalesce($7, payment_account_id)
+    end,
+    updated_at = now()
+where id = $8 and deleted_at is null
+returning id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
+`
+
+type UpdateCardParams struct {
+	Name             pgtype.Text `json:"name"`
+	Brand            pgtype.Text `json:"brand"`
+	CreditLimit      pgtype.Int8 `json:"credit_limit"`
+	ClosingDay       pgtype.Int4 `json:"closing_day"`
+	DueDay           pgtype.Int4 `json:"due_day"`
+	LimparConta      bool        `json:"limpar_conta"`
+	PaymentAccountID pgtype.UUID `json:"payment_account_id"`
+	ID               uuid.UUID   `json:"id"`
+}
+
+type UpdateCardRow struct {
+	ID               uuid.UUID   `json:"id"`
+	UserID           uuid.UUID   `json:"user_id"`
+	PaymentAccountID pgtype.UUID `json:"payment_account_id"`
+	Name             string      `json:"name"`
+	Brand            pgtype.Text `json:"brand"`
+	CreditLimit      int64       `json:"credit_limit"`
+	ClosingDay       int32       `json:"closing_day"`
+	DueDay           int32       `json:"due_day"`
+	CreatedAt        time.Time   `json:"created_at"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+}
+
+// Campos nulos não mudam. `limpar_conta` é o único jeito de desvincular a
+// conta de pagamento: null no corpo significa "não mexer" (contrato PATCH).
+func (q *Queries) UpdateCard(ctx context.Context, arg UpdateCardParams) (UpdateCardRow, error) {
+	row := q.db.QueryRow(ctx, updateCard,
+		arg.Name,
+		arg.Brand,
+		arg.CreditLimit,
+		arg.ClosingDay,
+		arg.DueDay,
+		arg.LimparConta,
+		arg.PaymentAccountID,
+		arg.ID,
+	)
+	var i UpdateCardRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.PaymentAccountID,
+		&i.Name,
+		&i.Brand,
+		&i.CreditLimit,
+		&i.ClosingDay,
+		&i.DueDay,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateCategory = `-- name: UpdateCategory :one

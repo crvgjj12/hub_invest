@@ -8,30 +8,6 @@ import "net/http"
 // tipos e montar mocks, e o comportamento chega nas tarefas B05–B13.
 // O middleware de autenticação responde 401 antes disso, até a B02.
 
-func (s *Server) ListCards(w http.ResponseWriter, r *http.Request, params ListCardsParams) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateCard(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteCard(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetCard(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateCard(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetBestPurchaseDay(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
 func (s *Server) ListInvoices(w http.ResponseWriter, r *http.Request, id Id, params ListInvoicesParams) {
 	notImplemented(w)
 }
