@@ -32,7 +32,6 @@ type Querier interface {
 	// A direção importa: subir a partir da filha não detectaria nada, porque o
 	// vínculo novo ainda não existe no banco neste momento.
 	CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error)
-	// LGPD: confirmação de ocorrência de recorrência (versão em inglês para compatibilidade).
 	ConfirmRecurrenceOccurrence(ctx context.Context, arg ConfirmRecurrenceOccurrenceParams) (ConfirmRecurrenceOccurrenceRow, error)
 	// planned -> posted. Se a linha já estiver posted, o UPDATE não casa e a
 	// consulta devolve zero linhas; quem chama então lê a mesma transação com
@@ -79,11 +78,11 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
-	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
-	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	// Geração idempotente: o índice único (user_id, recurrence_id, competencia)
 	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
 	InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaParams) (int64, error)
+	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
+	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
