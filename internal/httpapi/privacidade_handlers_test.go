@@ -39,7 +39,7 @@ func (p *privacidadeFalsa) ExportarDados(ctx context.Context, userID string) (*a
 		Categorias:   []app.Categoria{},
 		Transacoes:   []app.Transacao{},
 		Cartoes:      []app.Cartao{},
-		Recorrencias: []app.Recorrencia{},
+		Recorrencias: []app.RecorrenciaExport{},
 	}, nil
 }
 
@@ -119,7 +119,7 @@ func TestExportUserData_Sucesso(t *testing.T) {
 				Cartoes: []app.Cartao{
 					{ID: cardID, ContaPagamentoID: &contaID, Nome: "Visa", LimiteCredito: 500000, DiaFechamento: 5, DiaVencimento: 12, CriadoEm: agora, AtualizadoEm: agora},
 				},
-				Recorrencias: []app.Recorrencia{
+				Recorrencias: []app.RecorrenciaExport{
 					{ID: recID, ContaID: &contaID, Tipo: "expense", Valor: 10000, DiaDoMes: 10, CompetenciaInicio: "2026-01", Ativa: true, CriadaEm: agora, AtualizadaEm: agora},
 				},
 			},
