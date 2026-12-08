@@ -115,6 +115,9 @@ func AvailableLimit(limit Cents, cardID string, txs []Transaction) (Cents, error
 			delta = t.Amount
 		case KindRefund:
 			delta = -t.Amount
+		case KindTransfer:
+			// Pagamento de fatura devolve o limite usado do cartão.
+			delta = -t.Amount
 		default:
 			continue
 		}
@@ -125,6 +128,28 @@ func AvailableLimit(limit Cents, cardID string, txs []Transaction) (Cents, error
 		}
 	}
 	return addChecked(limit, -usado)
+}
+
+// InvoicePaid devolve quanto de uma fatura já foi pago numa competência.
+//
+// Soma os pagamentos de fatura (transfer conta -> cartão), só posted.
+// O "em aberto" não é função: é max(total - pago, 0), calculado no serviço.
+func InvoicePaid(cardID string, competencia Calendar, txs []Transaction) (Cents, error) {
+	var pago Cents
+	for _, t := range txs {
+		if t.Kind != KindTransfer || t.CardID != cardID || t.Competencia != competencia || t.Status == StatusPlanned {
+			continue
+		}
+		if err := t.Validate(); err != nil {
+			return 0, err
+		}
+		var err error
+		pago, err = addChecked(pago, t.Amount)
+		if err != nil {
+			return 0, err
+		}
+	}
+	return pago, nil
 }
 
 // InvoiceTotal devolve o total da fatura de um cartão numa competência.

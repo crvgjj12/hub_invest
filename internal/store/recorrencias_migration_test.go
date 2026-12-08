@@ -148,8 +148,8 @@ func TestMigration00010FalhaComDuplicataPrevia(t *testing.T) {
 		t.Fatalf("drop index: %v", err)
 	}
 	if _, err := amb.pool.Exec(ctx,
-		"delete from goose_db_version where version_id = 10"); err != nil {
-		t.Fatalf("reset versão 10: %v", err)
+		"delete from goose_db_version where version_id in (10, 11)"); err != nil {
+		t.Fatalf("reset versões 10 e 11: %v", err)
 	}
 
 	semearRecorrencia(t, ctx, amb, userA, "2026-01")

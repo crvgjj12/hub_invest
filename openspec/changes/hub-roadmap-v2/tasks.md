@@ -10,7 +10,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 ## Fase 1 — Recorrências e cartões
 - [ ] #35 B07 recorrências (fila atual)
 - [x] H01 (backend) B08: cartões — CRUD + melhor dia de compra na API
-- [ ] H02 (backend) B08: pagamento de fatura no banco e no domínio (ADR-003)
+- [x] H02 (backend) B08: pagamento de fatura no banco e no domínio (ADR-003)
 - [ ] H03 (backend) B08: faturas na API (listar, pagar, limite disponível)
 - [ ] H04 (frontend) Tela de cartões e faturas
 - [ ] H05 (ops) Rodar `internal/store` com Docker e registrar 0 SKIP

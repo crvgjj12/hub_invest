@@ -176,7 +176,9 @@ type Transaction struct {
 	// AccountID e CardID: no máximo um é preenchido (conta ou cartão).
 	AccountID string
 	CardID    string
-	// TransferAccountID é o destino de uma transferência.
+	// InvoiceID é a fatura paga por um pagamento de fatura (transfer conta -> cartão).
+	InvoiceID string
+	// TransferAccountID é o destino de uma transferência entre contas.
 	TransferAccountID string
 	Status            Status
 }
@@ -205,8 +207,25 @@ func (t Transaction) Validate() error {
 		return fmt.Errorf("%w: status %q", ErrUnknownKind, t.Status)
 	}
 	if t.Kind == KindTransfer {
-		if t.AccountID == "" || t.TransferAccountID == "" {
-			return errors.New("transferência exige conta de origem e destino")
+		if t.AccountID == "" {
+			return errors.New("transferência exige conta de origem")
+		}
+		// Pagamento de fatura: conta -> cartão, com a fatura paga.
+		if t.CardID != "" {
+			if t.TransferAccountID != "" {
+				return errors.New("pagamento de fatura não tem conta de destino")
+			}
+			if t.InvoiceID == "" {
+				return errors.New("pagamento de fatura exige a fatura")
+			}
+			return nil
+		}
+		// Transferência entre contas.
+		if t.InvoiceID != "" {
+			return errors.New("transferência entre contas não aponta fatura")
+		}
+		if t.TransferAccountID == "" {
+			return errors.New("transferência exige conta de destino")
 		}
 		if t.AccountID == t.TransferAccountID {
 			return errors.New("transferência exige contas diferentes")
