@@ -7,6 +7,7 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -196,9 +197,14 @@ func ecdsaDeJWK(crv, xB64, yB64 string) (*ecdsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ecdsa.PublicKey{
-		Curve: curva,
-		X:     new(big.Int).SetBytes(xBytes),
-		Y:     new(big.Int).SetBytes(yBytes),
-	}, nil
+	// Ponto nao comprimido (0x04 || X || Y), cada coordenada com o tamanho da curva.
+	tam := (curva.Params().BitSize + 7) / 8
+	if len(xBytes) > tam || len(yBytes) > tam {
+		return nil, errors.New("coordenada maior que a curva")
+	}
+	ponto := make([]byte, 1+2*tam)
+	ponto[0] = 4
+	copy(ponto[1+tam-len(xBytes):1+tam], xBytes)
+	copy(ponto[1+2*tam-len(yBytes):], yBytes)
+	return ecdsa.ParseUncompressedPublicKey(curva, ponto)
 }

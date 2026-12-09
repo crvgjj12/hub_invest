@@ -95,10 +95,7 @@ func aplicarDACLRestrita(caminho string, diretorio bool) (int, error) {
 // sidDoUsuarioAtual devolve o SID do dono do processo.
 func sidDoUsuarioAtual() (*windows.SID, error) {
 	var token windows.Token
-	proc, err := windows.GetCurrentProcess()
-	if err != nil {
-		return nil, fmt.Errorf("processo atual: %w", err)
-	}
+	proc := windows.CurrentProcess()
 	if err := windows.OpenProcessToken(proc, windows.TOKEN_QUERY, &token); err != nil {
 		return nil, fmt.Errorf("abrir token: %w", err)
 	}

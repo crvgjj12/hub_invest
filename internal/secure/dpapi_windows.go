@@ -5,6 +5,7 @@ package secure
 import (
 	"errors"
 	"fmt"
+	"math"
 	"syscall"
 	"unsafe"
 )
@@ -23,11 +24,15 @@ type dataBlob struct {
 	pbData *byte
 }
 
-func novoBlob(b []byte) *dataBlob {
+func novoBlob(b []byte) (*dataBlob, error) {
 	if len(b) == 0 {
-		return &dataBlob{}
+		return &dataBlob{}, nil
 	}
-	return &dataBlob{cbData: uint32(len(b)), pbData: &b[0]}
+	n := uint64(len(b))
+	if n > math.MaxUint32 {
+		return nil, errors.New("dado grande demais para DPAPI")
+	}
+	return &dataBlob{cbData: uint32(n), pbData: &b[0]}, nil
 }
 
 func (b *dataBlob) bytes() []byte {
@@ -49,12 +54,18 @@ func proteger(claro []byte) ([]byte, error) {
 	if len(claro) == 0 {
 		return nil, errors.New("dado vazio")
 	}
-	in := novoBlob(claro)
+	in, err := novoBlob(claro)
+	if err != nil {
+		return nil, err
+	}
 	var out dataBlob
 
 	// A entropia extra amarra o blob a este app: outro programa do mesmo
 	// usuário não decifra só com DPAPI.
-	entropia := novoBlob([]byte("hub_invest.v1"))
+	entropia, err := novoBlob([]byte("hub_invest.v1"))
+	if err != nil {
+		return nil, err
+	}
 
 	ret, _, err := procCryptProtectData.Call(
 		uintptr(unsafe.Pointer(in)),
@@ -82,9 +93,15 @@ func desproteger(cifrado []byte) ([]byte, error) {
 	if len(cifrado) == 0 {
 		return nil, errors.New("dado vazio")
 	}
-	in := novoBlob(cifrado)
+	in, err := novoBlob(cifrado)
+	if err != nil {
+		return nil, err
+	}
 	var out dataBlob
-	entropia := novoBlob([]byte("hub_invest.v1"))
+	entropia, err := novoBlob([]byte("hub_invest.v1"))
+	if err != nil {
+		return nil, err
+	}
 
 	ret, _, err := procCryptUnprotectData.Call(
 		uintptr(unsafe.Pointer(in)),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -224,6 +225,9 @@ func (s *TransacoesService) ListarTransacoes(ctx context.Context, userID string,
 		return nil, nil, err
 	}
 	limite := normalizarLimite(pagina.Limite)
+	if limite < 0 || limite >= math.MaxInt32 {
+		return nil, nil, fmt.Errorf("%w: limite de pagina fora da faixa", ErrRegraDeNegocio)
+	}
 
 	cursorData, cursorCriada, cursorID, err := decodificarCursorTransacao(pagina.Cursor)
 	if err != nil {

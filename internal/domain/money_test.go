@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -129,5 +130,24 @@ func TestSemFloatNoArquivoDeDinheiro(t *testing.T) {
 	}
 	if total != 1234000 {
 		t.Fatalf("soma inteira errada: %d", total)
+	}
+}
+
+// Limites de int64: o resultado precisa ser identico ao da formula antiga
+// (uint64(-(c+1)) + 1 para negativos), inclusive em MinInt64.
+func TestFormatBRL_LimitesInt64(t *testing.T) {
+	casos := []struct {
+		in   domain.Cents
+		want string
+	}{
+		{domain.Cents(math.MinInt64), "-R$ 92.233.720.368.547.758,08"},
+		{-1, "-R$ 0,01"},
+		{0, "R$ 0,00"},
+		{domain.Cents(math.MaxInt64), "R$ 92.233.720.368.547.758,07"},
+	}
+	for _, c := range casos {
+		if got := domain.FormatBRL(c.in); got != c.want {
+			t.Errorf("FormatBRL(%d) = %q, quer %q", int64(c.in), got, c.want)
+		}
 	}
 }

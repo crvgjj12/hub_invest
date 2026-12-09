@@ -194,7 +194,13 @@ func validThousands(s string, allowEmpty bool) bool {
 func FormatBRL(c Cents) string {
 	var magnitude uint64
 	if c < 0 {
-		magnitude = uint64(-(c + 1)) + 1
+		// -(c+1) fica em [0, MaxInt64] para todo c < 0 (inclusive MinInt64),
+		// entao a checagem abaixo sempre vale; ela existe para o cast ser provado.
+		neg := -(c + 1)
+		if neg < 0 {
+			return "R$ 0,00"
+		}
+		magnitude = uint64(neg) + 1
 	} else {
 		magnitude = uint64(c)
 	}
