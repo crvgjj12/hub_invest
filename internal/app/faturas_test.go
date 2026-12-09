@@ -8,9 +8,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
+	"github.com/crvgjj12/hub_invest/internal/store"
+	"github.com/crvgjj12/hub_invest/internal/store/sqldb"
 )
 
 // relogioDeTeste fixa "hoje" depois do fechamento de 2026-03 (20/02).
@@ -187,6 +190,102 @@ func TestFaturasConcorrenciaPagamentoNaoPassaDoAberto(t *testing.T) {
 		where card_id = $1 and kind = 'transfer' and deleted_at is null`, cartao).Scan(&pago)
 	if err != nil || pago != 6000 {
 		t.Fatalf("pago no banco = %d (%v), quer 6000", pago, err)
+	}
+}
+
+// TestFaturasPagamentoEsperaATravaDaFatura prova o lock de forma
+// determinística, sem depender de corrida: a transação A segura a linha da
+// fatura (`for update`) e o pagamento B precisa ficar ESPERANDO por ela (o
+// Postgres mostra um backend em wait_event_type=Lock). Só depois que A
+// commita (e já tendo pago 60 dos 100) B prossegue, enxerga o pago de A e é
+// recusado com regra_violada. Sem `for update` em GetInvoiceForUpdate, B não
+// espera: termina antes do commit de A e o teste falha.
+func TestFaturasPagamentoEsperaATravaDaFatura(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := faturasSvc(amb)
+	cartao, _ := criarCartao(t, ctx, amb, "Trava")
+	conta := criarConta(t, ctx, amb, "Corrente")
+	compraNoCartao(t, ctx, amb, cartao, 10000)
+	if _, _, err := svc.ListarFaturas(ctx, userA, parseUUID(t, cartao), app.Pagina{}, app.FiltroFaturas{}); err != nil {
+		t.Fatalf("listar: %v", err)
+	}
+
+	travada := make(chan struct{})
+	liberar := make(chan struct{})
+	doneA := make(chan error, 1)
+	go func() {
+		doneA <- store.WithUser(ctx, amb.app, userA, func(tx pgx.Tx) error {
+			q := sqldb.New(tx)
+			linha, err := q.GetInvoiceForUpdate(ctx, sqldb.GetInvoiceForUpdateParams{
+				CardID: parseUUID(t, cartao), Competencia: "2026-03",
+			})
+			if err != nil {
+				return err
+			}
+			close(travada)
+			<-liberar
+			// A paga 60 antes de commitar.
+			_, err = tx.Exec(ctx, `insert into app.transactions
+				(user_id, account_id, card_id, invoice_id, kind, status, amount, description, occurred_on, competencia)
+				values ($1, $2, $3, $4, 'transfer', 'posted', 6000, 'A', '2026-03-01', '2026-03')`,
+				userA, conta, cartao, linha.ID)
+			return err
+		})
+	}()
+	select {
+	case <-travada:
+	case err := <-doneA:
+		t.Fatalf("A terminou sem travar: %v", err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("A não conseguiu travar a fatura")
+	}
+
+	doneB := make(chan error, 1)
+	go func() {
+		_, err := svc.PagarFatura(ctx, userA, parseUUID(t, cartao), "2026-03",
+			app.PagamentoFatura{ContaID: parseUUID(t, conta), Valor: 6000, Data: "2026-03-02"})
+		doneB <- err
+	}()
+
+	// B tem de aparecer esperando um lock no Postgres, e NÃO ter terminado.
+	esperando := false
+	limite := time.Now().Add(10 * time.Second)
+	for time.Now().Before(limite) && !esperando {
+		select {
+		case err := <-doneB:
+			close(liberar)
+			<-doneA
+			t.Fatalf("B terminou (%v) enquanto A segurava a fatura: a trava não existe", err)
+		default:
+		}
+		var n int
+		if err := amb.super.QueryRow(ctx, `
+			select count(*) from pg_stat_activity
+			where wait_event_type = 'Lock' and datname = current_database()`).Scan(&n); err != nil {
+			t.Fatalf("pg_stat_activity: %v", err)
+		}
+		esperando = n > 0
+		if !esperando {
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+	if !esperando {
+		close(liberar)
+		t.Fatal("nenhum backend esperando lock: B não ficou preso na fatura de A")
+	}
+
+	close(liberar)
+	if err := <-doneA; err != nil {
+		t.Fatalf("A: %v", err)
+	}
+	select {
+	case err := <-doneB:
+		if !errors.Is(err, app.ErrRegraDeNegocio) {
+			t.Fatalf("B depois do commit de A = %v, quer ErrRegraDeNegocio", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("B não terminou depois que A commitou")
 	}
 }
 
