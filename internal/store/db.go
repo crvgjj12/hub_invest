@@ -58,7 +58,7 @@ func sanitizeText(msg string) string {
 		msg = msg[:i] + "[connection string removida]"
 	}
 
-	// 2. `user=<nome>` e `database=<nome>`.
+	// 2. `user=<nome>`, `database=<nome>`, e formato do Postgres `user "<nome>"` / `database "<nome>"`.
 	for _, chave := range []string{"user=", "database="} {
 		if i := strings.Index(msg, chave); i >= 0 {
 			ini := i + len(chave)
@@ -69,8 +69,28 @@ func sanitizeText(msg string) string {
 			msg = msg[:ini] + "redacted" + msg[fim:]
 		}
 	}
+	for _, chave := range []string{`user "`, `database "`} {
+		if i := strings.Index(msg, chave); i >= 0 {
+			ini := i + len(chave)
+			if relFim := strings.IndexByte(msg[ini:], '"'); relFim >= 0 {
+				msg = msg[:ini] + "redacted" + msg[ini+relFim:]
+			}
+		}
+	}
 
-	// 3. Endereços host:porta (IPv4/dns) e (host) entre parênteses.
+	// 3. `lookup <host>:` de erros de resolução DNS (`net.DNSError`).
+	if i := strings.Index(msg, "lookup "); i >= 0 {
+		ini := i + len("lookup ")
+		fim := ini
+		for fim < len(msg) && msg[fim] != ':' && msg[fim] != ' ' {
+			fim++
+		}
+		if fim > ini {
+			msg = msg[:ini] + "redacted" + msg[fim:]
+		}
+	}
+
+	// 4. Endereços host:porta (IPv4/dns) e (host) entre parênteses.
 	msg = redigirHostPorta(msg)
 
 	return msg

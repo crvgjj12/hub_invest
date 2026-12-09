@@ -4,19 +4,19 @@
 
 ## 1. Vazamento de credencial (liberado; roda contra Postgres local)
 
-- [ ] 1.1 Sentinela `SENTINELA-b08-<uuid>` como senha da connection string de teste.
-- [ ] 1.2 Forçar erro de conexão: host inexistente.
-- [ ] 1.3 Forçar erro de conexão: senha errada.
-- [ ] 1.4 Forçar erro de banco inexistente.
-- [ ] 1.5 Forçar `sslmode` inválido.
+- [x] 1.1 Sentinela `SENTINELA-b08-<uuid>` como senha da connection string de teste.
+- [x] 1.2 Forçar erro de conexão: host inexistente.
+- [x] 1.3 Forçar erro de conexão: senha errada.
+- [x] 1.4 Forçar erro de banco inexistente.
+- [x] 1.5 Forçar `sslmode` inválido.
 - [ ] 1.6 Forçar panic recuperado no middleware.
 - [ ] 1.7 Forçar falha de escrita no log.
-- [ ] 1.8 Verificar que a sentinela não aparece em `slog` nem em `requestlog`.
+- [x] 1.8 Verificar que a sentinela não aparece em `slog` nem em `WithRequestLog`.
 - [ ] 1.9 Verificar que a sentinela não aparece no corpo nem nos cabeçalhos de respostas HTTP de erro.
 - [ ] 1.10 Verificar que a sentinela não aparece no corpo de `/healthz`.
 - [ ] 1.11 Verificar que a sentinela não aparece no stdout nem no stderr de `hubctl config show` e `hubctl migrate`.
 - [ ] 1.12 Verificar que nenhum arquivo de configuração gerado contém a sentinela nem `password=`.
-- [ ] 1.13 Verificar fragmentos (host, usuário, forma URL-encoded) além da sentinela inteira.
+- [x] 1.13 Verificar fragmentos (host, usuário, forma URL-encoded) além da sentinela inteira.
 - [ ] 1.14 Teste falha se qualquer canal contiver a sentinela. Não há modo "apenas aviso".
 
 ## 2. PostgREST não expõe `app` (bloqueado: projeto Supabase, S0 v3)
