@@ -86,9 +86,21 @@ func (s *CartoesService) ListarCartoes(ctx context.Context, userID string, pagin
 			return err
 		}
 		saida = make([]Cartao, 0, len(linhas))
+		ids := make([]uuid.UUID, 0, len(linhas))
 		for _, l := range linhas {
 			saida = append(saida, *cartaoDe(l.ID, l.PaymentAccountID, l.Name, l.Brand,
 				l.CreditLimit, l.ClosingDay, l.DueDay, l.CreatedAt, l.UpdatedAt, nil))
+			ids = append(ids, l.ID)
+		}
+		// Uma consulta para todos os cartões da página.
+		txs, err := lancamentosDoCartao(ctx, sqldb.New(tx), ids...)
+		if err != nil {
+			return err
+		}
+		for i := range saida {
+			if err := preencherLimiteDisponivel(&saida[i], txs); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -120,7 +132,11 @@ func (s *CartoesService) ObterCartao(ctx context.Context, userID string, id uuid
 		}
 		saida = cartaoDe(l.ID, l.PaymentAccountID, l.Name, l.Brand,
 			l.CreditLimit, l.ClosingDay, l.DueDay, l.CreatedAt, l.UpdatedAt, nil)
-		return nil
+		txs, err := lancamentosDoCartao(ctx, sqldb.New(tx), id)
+		if err != nil {
+			return err
+		}
+		return preencherLimiteDisponivel(saida, txs)
 	})
 	return saida, err
 }
@@ -153,7 +169,8 @@ func (s *CartoesService) CriarCartao(ctx context.Context, userID string, in Cart
 		}
 		saida = cartaoDe(l.ID, l.PaymentAccountID, l.Name, l.Brand,
 			l.CreditLimit, l.ClosingDay, l.DueDay, l.CreatedAt, l.UpdatedAt, nil)
-		return nil
+		// Cartão novo não tem lançamento: todo o limite está disponível.
+		return preencherLimiteDisponivel(saida, nil)
 	})
 	return saida, err
 }
@@ -194,7 +211,11 @@ func (s *CartoesService) EditarCartao(ctx context.Context, userID string, id uui
 		}
 		saida = cartaoDe(l.ID, l.PaymentAccountID, l.Name, l.Brand,
 			l.CreditLimit, l.ClosingDay, l.DueDay, l.CreatedAt, l.UpdatedAt, nil)
-		return nil
+		txs, err := lancamentosDoCartao(ctx, sqldb.New(tx), id)
+		if err != nil {
+			return err
+		}
+		return preencherLimiteDisponivel(saida, txs)
 	})
 	return saida, err
 }
@@ -252,6 +273,18 @@ func cartaoDe(id uuid.UUID, conta pgtype.UUID, nome string, bandeira pgtype.Text
 		c.ContaPagamentoID = &v
 	}
 	return c
+}
+
+// preencherLimiteDisponivel calcula o limite disponível com a função pura do
+// domínio (limite menos compras, mais estornos e pagamentos de fatura).
+func preencherLimiteDisponivel(c *Cartao, linhas []sqldb.ListCardTransactionsRow) error {
+	disp, err := domain.AvailableLimit(domain.Cents(c.LimiteCredito), c.ID.String(), transacoesDeDominio(linhas))
+	if err != nil {
+		return fmt.Errorf("limite disponível do cartão: %w", err)
+	}
+	v := int64(disp)
+	c.LimiteDisponivel = &v
+	return nil
 }
 
 func uuidParaPgtype(u *uuid.UUID) pgtype.UUID {

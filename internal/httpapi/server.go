@@ -27,6 +27,7 @@ type Server struct {
 	recorrencias ServicoDeRecorrencias
 	privacidade  ServicoDePrivacidade
 	cartoes      ServicoDeCartoes
+	faturas      ServicoDeFaturas
 }
 
 // ServicoDeCartoes é o contrato do serviço de cartões (B08).
@@ -37,6 +38,12 @@ type ServicoDeCartoes interface {
 	EditarCartao(ctx context.Context, userID string, id uuid.UUID, in app.CartaoEdicao) (*app.Cartao, error)
 	ExcluirCartao(ctx context.Context, userID string, id uuid.UUID) error
 	MelhorDiaDeCompra(ctx context.Context, userID string, id uuid.UUID, hoje domain.Calendar) (app.MelhorDia, error)
+}
+
+// ServicoDeFaturas é o contrato do serviço de faturas (B08, ADR-003).
+type ServicoDeFaturas interface {
+	ListarFaturas(ctx context.Context, userID string, cartaoID uuid.UUID, pagina app.Pagina, filtro app.FiltroFaturas) ([]app.Fatura, *app.ProximoCursor, error)
+	PagarFatura(ctx context.Context, userID string, cartaoID uuid.UUID, competencia string, in app.PagamentoFatura) (*app.Fatura, error)
 }
 
 // ServicoDeRecorrencias é o contrato do serviço de recorrências (B07).
@@ -115,6 +122,13 @@ func (s *Server) WithPrivacidade(privacidade ServicoDePrivacidade) *Server {
 // respondem 501.
 func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
 	s.cartoes = cartoes
+	return s
+}
+
+// ComFaturas anexa o serviço de faturas (B08). Sem ele, as rotas de fatura
+// respondem 501.
+func (s *Server) ComFaturas(faturas ServicoDeFaturas) *Server {
+	s.faturas = faturas
 	return s
 }
 

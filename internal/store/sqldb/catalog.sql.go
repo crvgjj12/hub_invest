@@ -218,6 +218,61 @@ func (q *Queries) CreateInstallmentPlan(ctx context.Context, arg CreateInstallme
 	return i, err
 }
 
+const createInvoicePayment = `-- name: CreateInvoicePayment :one
+insert into app.transactions
+  (user_id, account_id, card_id, invoice_id, kind, status, amount, description, occurred_on, competencia)
+values ($1, $2, $3, $4, 'transfer', 'posted', $5, $6, $7, $8)
+returning id, account_id, card_id, invoice_id, kind, status, amount, competencia
+`
+
+type CreateInvoicePaymentParams struct {
+	UserID      uuid.UUID   `json:"user_id"`
+	AccountID   pgtype.UUID `json:"account_id"`
+	CardID      pgtype.UUID `json:"card_id"`
+	InvoiceID   pgtype.UUID `json:"invoice_id"`
+	Amount      int64       `json:"amount"`
+	Description pgtype.Text `json:"description"`
+	OccurredOn  time.Time   `json:"occurred_on"`
+	Competencia string      `json:"competencia"`
+}
+
+type CreateInvoicePaymentRow struct {
+	ID          uuid.UUID   `json:"id"`
+	AccountID   pgtype.UUID `json:"account_id"`
+	CardID      pgtype.UUID `json:"card_id"`
+	InvoiceID   pgtype.UUID `json:"invoice_id"`
+	Kind        string      `json:"kind"`
+	Status      string      `json:"status"`
+	Amount      int64       `json:"amount"`
+	Competencia string      `json:"competencia"`
+}
+
+// Pagamento de fatura: transfer conta -> cartão, forma (b) do ADR-003.
+func (q *Queries) CreateInvoicePayment(ctx context.Context, arg CreateInvoicePaymentParams) (CreateInvoicePaymentRow, error) {
+	row := q.db.QueryRow(ctx, createInvoicePayment,
+		arg.UserID,
+		arg.AccountID,
+		arg.CardID,
+		arg.InvoiceID,
+		arg.Amount,
+		arg.Description,
+		arg.OccurredOn,
+		arg.Competencia,
+	)
+	var i CreateInvoicePaymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.CardID,
+		&i.InvoiceID,
+		&i.Kind,
+		&i.Status,
+		&i.Amount,
+		&i.Competencia,
+	)
+	return i, err
+}
+
 const getCard = `-- name: GetCard :one
 select id, user_id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at
 from app.cards
@@ -316,6 +371,86 @@ func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvo
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getInvoiceForUpdate = `-- name: GetInvoiceForUpdate :one
+select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at
+from app.invoices
+where card_id = $1 and competencia = $2
+for update
+`
+
+type GetInvoiceForUpdateParams struct {
+	CardID      uuid.UUID `json:"card_id"`
+	Competencia string    `json:"competencia"`
+}
+
+// Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
+// pagamentos simultâneos da mesma fatura (ADR-003).
+func (q *Queries) GetInvoiceForUpdate(ctx context.Context, arg GetInvoiceForUpdateParams) (AppInvoice, error) {
+	row := q.db.QueryRow(ctx, getInvoiceForUpdate, arg.CardID, arg.Competencia)
+	var i AppInvoice
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CardID,
+		&i.Competencia,
+		&i.Status,
+		&i.ClosingDate,
+		&i.DueDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listCardTransactions = `-- name: ListCardTransactions :many
+select id, account_id, card_id, invoice_id, kind, status, amount, competencia
+from app.transactions
+where deleted_at is null
+  and card_id = any($1::uuid[])
+`
+
+type ListCardTransactionsRow struct {
+	ID          uuid.UUID   `json:"id"`
+	AccountID   pgtype.UUID `json:"account_id"`
+	CardID      pgtype.UUID `json:"card_id"`
+	InvoiceID   pgtype.UUID `json:"invoice_id"`
+	Kind        string      `json:"kind"`
+	Status      string      `json:"status"`
+	Amount      int64       `json:"amount"`
+	Competencia string      `json:"competencia"`
+}
+
+// Lançamentos não excluídos dos cartões informados, inclusive os pagamentos de
+// fatura (transfer com card_id). Base do total, do pago e do limite.
+func (q *Queries) ListCardTransactions(ctx context.Context, cardIds []uuid.UUID) ([]ListCardTransactionsRow, error) {
+	rows, err := q.db.Query(ctx, listCardTransactions, cardIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCardTransactionsRow{}
+	for rows.Next() {
+		var i ListCardTransactionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.CardID,
+			&i.InvoiceID,
+			&i.Kind,
+			&i.Status,
+			&i.Amount,
+			&i.Competencia,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCards = `-- name: ListCards :many
@@ -517,11 +652,32 @@ const listInvoicesByCard = `-- name: ListInvoicesByCard :many
 select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at
 from app.invoices
 where card_id = $1
-order by competencia desc
+  and (
+    $2::text is null
+    or (competencia, id) < ($2::text, $3::uuid)
+  )
+  and ($4::text is null or status = $4::text)
+order by competencia desc, id desc
+limit $5
 `
 
-func (q *Queries) ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error) {
-	rows, err := q.db.Query(ctx, listInvoicesByCard, cardID)
+type ListInvoicesByCardParams struct {
+	CardID            uuid.UUID   `json:"card_id"`
+	CursorCompetencia pgtype.Text `json:"cursor_competencia"`
+	CursorID          pgtype.UUID `json:"cursor_id"`
+	Status            pgtype.Text `json:"status"`
+	Limite            int32       `json:"limite"`
+}
+
+// Cursor (competencia, id) descendente; limite e filtro opcional de status.
+func (q *Queries) ListInvoicesByCard(ctx context.Context, arg ListInvoicesByCardParams) ([]AppInvoice, error) {
+	rows, err := q.db.Query(ctx, listInvoicesByCard,
+		arg.CardID,
+		arg.CursorCompetencia,
+		arg.CursorID,
+		arg.Status,
+		arg.Limite,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -705,6 +861,22 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateInvoiceStatus = `-- name: UpdateInvoiceStatus :exec
+update app.invoices
+set status = $2, updated_at = now()
+where id = $1 and status <> $2
+`
+
+type UpdateInvoiceStatusParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error {
+	_, err := q.db.Exec(ctx, updateInvoiceStatus, arg.ID, arg.Status)
+	return err
 }
 
 const upsertInvoice = `-- name: UpsertInvoice :one

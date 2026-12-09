@@ -22,6 +22,9 @@ type Cartao struct {
 	Nome             string
 	Bandeira         *string
 	LimiteCredito    int64
+	// LimiteDisponivel é derivado (limite menos o usado); nil quando o chamador
+	// não calculou, como na exportação LGPD.
+	LimiteDisponivel *int64
 	DiaFechamento    int
 	DiaVencimento    int
 	CriadoEm         time.Time

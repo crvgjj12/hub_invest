@@ -129,10 +129,45 @@ set closing_date = excluded.closing_date,
 returning id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at;
 
 -- name: ListInvoicesByCard :many
+-- Cursor (competencia, id) descendente; limite e filtro opcional de status.
 select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at
 from app.invoices
-where card_id = $1
-order by competencia desc;
+where card_id = sqlc.arg('card_id')
+  and (
+    sqlc.narg('cursor_competencia')::text is null
+    or (competencia, id) < (sqlc.narg('cursor_competencia')::text, sqlc.narg('cursor_id')::uuid)
+  )
+  and (sqlc.narg('status')::text is null or status = sqlc.narg('status')::text)
+order by competencia desc, id desc
+limit sqlc.arg('limite');
+
+-- name: GetInvoiceForUpdate :one
+-- Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
+-- pagamentos simultâneos da mesma fatura (ADR-003).
+select id, user_id, card_id, competencia, status, closing_date, due_date, created_at, updated_at
+from app.invoices
+where card_id = $1 and competencia = $2
+for update;
+
+-- name: UpdateInvoiceStatus :exec
+update app.invoices
+set status = $2, updated_at = now()
+where id = $1 and status <> $2;
+
+-- name: ListCardTransactions :many
+-- Lançamentos não excluídos dos cartões informados, inclusive os pagamentos de
+-- fatura (transfer com card_id). Base do total, do pago e do limite.
+select id, account_id, card_id, invoice_id, kind, status, amount, competencia
+from app.transactions
+where deleted_at is null
+  and card_id = any(sqlc.arg('card_ids')::uuid[]);
+
+-- name: CreateInvoicePayment :one
+-- Pagamento de fatura: transfer conta -> cartão, forma (b) do ADR-003.
+insert into app.transactions
+  (user_id, account_id, card_id, invoice_id, kind, status, amount, description, occurred_on, competencia)
+values ($1, $2, $3, $4, 'transfer', 'posted', $5, $6, $7, $8)
+returning id, account_id, card_id, invoice_id, kind, status, amount, competencia;
 
 -- Recorrências: ver recorrencias.sql.
 

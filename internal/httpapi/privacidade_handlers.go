@@ -113,6 +113,10 @@ func cartaoParaContrato(c app.Cartao) Card {
 		v := Uuid(*c.ContaPagamentoID)
 		out.PaymentAccountId = &v
 	}
+	if c.LimiteDisponivel != nil {
+		v := Cents(*c.LimiteDisponivel)
+		out.AvailableLimit = &v
+	}
 	return out
 }
 

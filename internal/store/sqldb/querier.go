@@ -48,6 +48,8 @@ type Querier interface {
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
 	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (CreateInstallmentPlanRow, error)
+	// Pagamento de fatura: transfer conta -> cartão, forma (b) do ADR-003.
+	CreateInvoicePayment(ctx context.Context, arg CreateInvoicePaymentParams) (CreateInvoicePaymentRow, error)
 	// Recorrências e suas ocorrências em app.transactions.
 	//
 	// O filtro por usuário é do RLS; as FKs compostas garantem que conta, cartão e
@@ -68,6 +70,9 @@ type Querier interface {
 	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
+	// Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
+	// pagamentos simultâneos da mesma fatura (ADR-003).
+	GetInvoiceForUpdate(ctx context.Context, arg GetInvoiceForUpdateParams) (AppInvoice, error)
 	GetRecurrence(ctx context.Context, id uuid.UUID) (GetRecurrenceRow, error)
 	// Trava a linha da recorrência durante a geração de ocorrências.
 	GetRecurrenceForUpdate(ctx context.Context, id uuid.UUID) (GetRecurrenceForUpdateRow, error)
@@ -94,6 +99,9 @@ type Querier interface {
 	// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
 	// e refletido no contrato).
 	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error)
+	// Lançamentos não excluídos dos cartões informados, inclusive os pagamentos de
+	// fatura (transfer com card_id). Base do total, do pago e do limite.
+	ListCardTransactions(ctx context.Context, cardIds []uuid.UUID) ([]ListCardTransactionsRow, error)
 	// Paginação por cursor, com ordem estável: (name, id). `limite` nunca passa
 	// de 200 (validado na aplicação).
 	ListCards(ctx context.Context, arg ListCardsParams) ([]ListCardsRow, error)
@@ -107,7 +115,8 @@ type Querier interface {
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	// Recorrências: ver recorrencias.sql.
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
-	ListInvoicesByCard(ctx context.Context, cardID uuid.UUID) ([]AppInvoice, error)
+	// Cursor (competencia, id) descendente; limite e filtro opcional de status.
+	ListInvoicesByCard(ctx context.Context, arg ListInvoicesByCardParams) ([]AppInvoice, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
 	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
 	// Transações.
@@ -155,6 +164,7 @@ type Querier interface {
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)
+	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
 	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)

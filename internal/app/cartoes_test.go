@@ -269,3 +269,40 @@ func TestListarCartoesPaginaPorCursor(t *testing.T) {
 		t.Errorf("página 2 = %+v, quer só Gama", segunda)
 	}
 }
+
+// TestCartaoDevolveLimiteDisponivel: limite menos compras; pagamento de fatura
+// devolve o limite usado (ADR-003).
+func TestCartaoDevolveLimiteDisponivel(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	faturas := faturasSvc(amb)
+
+	criado, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Limite")) // limite 500000
+	if err != nil {
+		t.Fatalf("criar: %v", err)
+	}
+	if criado.LimiteDisponivel == nil || *criado.LimiteDisponivel != 500000 {
+		t.Fatalf("limite disponível do cartão novo = %v, quer 500000", criado.LimiteDisponivel)
+	}
+	conta := criarConta(t, ctx, amb, "Corrente")
+	compraNoCartao(t, ctx, amb, criado.ID.String(), 30000)
+
+	obtido, err := cartoes.ObterCartao(ctx, userA, criado.ID)
+	if err != nil || obtido.LimiteDisponivel == nil || *obtido.LimiteDisponivel != 470000 {
+		t.Fatalf("obter = %v (%v), quer 470000", obtido, err)
+	}
+
+	if _, _, err := faturas.ListarFaturas(ctx, userA, criado.ID, app.Pagina{}, app.FiltroFaturas{}); err != nil {
+		t.Fatalf("listar faturas: %v", err)
+	}
+	if _, err := faturas.PagarFatura(ctx, userA, criado.ID, "2026-03",
+		app.PagamentoFatura{ContaID: parseUUID(t, conta), Valor: 10000, Data: "2026-03-01"}); err != nil {
+		t.Fatalf("pagar: %v", err)
+	}
+
+	lista, _, err := cartoes.ListarCartoes(ctx, userA, app.Pagina{})
+	if err != nil || len(lista) != 1 || lista[0].LimiteDisponivel == nil || *lista[0].LimiteDisponivel != 480000 {
+		t.Fatalf("listar = %+v (%v), quer limite disponível 480000", lista, err)
+	}
+}
