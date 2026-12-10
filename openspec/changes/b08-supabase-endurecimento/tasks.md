@@ -9,11 +9,11 @@
 - [x] 1.3 Forçar erro de conexão: senha errada.
 - [x] 1.4 Forçar erro de banco inexistente.
 - [x] 1.5 Forçar `sslmode` inválido.
-- [ ] 1.6 Forçar panic recuperado no middleware.
-- [ ] 1.7 Forçar falha de escrita no log.
+- [x] 1.6 Forçar panic recuperado no middleware.
+- [x] 1.7 Forçar falha de escrita no log.
 - [x] 1.8 Verificar que a sentinela não aparece em `slog` nem em `WithRequestLog`.
-- [ ] 1.9 Verificar que a sentinela não aparece no corpo nem nos cabeçalhos de respostas HTTP de erro.
-- [ ] 1.10 Verificar que a sentinela não aparece no corpo de `/healthz`.
+- [x] 1.9 Verificar que a sentinela não aparece no corpo nem nos cabeçalhos de respostas HTTP de erro.
+- [x] 1.10 Verificar que a sentinela não aparece no corpo de `/healthz`.
 - [ ] 1.11 Verificar que a sentinela não aparece no stdout nem no stderr de `hubctl config show` e `hubctl migrate`.
 - [ ] 1.12 Verificar que nenhum arquivo de configuração gerado contém a sentinela nem `password=`.
 - [x] 1.13 Verificar fragmentos (host, usuário, forma URL-encoded) além da sentinela inteira.

@@ -19,7 +19,7 @@ func MontarComAuth(cfg AuthConfig, next http.Handler) http.Handler {
 //
 // Ordem, de fora para dentro:
 //
-//	cabeçalhos → Host/Origin → auth → idempotência → handler
+//	cabeçalhos → recover → Host/Origin → auth → idempotência → handler
 //
 // Auth antes da idempotência: sem token, a resposta é sempre 401. Uma rota
 // protegida não deve responder 400 de contrato para quem nem se autenticou.
@@ -36,6 +36,9 @@ func MontarCompleto(cfg AuthConfig, reauthWindow time.Duration, hsts bool, next 
 	h := withIdempotency(next)
 	h = withAuth(cfg, h)
 	h = withOriginCheck(h)
+	// Recover logo abaixo dos cabeçalhos: o 500 de um panic ainda sai com
+	// CSP/nosniff, e nada do valor do panic vaza (b08-supa 1.6).
+	h = withRecover(h)
 	h = withSecurityHeaders(hsts, h)
 	return h
 }
