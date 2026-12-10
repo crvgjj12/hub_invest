@@ -301,10 +301,11 @@ func TestVazamentoHubctlSubprocesso(t *testing.T) {
 	}
 
 	t.Run("arquivos_do_perfil", func(t *testing.T) {
-		// tudo o que os comandos criaram (cofre, caches, temporários)
-		varrerArquivos(t, filepath.Join(amb.perfil, "home"))
-		varrerArquivos(t, filepath.Join(amb.perfil, "appdata"))
-		varrerArquivos(t, filepath.Join(amb.perfil, "localappdata"))
-		varrerArquivos(t, filepath.Join(amb.perfil, "temp"))
+		// 1.12: TODOS os arquivos do TempDir, inclusive a raiz do perfil, que é
+		// o cwd do hubctl (cmd.Dir e lpCurrentDirectory). Varrer só as
+		// subpastas deixava passar um log gravado no diretório atual.
+		if varrerArquivos(t, amb.perfil) == 0 {
+			t.Fatal("o perfil temporário deveria ter ao menos um arquivo")
+		}
 	})
 }
