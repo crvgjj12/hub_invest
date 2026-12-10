@@ -14,10 +14,10 @@
 - [x] 1.8 Verificar que a sentinela não aparece em `slog` nem em `WithRequestLog`.
 - [x] 1.9 Verificar que a sentinela não aparece no corpo nem nos cabeçalhos de respostas HTTP de erro.
 - [x] 1.10 Verificar que a sentinela não aparece no corpo de `/healthz`.
-- [ ] 1.11 Verificar que a sentinela não aparece no stdout nem no stderr de `hubctl config show` e `hubctl migrate`.
-- [ ] 1.12 Verificar que nenhum arquivo de configuração gerado contém a sentinela nem `password=`.
+- [x] 1.11 Verificar que a sentinela não aparece no stdout nem no stderr de `hubctl config show` e `hubctl migrate`.
+- [x] 1.12 Verificar que nenhum arquivo de configuração gerado contém a sentinela nem `password=`.
 - [x] 1.13 Verificar fragmentos (host, usuário, forma URL-encoded) além da sentinela inteira.
-- [ ] 1.14 Teste falha se qualquer canal contiver a sentinela. Não há modo "apenas aviso".
+- [x] 1.14 Teste falha se qualquer canal contiver a sentinela. Não há modo "apenas aviso".
 
 ## 2. PostgREST não expõe `app` (bloqueado: projeto Supabase, S0 v3)
 
@@ -31,7 +31,7 @@
 
 ## 4. Fechamento
 
-- [ ] 4.1 `task lint`, `task test`, `task build`, `task check-gen` limpos.
-- [ ] 4.2 `openspec validate b08-supabase-endurecimento`.
+- [x] 4.1 `task lint`, `task test`, `task build`, `task check-gen` limpos.
+- [x] 4.2 `openspec validate b08-supabase-endurecimento`.
 - [ ] 4.3 Revisão de Agente 2FA e Firewall Jr. (itens 3.x e 1.x).
 - [ ] 4.4 Revisão final da Dona Minúcia e registro em `docs/brain/seguranca.md`.
