@@ -8,13 +8,13 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] H00 (ops) Pousar `arquiteto/hub-roadmap-v2` na main
 
 ## Fase 1 — Recorrências e cartões
-- [ ] #35 B07 recorrências (fila atual)
+- [x] #35 B07 recorrências (fila atual)
 - [x] H01 (backend) B08: cartões — CRUD + melhor dia de compra na API
 - [x] H02 (backend) B08: pagamento de fatura no banco e no domínio (ADR-003)
 - [x] H03 (backend) B08: faturas na API (listar, pagar, limite disponível)
 - [x] H04 (frontend) Tela de cartões e faturas
-- [ ] H05 (ops) Rodar `internal/store` com Docker e registrar 0 SKIP
-- [ ] H06 (revisao) Gate da Fase 1
+- [x] H05 (ops) Rodar `internal/store` com Docker e registrar 0 SKIP
+- [x] H06 (revisao) Gate da Fase 1
 
 ## Fase 2 — Visão geral (aulas: tarefa arquiteto)
 - [ ] B10 dashboard (API + tela) · B09 parcelamentos (API + tela) · Gate
