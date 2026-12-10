@@ -62,4 +62,4 @@
 - [x] 7.2 Pacotes de teste passando, com Docker.
 - [x] 7.3 `task lint`, `task test`, `task build`, `task check-gen`.
 - [x] 7.4 `openspec validate b07-recorrencias`.
-- [ ] 7.5 Revisão de segurança (Agente 2FA e Firewall Jr.) antes da Dona Minúcia. Não há login, pagamento nem dado pessoal novo nesta fase, mas a regra de isolamento entre usuários é revisada.
+- [x] 7.5 Revisão de segurança (Agente 2FA e Firewall Jr.) antes da Dona Minúcia. Não há login, pagamento nem dado pessoal novo nesta fase, mas a regra de isolamento entre usuários é revisada. (revisao fila #1011)
