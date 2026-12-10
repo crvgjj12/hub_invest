@@ -26,3 +26,14 @@ Ver [[decisoes/_indice]]. P1, P2, P3, P5, P6, P7 são pré-requisitos de B02; P4
 
 - `%LOCALAPPDATA%\hub_invest\`: DACL só do usuário atual, herança desligada, só config e segredo cifrado.
 - Sem sincronização com nuvem de arquivos (OneDrive, Drive) para esse diretório.
+
+## b08-supa E: checklist do painel Supabase (3.1 e 3.2, para o CEO aplicar)
+
+O agente não altera o painel. Depois de aplicar, rode o teste da última linha.
+
+- [ ] 3.1 Authentication > Sign In / Providers > Email: **Confirm email** ligado.
+- [ ] 3.1 Authentication > Users > Add user: criar um usuário de teste **sem** marcar "Auto Confirm User" (ele serve para o teste 3.3); salvar e-mail e senha no cofre como `SUPABASE_TESTE_EMAIL` e `SUPABASE_TESTE_SENHA`.
+- [ ] 3.2 Authentication > Rate Limits: limites de cadastro/login (sign-ups and sign-ins, token verifications, e-mails enviados) **abaixo** do padrão do plano free ou no padrão, nunca aumentados.
+- [ ] 3.2 Authentication > Attack Protection: CAPTCHA no cadastro, se o front já suportar (opcional, sem custo).
+- [ ] 2.1 API Settings > Exposed schemas: só `public` e `graphql_public`; `app` **fora** da lista.
+- Teste: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (+ as 2 do usuário de teste) no ambiente e `HUB_EXIGIR_SUPABASE=1 go test ./internal/secure/ -run "PostgREST|AuthExige|LoginSem" -v` (`internal/secure/supabase_exposicao_test.go`).
