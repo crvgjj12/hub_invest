@@ -83,15 +83,22 @@ func trecho(b []byte) string {
 	return s
 }
 
-// schemasExpostos extrai a lista de "The schema must be one of the following: a, b".
+// schemasExpostos extrai a lista de schemas da resposta PGRST106. PostgREST
+// antigo: message "The schema must be one of the following: a, b"; atual
+// (visto em 10/12/2026): hint "Only the following schemas are exposed: a, b".
 func schemasExpostos(msg string) []string {
-	const marca = "one of the following:"
-	i := strings.Index(msg, marca)
-	if i < 0 {
+	var resto string
+	for _, marca := range []string{"one of the following:", "schemas are exposed:"} {
+		if i := strings.Index(msg, marca); i >= 0 {
+			resto = msg[i+len(marca):]
+			break
+		}
+	}
+	if resto == "" {
 		return nil
 	}
 	var out []string
-	for _, s := range strings.Split(msg[i+len(marca):], ",") {
+	for _, s := range strings.Split(resto, ",") {
 		if s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), ".")); s != "" {
 			out = append(out, s)
 		}
@@ -103,6 +110,10 @@ func TestSchemasExpostosParser(t *testing.T) {
 	got := schemasExpostos("The schema must be one of the following: public, graphql_public")
 	if strings.Join(got, "|") != "public|graphql_public" {
 		t.Fatalf("parser: %q", got)
+	}
+	got = schemasExpostos("Only the following schemas are exposed: public, graphql_public")
+	if strings.Join(got, "|") != "public|graphql_public" {
+		t.Fatalf("parser (hint atual): %q", got)
 	}
 	if schemasExpostos("outra coisa") != nil {
 		t.Fatal("parser deveria devolver nil sem a marca")
@@ -120,11 +131,15 @@ func TestPostgRESTNaoExpoeSchemaApp(t *testing.T) {
 	var e struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
+		Hint    string `json:"hint"`
 	}
 	if err := json.Unmarshal(corpo, &e); err != nil || e.Code != "PGRST106" {
 		t.Fatalf("esperava 406/PGRST106 do PostgREST, veio status %d: %s", status, trecho(corpo))
 	}
-	lista := schemasExpostos(e.Message)
+	lista := schemasExpostos(e.Hint)
+	if lista == nil {
+		lista = schemasExpostos(e.Message)
+	}
 	if len(lista) == 0 {
 		t.Fatalf("PGRST106 sem lista de schemas: %s", trecho(corpo))
 	}
