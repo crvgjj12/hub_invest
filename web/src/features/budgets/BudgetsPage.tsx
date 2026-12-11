@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, PiggyBank } from "lucide-react";
 import { friendlyError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +18,9 @@ import {
   useSaveBudget,
   type BudgetItem,
 } from "./api";
+import { BudgetYearTab } from "./BudgetYearTab";
+import { Model503020Panel } from "./Model503020Panel";
+import { SeasonalList } from "./SeasonalList";
 
 function competenciaDe(data: Date): string {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
@@ -65,8 +68,12 @@ export default function BudgetsPage() {
   const [erroNovoValor, setErroNovoValor] = useState<string | null>(null);
   const selectAdicionar = useRef<HTMLSelectElement>(null);
   const avisados = useRef(new Set<string>());
+  const [aba, setAba] = useState<"mes" | "ano">("mes");
+  const abaMes = useRef<HTMLButtonElement>(null);
+  const abaAno = useRef<HTMLButtonElement>(null);
 
   const mes = mesQuery.data;
+  const ano = partes(competencia)[0];
 
   const categoriasDeDespesa = useMemo(() => {
     const todas = categoriesQuery.data?.pages.flatMap((p) => p.items) ?? [];
@@ -93,6 +100,15 @@ export default function BudgetsPage() {
     setValorDigitado(isDiscrete ? "" : formatBRL(item.orcado));
     setRolloverDigitado(item.rollover);
     setErroValor(null);
+  }
+
+  /* WAI-ARIA tabs: setas trocam de aba e levam o foco junto. */
+  function teclaAba(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const proxima = aba === "mes" ? "ano" : "mes";
+    setAba(proxima);
+    (proxima === "mes" ? abaMes : abaAno).current?.focus();
   }
 
   function submeterEdicao(event: FormEvent<HTMLFormElement>) {
@@ -192,6 +208,54 @@ export default function BudgetsPage() {
         </div>
       </div>
 
+      <div
+        role="tablist"
+        aria-label="Visões do orçamento"
+        className="flex gap-1 border-b border-border"
+      >
+        <button
+          ref={abaMes}
+          type="button"
+          role="tab"
+          id="aba-mes"
+          aria-selected={aba === "mes"}
+          aria-controls="painel-mes"
+          tabIndex={aba === "mes" ? 0 : -1}
+          onClick={() => setAba("mes")}
+          onKeyDown={teclaAba}
+          className={cn(
+            "border-b-2 px-3 py-2 text-sm font-medium",
+            aba === "mes" ? "border-accent text-foreground" : "border-transparent text-muted",
+          )}
+        >
+          Mês
+        </button>
+        <button
+          ref={abaAno}
+          type="button"
+          role="tab"
+          id="aba-ano"
+          aria-selected={aba === "ano"}
+          aria-controls="painel-ano"
+          tabIndex={aba === "ano" ? 0 : -1}
+          onClick={() => setAba("ano")}
+          onKeyDown={teclaAba}
+          className={cn(
+            "border-b-2 px-3 py-2 text-sm font-medium",
+            aba === "ano" ? "border-accent text-foreground" : "border-transparent text-muted",
+          )}
+        >
+          Ano
+        </button>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="painel-mes"
+        aria-labelledby="aba-mes"
+        hidden={aba === "ano"}
+        className="space-y-6"
+      >
       <dl className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-border bg-surface p-4">
           <dt className="text-xs uppercase tracking-wide text-muted">Renda do mês</dt>
@@ -361,6 +425,25 @@ export default function BudgetsPage() {
         </ul>
       )}
 
+      {mes.provisoes.length > 0 && (
+        <section aria-labelledby="provisoes-titulo" className="space-y-2">
+          <h2 id="provisoes-titulo" className="text-base font-semibold">
+            Guardar para despesas sazonais
+          </h2>
+          <ul className="space-y-1" aria-label="Provisões de despesas sazonais">
+            {mes.provisoes.map((provisao) => (
+              <li
+                key={provisao.seasonalExpenseId}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+              >
+                <span>Guardar para {provisao.name}</span>
+                <MoneyValue cents={provisao.amount} className="font-medium" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {categoriasDeDespesa.length > 0 && (
         <form
           aria-label="Adicionar orçamento"
@@ -408,6 +491,15 @@ export default function BudgetsPage() {
             Adicionar
           </Button>
         </form>
+      )}
+      </div>
+
+      {aba === "ano" && (
+        <div role="tabpanel" id="painel-ano" aria-labelledby="aba-ano" className="space-y-6">
+          <BudgetYearTab ano={ano} />
+          <Model503020Panel competencia={competencia} />
+          <SeasonalList />
+        </div>
       )}
     </div>
   );

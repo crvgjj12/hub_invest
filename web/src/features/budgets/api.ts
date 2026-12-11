@@ -7,6 +7,94 @@ export type BudgetMonth = components["schemas"]["BudgetMonth"];
 export type BudgetItem = components["schemas"]["BudgetItem"];
 export type BudgetInput = components["schemas"]["BudgetInput"];
 export type BudgetAck = components["schemas"]["BudgetAck"];
+export type BudgetYear = components["schemas"]["BudgetYear"];
+export type BudgetYearLine = components["schemas"]["BudgetYearLine"];
+export type BudgetFill = components["schemas"]["BudgetFill"];
+export type BudgetModel503020 = components["schemas"]["BudgetModel503020"];
+export type SeasonalExpense = components["schemas"]["SeasonalExpense"];
+export type SeasonalExpenseCreate = components["schemas"]["SeasonalExpenseCreate"];
+export type SeasonalExpenseUpdate = components["schemas"]["SeasonalExpenseUpdate"];
+
+export function useBudgetYear(ano: number) {
+  return useQuery({
+    queryKey: ["budgets", "year", ano],
+    queryFn: async () =>
+      unwrap(
+        await apiClient.GET("/api/v1/budgets/year", {
+          params: { query: { ano } },
+        }),
+      ),
+    retry: shouldRetry,
+  });
+}
+
+/* Grava o mesmo valor nos 12 meses; sobrescreve o que existir. */
+export function useFillBudgetYear() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: BudgetFill) =>
+      unwrap(await apiClient.POST("/api/v1/budgets/fill", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["budgets"] }),
+  });
+}
+
+export function useBudgetModel503020(competencia: string) {
+  return useQuery({
+    queryKey: ["budgets", "model-50-30-20", competencia],
+    queryFn: async () =>
+      unwrap(
+        await apiClient.GET("/api/v1/budgets/{competencia}/model-50-30-20", {
+          params: { path: { competencia } },
+        }),
+      ),
+    retry: shouldRetry,
+  });
+}
+
+export function useSeasonalExpenses() {
+  return useQuery({
+    queryKey: ["seasonal-expenses"],
+    queryFn: async () =>
+      unwrap(await apiClient.GET("/api/v1/seasonal-expenses", { params: { query: {} } })),
+    retry: shouldRetry,
+  });
+}
+
+export function useCreateSeasonalExpense() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: SeasonalExpenseCreate) =>
+      unwrap(await apiClient.POST("/api/v1/seasonal-expenses", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["seasonal-expenses"] }),
+  });
+}
+
+export function useUpdateSeasonalExpense() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: SeasonalExpenseUpdate }) =>
+      unwrap(
+        await apiClient.PATCH("/api/v1/seasonal-expenses/{id}", {
+          params: { path: { id } },
+          body,
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["seasonal-expenses"] }),
+  });
+}
+
+export function useDeleteSeasonalExpense() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await apiClient.DELETE("/api/v1/seasonal-expenses/{id}", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["seasonal-expenses"] }),
+  });
+}
 
 export function useBudgetMonth(competencia: string) {
   return useQuery({
