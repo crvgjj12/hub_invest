@@ -49,7 +49,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX4-03 (backend) contas: serviço do calendário do mês
 - [x] HX4-04 (backend) contas: pagar e receber (vira posted, encargos no amount)
 - [x] HX4-05 (backend) contas: agendar + encargos na conta e na recorrência
-- [ ] HX4-06 (backend) contas: handlers HTTP (troca os 501)
+- [x] HX4-06 (backend) contas: handlers HTTP (troca os 501)
 - [ ] HX4-07 (frontend) contas: tela /vencimentos (/contas já é contas bancárias)
 - [ ] HX4-08 (frontend) contas: pagar, agendar e encargos na tela
 - [ ] HX4-09 (revisao) gate do épico Contas a pagar e receber (HX4, fila #821)

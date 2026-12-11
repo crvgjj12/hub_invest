@@ -91,6 +91,7 @@ type ServicoDeRecorrencias interface {
 	EditarRecorrencia(ctx context.Context, userID string, id uuid.UUID, in app.RecorrenciaEdicao) (*app.Recorrencia, error)
 	ExcluirRecorrencia(ctx context.Context, userID string, id uuid.UUID) error
 	ConfirmarOcorrencia(ctx context.Context, userID string, id uuid.UUID, competencia string) (*app.Transacao, error)
+	DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error
 }
 
 // ServicoDePrivacidade é o contrato do serviço de exportação e exclusão LGPD.
@@ -115,6 +116,12 @@ type ServicoDeContas interface {
 	CriarConta(ctx context.Context, userID string, in app.ContaEntrada) (*app.Conta, error)
 	EditarConta(ctx context.Context, userID string, id uuid.UUID, in app.ContaEdicao) (*app.Conta, error)
 	ExcluirConta(ctx context.Context, userID string, id uuid.UUID) error
+	// Calendário de contas a pagar/receber (HX4).
+	Mes(ctx context.Context, userID, competencia string) (*app.BillMonth, error)
+	Pagar(ctx context.Context, userID string, id uuid.UUID, paidOn time.Time, encargos *int64) (*app.Transacao, error)
+	Agendar(ctx context.Context, userID string, id uuid.UUID, scheduledFor time.Time) error
+	Desagendar(ctx context.Context, userID string, id uuid.UUID) error
+	DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error
 }
 
 // ServicoDeCategorias é o contrato do serviço de categorias.

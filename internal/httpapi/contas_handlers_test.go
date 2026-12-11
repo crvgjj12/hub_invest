@@ -27,6 +27,51 @@ type contaFalsa struct {
 	pagina     app.Pagina
 	proximo    *app.ProximoCursor
 	filtros    app.FiltrosConta
+	mes        *app.BillMonth
+	paidOn     time.Time
+	encargos   *int64
+	agendado   *time.Time
+	lateFee    int
+	interest   int
+}
+
+func (c *contaFalsa) Mes(ctx context.Context, userID, competencia string) (*app.BillMonth, error) {
+	c.ultimoUser = userID
+	if c.erro != nil {
+		return nil, c.erro
+	}
+	if c.mes != nil {
+		return c.mes, nil
+	}
+	return &app.BillMonth{Competencia: competencia}, nil
+}
+
+func (c *contaFalsa) Pagar(ctx context.Context, userID string, id uuid.UUID, paidOn time.Time, encargos *int64) (*app.Transacao, error) {
+	c.ultimoUser = userID
+	c.paidOn = paidOn
+	c.encargos = encargos
+	if c.erro != nil {
+		return nil, c.erro
+	}
+	return &app.Transacao{ID: id, Tipo: "expense", Status: "posted", Valor: 1000, Competencia: "2026-03"}, nil
+}
+
+func (c *contaFalsa) Agendar(ctx context.Context, userID string, id uuid.UUID, scheduledFor time.Time) error {
+	c.ultimoUser = userID
+	c.agendado = &scheduledFor
+	return c.erro
+}
+
+func (c *contaFalsa) Desagendar(ctx context.Context, userID string, id uuid.UUID) error {
+	c.ultimoUser = userID
+	return c.erro
+}
+
+func (c *contaFalsa) DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error {
+	c.ultimoUser = userID
+	c.lateFee = lateFeeBp
+	c.interest = interestMonthBp
+	return c.erro
 }
 
 func (c *contaFalsa) ListarContas(ctx context.Context, userID string, pagina app.Pagina, filtros app.FiltrosConta) ([]app.Conta, *app.ProximoCursor, error) {

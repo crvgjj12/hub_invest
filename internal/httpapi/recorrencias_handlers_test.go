@@ -25,6 +25,16 @@ type recorrenciaFalsa struct {
 	chamadas    int
 	pagina      app.Pagina
 	proximo     *app.ProximoCursor
+	lateFee     int
+	interest    int
+}
+
+func (r *recorrenciaFalsa) DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error {
+	r.chamadas++
+	r.ultimoUser = userID
+	r.lateFee = lateFeeBp
+	r.interest = interestMonthBp
+	return r.erro
 }
 
 func (r *recorrenciaFalsa) CriarRecorrencia(ctx context.Context, userID string, in app.RecorrenciaEntrada) (*app.Recorrencia, error) {
