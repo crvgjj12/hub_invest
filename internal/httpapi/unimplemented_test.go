@@ -53,6 +53,9 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
 		{http.MethodDelete, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
+		// HX5-00: cartoes+ (contrato publicado, implementacao nas HX5-01..05).
+		{http.MethodGet, "/api/v1/cards/closing-alerts", false},
+		{http.MethodPost, "/api/v1/cards/" + catID + "/invoices/2026-03/simulate", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
@@ -187,5 +190,38 @@ func TestGoalsRotasLiteraisNaoCaemEmId(t *testing.T) {
 	}
 	if !strings.Contains(recSug.Body.String(), "competencia") {
 		t.Errorf("400 sem citar o parametro competencia: %s", recSug.Body.String())
+	}
+}
+
+func (g *gravadorDeRotas) ListClosingAlerts(w http.ResponseWriter, r *http.Request, params httpapi.ListClosingAlertsParams) {
+	g.chamou = "ListClosingAlerts"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (g *gravadorDeRotas) SimulateInvoice(w http.ResponseWriter, r *http.Request, id httpapi.Id, competencia httpapi.Competencia) {
+	g.chamou = "SimulateInvoice"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// TestCartaoClosingAlertsNaoCaiEmId (armadilha da HX5-00, secao 5):
+// GET /cards/closing-alerts nao pode cair em /cards/{id} (400 de UUID).
+func TestCartaoClosingAlertsNaoCaiEmId(t *testing.T) {
+	const id = "6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e"
+	g := &gravadorDeRotas{}
+	mux := http.NewServeMux()
+	httpapi.HandlerFromMux(g, mux)
+
+	for _, c := range []struct{ method, path, quer string }{
+		{http.MethodGet, "/api/v1/cards/closing-alerts", "ListClosingAlerts"},
+		{http.MethodGet, "/api/v1/cards/closing-alerts?asOf=2026-03-01", "ListClosingAlerts"},
+		{http.MethodPost, "/api/v1/cards/" + id + "/invoices/2026-03/simulate", "SimulateInvoice"},
+	} {
+		g.chamou = ""
+		req := httptest.NewRequest(c.method, "http://127.0.0.1:3333"+c.path, strings.NewReader("{}"))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if g.chamou != c.quer {
+			t.Errorf("%s %s caiu em %q, quer %q", c.method, c.path, g.chamou, c.quer)
+		}
 	}
 }

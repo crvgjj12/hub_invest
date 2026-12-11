@@ -1061,33 +1061,51 @@ type BudgetYearMonth struct {
 // Card defines model for Card.
 type Card struct {
 	// AvailableLimit Limite menos tudo não pago, inclusive parcelas futuras.
-	AvailableLimit *Cents     `json:"availableLimit,omitempty"`
-	Brand          *string    `json:"brand,omitempty"`
-	ClosingDay     int        `json:"closingDay"`
-	CreatedAt      Timestamp  `json:"createdAt"`
-	DeletedAt      *time.Time `json:"deletedAt,omitempty"`
-	DueDay         int        `json:"dueDay"`
-	Id             Uuid       `json:"id"`
+	AvailableLimit *Cents  `json:"availableLimit,omitempty"`
+	Brand          *string `json:"brand,omitempty"`
+
+	// ClosingAlertDays Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3.
+	ClosingAlertDays *int       `json:"closingAlertDays,omitempty"`
+	ClosingDay       int        `json:"closingDay"`
+	CreatedAt        Timestamp  `json:"createdAt"`
+	DeletedAt        *time.Time `json:"deletedAt,omitempty"`
+	DueDay           int        `json:"dueDay"`
+
+	// HolderName Portador do cartão adicional.
+	HolderName *string `json:"holderName,omitempty"`
+	Id         Uuid    `json:"id"`
 
 	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
 	// JavaScript (`-9007199254740991` a `9007199254740991`).
-	Limit            Cents               `json:"limit"`
-	Name             string              `json:"name"`
+	Limit Cents  `json:"limit"`
+	Name  string `json:"name"`
+
+	// ParentCardId Cartão titular deste adicional; ausente ou null no titular.
+	ParentCardId     *openapi_types.UUID `json:"parentCardId,omitempty"`
 	PaymentAccountId *openapi_types.UUID `json:"paymentAccountId,omitempty"`
 	UpdatedAt        Timestamp           `json:"updatedAt"`
 }
 
 // CardCreate defines model for CardCreate.
 type CardCreate struct {
-	Brand      *string `json:"brand,omitempty"`
-	ClosingDay int     `json:"closingDay"`
-	DueDay     int     `json:"dueDay"`
+	Brand *string `json:"brand,omitempty"`
+
+	// ClosingAlertDays Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3.
+	ClosingAlertDays *int `json:"closingAlertDays,omitempty"`
+	ClosingDay       int  `json:"closingDay"`
+	DueDay           int  `json:"dueDay"`
+
+	// HolderName Portador do cartão adicional.
+	HolderName *string `json:"holderName,omitempty"`
 
 	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
 	// JavaScript (`-9007199254740991` a `9007199254740991`).
-	Limit            Cents  `json:"limit"`
-	Name             string `json:"name"`
-	PaymentAccountId *Uuid  `json:"paymentAccountId,omitempty"`
+	Limit Cents  `json:"limit"`
+	Name  string `json:"name"`
+
+	// ParentCardId Titular deste cartão adicional; omitido cria titular.
+	ParentCardId     *Uuid `json:"parentCardId,omitempty"`
+	PaymentAccountId *Uuid `json:"paymentAccountId,omitempty"`
 }
 
 // CardPage defines model for CardPage.
@@ -1111,14 +1129,23 @@ type CardSummary struct {
 
 // CardUpdate defines model for CardUpdate.
 type CardUpdate struct {
-	Brand      *string `json:"brand,omitempty"`
-	ClosingDay *int    `json:"closingDay,omitempty"`
-	DueDay     *int    `json:"dueDay,omitempty"`
+	Brand *string `json:"brand,omitempty"`
+
+	// ClosingAlertDays Dias de antecedência do alerta; 0 desliga. Padrão 3.
+	ClosingAlertDays *int `json:"closingAlertDays,omitempty"`
+	ClosingDay       *int `json:"closingDay,omitempty"`
+	DueDay           *int `json:"dueDay,omitempty"`
+
+	// HolderName Portador do cartão adicional.
+	HolderName *string `json:"holderName,omitempty"`
 
 	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
 	// JavaScript (`-9007199254740991` a `9007199254740991`).
-	Limit            *Cents              `json:"limit,omitempty"`
-	Name             *string             `json:"name,omitempty"`
+	Limit *Cents  `json:"limit,omitempty"`
+	Name  *string `json:"name,omitempty"`
+
+	// ParentCardId Titular deste cartão adicional; null no titular.
+	ParentCardId     *openapi_types.UUID `json:"parentCardId,omitempty"`
 	PaymentAccountId *openapi_types.UUID `json:"paymentAccountId,omitempty"`
 }
 
@@ -1243,6 +1270,31 @@ type ChargesInput struct {
 
 	// LateFeeBp Multa em pontos-base do valor (0 a 20%).
 	LateFeeBp int `json:"lateFeeBp"`
+}
+
+// ClosingAlertItem defines model for ClosingAlertItem.
+type ClosingAlertItem struct {
+	CardId   Uuid   `json:"cardId"`
+	CardName string `json:"cardName"`
+
+	// ClosingDate Data no formato `YYYY-MM-DD`.
+	ClosingDate Data `json:"closingDate"`
+
+	// CurrentInvoiceTotal Total consolidado da fatura em curso (titular + adicionais).
+	CurrentInvoiceTotal Cents `json:"currentInvoiceTotal"`
+
+	// DaysUntilClosing Dias até o fechamento na data de referência.
+	DaysUntilClosing int `json:"daysUntilClosing"`
+
+	// DueDate Data no formato `YYYY-MM-DD`.
+	DueDate Data `json:"dueDate"`
+}
+
+// ClosingAlertList defines model for ClosingAlertList.
+type ClosingAlertList struct {
+	// AsOf Data no formato `YYYY-MM-DD`.
+	AsOf  Data               `json:"asOf"`
+	Items []ClosingAlertItem `json:"items"`
 }
 
 // Competencia Mês de referência no formato `YYYY-MM`.
@@ -1783,7 +1835,10 @@ type InstallmentPreviewRequest struct {
 
 // Invoice defines model for Invoice.
 type Invoice struct {
-	CardId Uuid `json:"cardId"`
+	// AdditionalCardsTotal Parte de `total` vinda dos cartões adicionais. Presente só na fatura
+	// do titular; omitido quando não há adicionais.
+	AdditionalCardsTotal *Cents `json:"additionalCardsTotal,omitempty"`
+	CardId               Uuid   `json:"cardId"`
 
 	// ClosingDate Data no formato `YYYY-MM-DD`.
 	ClosingDate *Data `json:"closingDate,omitempty"`
@@ -1826,6 +1881,49 @@ type InvoicePaymentCreate struct {
 
 	// Date Data no formato `YYYY-MM-DD`.
 	Date Data `json:"date"`
+}
+
+// InvoiceSimulateRequest Parâmetros da simulação. `installments` (2..36) escolhe o parcelamento;
+// sem ele, simula o rotativo/mínimo. Campo ausente usa o padrão.
+type InvoiceSimulateRequest struct {
+	// DownPayment Entrada do parcelamento; 0 <= downPayment < invoiceTotal.
+	DownPayment *Cents `json:"downPayment,omitempty"`
+
+	// InstallmentRateBp Juros do parcelamento em basis points ao mês. Padrão 0.
+	InstallmentRateBp *int `json:"installmentRateBp,omitempty"`
+
+	// Installments Número de parcelas; presente escolhe o parcelamento.
+	Installments *int `json:"installments,omitempty"`
+
+	// InvoiceTotal Total da fatura; omitido usa o total calculado.
+	InvoiceTotal *CentsPositive `json:"invoiceTotal,omitempty"`
+
+	// MinPaymentPercentBp Pagamento mínimo em basis points do total (1500 = 15%). Padrão 1500.
+	MinPaymentPercentBp *int `json:"minPaymentPercentBp,omitempty"`
+
+	// Months Meses do rotativo.
+	Months *int `json:"months,omitempty"`
+
+	// PaidNow Valor pago agora; 0 <= paidNow < invoiceTotal.
+	PaidNow *Cents `json:"paidNow,omitempty"`
+
+	// RevolvingRateBp Juros do rotativo em basis points ao mês (1000 = 10% a.m.). Padrão 0.
+	RevolvingRateBp *int `json:"revolvingRateBp,omitempty"`
+}
+
+// InvoiceSimulateResponse defines model for InvoiceSimulateResponse.
+type InvoiceSimulateResponse struct {
+	// Notice Aviso educativo fixo.
+	Notice   string                      `json:"notice"`
+	Schedule []SimulationInstallmentItem `json:"schedule"`
+
+	// TotalInterest Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalInterest Cents `json:"totalInterest"`
+
+	// TotalPaid Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalPaid Cents `json:"totalPaid"`
 }
 
 // InvoiceStatus defines model for InvoiceStatus.
@@ -2134,6 +2232,22 @@ type SeasonalProvision struct {
 	SeasonalExpenseId Uuid         `json:"seasonalExpenseId"`
 }
 
+// SimulationInstallmentItem defines model for SimulationInstallmentItem.
+type SimulationInstallmentItem struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount Cents `json:"amount"`
+
+	// BalanceAfter Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	BalanceAfter Cents `json:"balanceAfter"`
+
+	// Interest Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Interest Cents `json:"interest"`
+	Number   int   `json:"number"`
+}
+
 // Tag R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
 // colapsados) e tem de 1 a 30 caracteres.
 type Tag struct {
@@ -2398,6 +2512,12 @@ type ListCardsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListClosingAlertsParams defines parameters for ListClosingAlerts.
+type ListClosingAlertsParams struct {
+	// AsOf Data de referência no formato `YYYY-MM-DD`.
+	AsOf *Data `form:"asOf,omitempty" json:"asOf,omitempty"`
+}
+
 // ListInvoicesParams defines parameters for ListInvoices.
 type ListInvoicesParams struct {
 	// Cursor Cursor opaco da página anterior.
@@ -2546,6 +2666,9 @@ type UpdateCardJSONRequestBody = CardUpdate
 
 // PayInvoiceJSONRequestBody defines body for PayInvoice for application/json ContentType.
 type PayInvoiceJSONRequestBody = InvoicePaymentCreate
+
+// SimulateInvoiceJSONRequestBody defines body for SimulateInvoice for application/json ContentType.
+type SimulateInvoiceJSONRequestBody = InvoiceSimulateRequest
 
 // CreateCategoryJSONRequestBody defines body for CreateCategory for application/json ContentType.
 type CreateCategoryJSONRequestBody = CategoryCreate
@@ -2705,6 +2828,9 @@ type ServerInterface interface {
 	// CreateCard Cria cartão
 	// (POST /api/v1/cards)
 	CreateCard(w http.ResponseWriter, r *http.Request)
+	// ListClosingAlerts Cartões titulares com fechamento próximo
+	// (GET /api/v1/cards/closing-alerts)
+	ListClosingAlerts(w http.ResponseWriter, r *http.Request, params ListClosingAlertsParams)
 	// DeleteCard Exclui um cartão (soft delete)
 	// (DELETE /api/v1/cards/{id})
 	DeleteCard(w http.ResponseWriter, r *http.Request, id Id)
@@ -2723,6 +2849,9 @@ type ServerInterface interface {
 	// PayInvoice Paga a fatura (total ou parcial)
 	// (POST /api/v1/cards/{id}/invoices/{competencia}/pay)
 	PayInvoice(w http.ResponseWriter, r *http.Request, id Id, competencia Competencia)
+	// SimulateInvoice Simula rotativo, pagamento mínimo ou parcelamento da fatura
+	// (POST /api/v1/cards/{id}/invoices/{competencia}/simulate)
+	SimulateInvoice(w http.ResponseWriter, r *http.Request, id Id, competencia Competencia)
 	// ListCategories Lista categorias
 	// (GET /api/v1/categories)
 	ListCategories(w http.ResponseWriter, r *http.Request, params ListCategoriesParams)
@@ -3516,6 +3645,39 @@ func (siw *ServerInterfaceWrapper) CreateCard(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ListClosingAlerts operation middleware
+func (siw *ServerInterfaceWrapper) ListClosingAlerts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListClosingAlertsParams
+
+	// ------------- Optional query parameter "asOf" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asOf", r.URL.Query(), &params.AsOf, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asOf"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asOf", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListClosingAlerts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteCard operation middleware
 func (siw *ServerInterfaceWrapper) DeleteCard(w http.ResponseWriter, r *http.Request) {
 
@@ -3714,6 +3876,41 @@ func (siw *ServerInterfaceWrapper) PayInvoice(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PayInvoice(w, r, id, competencia)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SimulateInvoice operation middleware
+func (siw *ServerInterfaceWrapper) SimulateInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SimulateInvoice(w, r, id, competencia)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5634,12 +5831,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/transactions/{id}", wrapper.UpdateTransaction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards", wrapper.ListCards)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cards", wrapper.CreateCard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/closing-alerts", wrapper.ListClosingAlerts)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.DeleteCard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.GetCard)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/cards/{id}", wrapper.UpdateCard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}/best-purchase-day", wrapper.GetBestPurchaseDay)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cards/{id}/invoices", wrapper.ListInvoices)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cards/{id}/invoices/{competencia}/pay", wrapper.PayInvoice)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cards/{id}/invoices/{competencia}/simulate", wrapper.SimulateInvoice)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/recurrences", wrapper.ListRecurrences)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/recurrences", wrapper.CreateRecurrence)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/recurrences/{id}", wrapper.DeleteRecurrence)

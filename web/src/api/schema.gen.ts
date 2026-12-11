@@ -183,6 +183,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/closing-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cartões titulares com fechamento próximo
+         * @description Titulares ativos cujo próximo fechamento cai em até `closingAlertDays`
+         *     dias de `asOf` (padrão: hoje). Cartão com o alerta desligado (`0`) não
+         *     aparece. `currentInvoiceTotal` consolida titular e adicionais.
+         */
+        get: operations["listClosingAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{id}": {
         parameters: {
             query?: never;
@@ -267,6 +289,32 @@ export interface paths {
          *     como despesa; o valor pago reduz o saldo em aberto da fatura.
          */
         post: operations["payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{id}/invoices/{competencia}/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simula rotativo, pagamento mínimo ou parcelamento da fatura
+         * @description Simulação educativa em centavos, sem IOF nem tarifas do banco. Sem
+         *     `invoiceTotal`, usa o total calculado da fatura. `installments` (2..36)
+         *     escolhe o parcelamento; sem ele, simula o rotativo/mínimo. Cartão
+         *     adicional responde `422 cartao_adicional_sem_fatura_propria`.
+         */
+        post: operations["simulateInvoice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1503,6 +1551,15 @@ export interface components {
             dueDay: number;
             /** Format: uuid */
             paymentAccountId?: string | null;
+            /**
+             * Format: uuid
+             * @description Cartão titular deste adicional; ausente ou null no titular.
+             */
+            parentCardId?: string | null;
+            /** @description Portador do cartão adicional. */
+            holderName?: string | null;
+            /** @description Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3. */
+            closingAlertDays?: number;
             createdAt: components["schemas"]["Timestamp"];
             updatedAt: components["schemas"]["Timestamp"];
             /** Format: date-time */
@@ -1515,6 +1572,12 @@ export interface components {
             closingDay: number;
             dueDay: number;
             paymentAccountId?: components["schemas"]["Uuid"];
+            /** @description Titular deste cartão adicional; omitido cria titular. */
+            parentCardId?: components["schemas"]["Uuid"];
+            /** @description Portador do cartão adicional. */
+            holderName?: string;
+            /** @description Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3. */
+            closingAlertDays?: number;
         };
         CardUpdate: {
             name?: string;
@@ -1524,6 +1587,15 @@ export interface components {
             dueDay?: number;
             /** Format: uuid */
             paymentAccountId?: string | null;
+            /**
+             * Format: uuid
+             * @description Titular deste cartão adicional; null no titular.
+             */
+            parentCardId?: string | null;
+            /** @description Portador do cartão adicional. */
+            holderName?: string | null;
+            /** @description Dias de antecedência do alerta; 0 desliga. Padrão 3. */
+            closingAlertDays?: number;
         };
         CardPage: {
             items: components["schemas"]["Card"][];
@@ -1544,6 +1616,11 @@ export interface components {
             total: components["schemas"]["Cents"];
             paidAmount: components["schemas"]["Cents"];
             openAmount?: components["schemas"]["Cents"];
+            /**
+             * @description Parte de `total` vinda dos cartões adicionais. Presente só na fatura
+             *     do titular; omitido quando não há adicionais.
+             */
+            additionalCardsTotal?: components["schemas"]["Cents"];
         };
         InvoicePage: {
             items: components["schemas"]["Invoice"][];
@@ -1557,6 +1634,61 @@ export interface components {
             accountId: components["schemas"]["Uuid"];
             amount: components["schemas"]["CentsPositive"];
             date: components["schemas"]["Data"];
+        };
+        ClosingAlertList: {
+            asOf: components["schemas"]["Data"];
+            items: components["schemas"]["ClosingAlertItem"][];
+        };
+        ClosingAlertItem: {
+            cardId: components["schemas"]["Uuid"];
+            cardName: string;
+            closingDate: components["schemas"]["Data"];
+            dueDate: components["schemas"]["Data"];
+            /** @description Dias até o fechamento na data de referência. */
+            daysUntilClosing: number;
+            /** @description Total consolidado da fatura em curso (titular + adicionais). */
+            currentInvoiceTotal: components["schemas"]["Cents"];
+        };
+        /**
+         * @description Parâmetros da simulação. `installments` (2..36) escolhe o parcelamento;
+         *     sem ele, simula o rotativo/mínimo. Campo ausente usa o padrão.
+         */
+        InvoiceSimulateRequest: {
+            /** @description Total da fatura; omitido usa o total calculado. */
+            invoiceTotal?: components["schemas"]["CentsPositive"];
+            /** @description Pagamento mínimo em basis points do total (1500 = 15%). Padrão 1500. */
+            minPaymentPercentBp?: number;
+            /** @description Valor pago agora; 0 <= paidNow < invoiceTotal. */
+            paidNow?: components["schemas"]["Cents"];
+            /** @description Juros do rotativo em basis points ao mês (1000 = 10% a.m.). Padrão 0. */
+            revolvingRateBp?: number;
+            /**
+             * @description Meses do rotativo.
+             * @default 1
+             */
+            months: number;
+            /** @description Entrada do parcelamento; 0 <= downPayment < invoiceTotal. */
+            downPayment?: components["schemas"]["Cents"];
+            /** @description Número de parcelas; presente escolhe o parcelamento. */
+            installments?: number;
+            /** @description Juros do parcelamento em basis points ao mês. Padrão 0. */
+            installmentRateBp?: number;
+        };
+        InvoiceSimulateResponse: {
+            schedule: components["schemas"]["SimulationInstallmentItem"][];
+            totalPaid: components["schemas"]["Cents"];
+            totalInterest: components["schemas"]["Cents"];
+            /**
+             * @description Aviso educativo fixo.
+             * @example Simulação educativa; não inclui IOF nem tarifas do banco
+             */
+            notice: string;
+        };
+        SimulationInstallmentItem: {
+            number: number;
+            amount: components["schemas"]["Cents"];
+            interest: components["schemas"]["Cents"];
+            balanceAfter: components["schemas"]["Cents"];
         };
         Recurrence: {
             id: components["schemas"]["Uuid"];
@@ -2825,6 +2957,30 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listClosingAlerts: {
+        parameters: {
+            query?: {
+                /** @description Data de referência no formato `YYYY-MM-DD`. */
+                asOf?: components["schemas"]["Data"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alertas de fechamento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosingAlertList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCard: {
         parameters: {
             query?: never;
@@ -2971,6 +3127,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    simulateInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceSimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Resultado da simulação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSimulateResponse"];
                 };
             };
             default: components["responses"]["Error"];

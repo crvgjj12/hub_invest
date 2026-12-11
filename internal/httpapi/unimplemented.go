@@ -122,3 +122,13 @@ func (s *Server) GetTransactionAttachment(w http.ResponseWriter, r *http.Request
 func (s *Server) DeleteTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId) {
 	notImplemented(w)
 }
+
+// HX5 (cartões+): contrato da HX5-00; comportamento nas HX5-01..05.
+
+func (s *Server) ListClosingAlerts(w http.ResponseWriter, r *http.Request, params ListClosingAlertsParams) {
+	notImplemented(w)
+}
+
+func (s *Server) SimulateInvoice(w http.ResponseWriter, r *http.Request, id Id, competencia Competencia) {
+	notImplemented(w)
+}

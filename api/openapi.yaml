@@ -419,6 +419,32 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /api/v1/cards/closing-alerts:
+    get:
+      operationId: listClosingAlerts
+      tags: [cards]
+      summary: Cartões titulares com fechamento próximo
+      description: |
+        Titulares ativos cujo próximo fechamento cai em até `closingAlertDays`
+        dias de `asOf` (padrão: hoje). Cartão com o alerta desligado (`0`) não
+        aparece. `currentInvoiceTotal` consolida titular e adicionais.
+      parameters:
+        - name: asOf
+          in: query
+          required: false
+          description: Data de referência no formato `YYYY-MM-DD`.
+          schema:
+            $ref: "#/components/schemas/Data"
+      responses:
+        "200":
+          description: Alertas de fechamento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingAlertList"
+        default:
+          $ref: "#/components/responses/Error"
+
   /api/v1/cards/{id}:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -538,6 +564,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Invoice"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cards/{id}/invoices/{competencia}/simulate:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+    post:
+      operationId: simulateInvoice
+      tags: [invoices]
+      summary: Simula rotativo, pagamento mínimo ou parcelamento da fatura
+      description: |
+        Simulação educativa em centavos, sem IOF nem tarifas do banco. Sem
+        `invoiceTotal`, usa o total calculado da fatura. `installments` (2..36)
+        escolhe o parcelamento; sem ele, simula o rotativo/mínimo. Cartão
+        adicional responde `422 cartao_adicional_sem_fatura_propria`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceSimulateRequest"
+      responses:
+        "200":
+          description: Resultado da simulação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSimulateResponse"
         default:
           $ref: "#/components/responses/Error"
 
@@ -2493,6 +2552,19 @@ components:
         paymentAccountId:
           type: [string, "null"]
           format: uuid
+        parentCardId:
+          type: [string, "null"]
+          format: uuid
+          description: Cartão titular deste adicional; ausente ou null no titular.
+        holderName:
+          type: [string, "null"]
+          maxLength: 80
+          description: Portador do cartão adicional.
+        closingAlertDays:
+          type: integer
+          minimum: 0
+          maximum: 15
+          description: Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3.
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         updatedAt:
@@ -2525,6 +2597,19 @@ components:
           maximum: 31
         paymentAccountId:
           $ref: "#/components/schemas/Uuid"
+        parentCardId:
+          $ref: "#/components/schemas/Uuid"
+          description: Titular deste cartão adicional; omitido cria titular.
+        holderName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Portador do cartão adicional.
+        closingAlertDays:
+          type: integer
+          minimum: 0
+          maximum: 15
+          description: Dias de antecedência do alerta de fechamento; 0 desliga. Padrão 3.
 
     CardUpdate:
       type: object
@@ -2550,6 +2635,20 @@ components:
         paymentAccountId:
           type: [string, "null"]
           format: uuid
+        parentCardId:
+          type: [string, "null"]
+          format: uuid
+          description: Titular deste cartão adicional; null no titular.
+        holderName:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 80
+          description: Portador do cartão adicional.
+        closingAlertDays:
+          type: integer
+          minimum: 0
+          maximum: 15
+          description: Dias de antecedência do alerta; 0 desliga. Padrão 3.
 
     CardPage:
       type: object
@@ -2600,6 +2699,12 @@ components:
           $ref: "#/components/schemas/Cents"
         openAmount:
           $ref: "#/components/schemas/Cents"
+        additionalCardsTotal:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: |
+            Parte de `total` vinda dos cartões adicionais. Presente só na fatura
+            do titular; omitido quando não há adicionais.
 
     InvoicePage:
       type: object
@@ -2627,6 +2732,122 @@ components:
           $ref: "#/components/schemas/CentsPositive"
         date:
           $ref: "#/components/schemas/Data"
+
+    ClosingAlertList:
+      type: object
+      additionalProperties: false
+      required: [asOf, items]
+      properties:
+        asOf:
+          $ref: "#/components/schemas/Data"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClosingAlertItem"
+
+    ClosingAlertItem:
+      type: object
+      additionalProperties: false
+      required: [cardId, cardName, closingDate, dueDate, daysUntilClosing, currentInvoiceTotal]
+      properties:
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        cardName:
+          type: string
+          maxLength: 80
+        closingDate:
+          $ref: "#/components/schemas/Data"
+        dueDate:
+          $ref: "#/components/schemas/Data"
+        daysUntilClosing:
+          type: integer
+          minimum: 0
+          maximum: 15
+          description: Dias até o fechamento na data de referência.
+        currentInvoiceTotal:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Total consolidado da fatura em curso (titular + adicionais).
+
+    InvoiceSimulateRequest:
+      type: object
+      additionalProperties: false
+      description: |
+        Parâmetros da simulação. `installments` (2..36) escolhe o parcelamento;
+        sem ele, simula o rotativo/mínimo. Campo ausente usa o padrão.
+      properties:
+        invoiceTotal:
+          allOf:
+            - $ref: "#/components/schemas/CentsPositive"
+          description: Total da fatura; omitido usa o total calculado.
+        minPaymentPercentBp:
+          type: integer
+          minimum: 100
+          maximum: 9900
+          description: Pagamento mínimo em basis points do total (1500 = 15%). Padrão 1500.
+        paidNow:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Valor pago agora; 0 <= paidNow < invoiceTotal.
+        revolvingRateBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: Juros do rotativo em basis points ao mês (1000 = 10% a.m.). Padrão 0.
+        months:
+          type: integer
+          minimum: 1
+          maximum: 36
+          default: 1
+          description: Meses do rotativo.
+        downPayment:
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+          description: Entrada do parcelamento; 0 <= downPayment < invoiceTotal.
+        installments:
+          type: integer
+          minimum: 2
+          maximum: 36
+          description: Número de parcelas; presente escolhe o parcelamento.
+        installmentRateBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: Juros do parcelamento em basis points ao mês. Padrão 0.
+
+    InvoiceSimulateResponse:
+      type: object
+      additionalProperties: false
+      required: [schedule, totalPaid, totalInterest, notice]
+      properties:
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/SimulationInstallmentItem"
+        totalPaid:
+          $ref: "#/components/schemas/Cents"
+        totalInterest:
+          $ref: "#/components/schemas/Cents"
+        notice:
+          type: string
+          description: Aviso educativo fixo.
+          example: "Simulação educativa; não inclui IOF nem tarifas do banco"
+
+    SimulationInstallmentItem:
+      type: object
+      additionalProperties: false
+      required: [number, amount, interest, balanceAfter]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 36
+        amount:
+          $ref: "#/components/schemas/Cents"
+        interest:
+          $ref: "#/components/schemas/Cents"
+        balanceAfter:
+          $ref: "#/components/schemas/Cents"
 
     # ---------- recorrência ----------
     Recurrence:

@@ -123,6 +123,8 @@ func rotasProtegidas() [][2]string {
 		{http.MethodGet, "/api/v1/category-rules/suggestions"},
 		{http.MethodPost, "/api/v1/category-rules/suggestions/dismiss"},
 		{http.MethodPost, "/api/v1/transactions/duplicate-check"},
+		{http.MethodGet, "/api/v1/cards/closing-alerts"},
+		{http.MethodPost, "/api/v1/cards/11111111-1111-1111-1111-111111111111/invoices/2026-03/simulate"},
 	}
 }
 
