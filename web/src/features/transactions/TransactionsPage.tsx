@@ -1,5 +1,5 @@
-﻿import { useMemo, useRef, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FIELD_INPUT } from "@/components/ui/fieldStyles";
@@ -14,6 +14,7 @@ import {
   type TransactionKind,
   type TransactionStatus,
 } from "./api";
+import { TransactionForm } from "./TransactionForm";
 import { TRANSACTION_KIND_LABELS, TRANSACTION_STATUS_LABELS } from "./labels";
 
 const TRANSACTION_KINDS = Object.keys(TRANSACTION_KIND_LABELS) as TransactionKind[];
@@ -23,6 +24,7 @@ export default function TransactionsPage() {
   const [competencia, setCompetencia] = useState("");
   const [kind, setKind] = useState<TransactionKind | "">("");
   const [status, setStatus] = useState<TransactionStatus | "">("");
+  const [creating, setCreating] = useState(false);
   const competenciaRef = useRef<HTMLInputElement>(null);
 
   const query = useTransactionsQuery({ competencia, kind, status });
@@ -42,10 +44,19 @@ export default function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Transações</h1>
-        <p className="text-sm text-muted">Receitas, despesas, estornos e transferências.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Transações</h1>
+          <p className="text-sm text-muted">Receitas, despesas, estornos e transferências.</p>
+        </div>
+        {!creating && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Novo lançamento
+          </Button>
+        )}
       </div>
+      {creating && <TransactionForm onDone={() => setCreating(false)} />}
 
       <Card>
         <CardHeader className="space-y-4">

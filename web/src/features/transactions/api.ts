@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { PAGE_SIZE, friendlyError, isCursorInvalido, shouldRetry, unwrap } from "@/api/errors";
 import type { components } from "@/api/schema.gen";
@@ -52,4 +52,35 @@ export async function checarDuplicadas(entrada: DuplicateCheckInput): Promise<Du
     await apiClient.POST("/api/v1/transactions/duplicate-check", { body: entrada }),
   );
   return dados.candidates ?? [];
+}
+
+export type TransactionCreate = components["schemas"]["TransactionCreate"];
+export type TransactionSplit = components["schemas"]["TransactionSplit"];
+export type Necessity = components["schemas"]["Necessity"];
+export type CostCenter = components["schemas"]["CostCenter"];
+
+export function useCreateTransaction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: TransactionCreate) =>
+      unwrap(await apiClient.POST("/api/v1/transactions", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+  });
+}
+
+export function useCostCenters() {
+  return useQuery({
+    queryKey: ["cost-centers", "list"],
+    queryFn: async () => unwrap(await apiClient.GET("/api/v1/cost-centers")),
+    retry: shouldRetry,
+  });
+}
+
+export function useCreateCostCenter() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(await apiClient.POST("/api/v1/cost-centers", { body: { name } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cost-centers"] }),
+  });
 }
