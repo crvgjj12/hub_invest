@@ -152,6 +152,71 @@ func (s *Server) AckBudgetAlert(w http.ResponseWriter, r *http.Request, competen
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// GetBudgetYear devolve a visão anual (12 meses por categoria).
+func (s *Server) GetBudgetYear(w http.ResponseWriter, r *http.Request, params GetBudgetYearParams) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.orcamento == nil {
+		notImplemented(w)
+		return
+	}
+	ano, err := s.orcamento.Ano(r.Context(), userID, int(params.Ano))
+	if err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, anoParaContrato(*ano))
+}
+
+// FillBudgetYear grava o mesmo orçamento nos 12 meses do ano.
+func (s *Server) FillBudgetYear(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.orcamento == nil {
+		notImplemented(w)
+		return
+	}
+	var corpo BudgetFill
+	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
+		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		return
+	}
+	categoriaID, err := uuid.Parse(corpo.CategoryId.String())
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "id_invalido", "identificador não é um UUID")
+		return
+	}
+	if err := s.orcamento.Preencher(r.Context(), userID, categoriaID, int(corpo.Ano),
+		int64(corpo.Amount), corpo.Rollover); err != nil {
+		responderErroApp(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// anoParaContrato converte a visão anual do serviço no schema BudgetYear.
+func anoParaContrato(a app.OrcamentoAno) BudgetYear {
+	linhas := make([]BudgetYearLine, 0, len(a.Linhas))
+	for _, l := range a.Linhas {
+		meses := make([]BudgetYearMonth, 0, len(l.Meses))
+		for _, m := range l.Meses {
+			meses = append(meses, BudgetYearMonth{
+				Competencia: Competencia(m.Competencia),
+				Orcado:      BudgetAmount(m.Orcado),
+				Gasto:       BudgetAmount(m.Gasto),
+			})
+		}
+		linhas = append(linhas, BudgetYearLine{CategoryId: l.CategoriaID, CategoryName: l.CategoriaNome, Meses: meses})
+	}
+	return BudgetYear{Ano: Ano(a.Ano), Linhas: linhas}
+}
+
 // orcamentoParaContrato converte o mês do serviço no schema BudgetMonth.
 func orcamentoParaContrato(m app.OrcamentoMes) BudgetMonth {
 	itens := make([]BudgetItem, 0, len(m.Itens))

@@ -37,6 +37,8 @@ type ServicoDeOrcamento interface {
 	Gravar(ctx context.Context, userID, competencia string, categoriaID uuid.UUID, valor int64, rollover bool) error
 	Excluir(ctx context.Context, userID, competencia string, categoriaID uuid.UUID) error
 	Ack(ctx context.Context, userID, competencia string, categoriaID uuid.UUID, limiar int) error
+	Ano(ctx context.Context, userID string, ano int) (*app.OrcamentoAno, error)
+	Preencher(ctx context.Context, userID string, categoriaID uuid.UUID, ano int, valor int64, rollover bool) error
 }
 
 // ServicoDeCartoes é o contrato do serviço de cartões (B08).
