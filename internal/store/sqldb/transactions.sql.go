@@ -288,6 +288,102 @@ func (q *Queries) GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (Ge
 	return i, err
 }
 
+const listDuplicateCandidates = `-- name: ListDuplicateCandidates :many
+select id, user_id, account_id, card_id, category_id, transfer_account_id,
+       invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+       kind, status, amount, description, occurred_on, competencia,
+       created_at, updated_at
+from app.transactions
+where deleted_at is null
+  and kind = $1
+  and amount = $2
+  and occurred_on between $3::date and $4::date
+  and (
+    ($5::uuid is not null and account_id = $5::uuid)
+    or ($6::uuid is not null and card_id = $6::uuid)
+  )
+order by occurred_on desc, id
+limit 50
+`
+
+type ListDuplicateCandidatesParams struct {
+	Kind      string      `json:"kind"`
+	Amount    int64       `json:"amount"`
+	De        time.Time   `json:"de"`
+	Ate       time.Time   `json:"ate"`
+	AccountID pgtype.UUID `json:"account_id"`
+	CardID    pgtype.UUID `json:"card_id"`
+}
+
+type ListDuplicateCandidatesRow struct {
+	ID                uuid.UUID   `json:"id"`
+	UserID            uuid.UUID   `json:"user_id"`
+	AccountID         pgtype.UUID `json:"account_id"`
+	CardID            pgtype.UUID `json:"card_id"`
+	CategoryID        pgtype.UUID `json:"category_id"`
+	TransferAccountID pgtype.UUID `json:"transfer_account_id"`
+	InvoiceID         pgtype.UUID `json:"invoice_id"`
+	RefundOfID        pgtype.UUID `json:"refund_of_id"`
+	RecurrenceID      pgtype.UUID `json:"recurrence_id"`
+	InstallmentPlanID pgtype.UUID `json:"installment_plan_id"`
+	Kind              string      `json:"kind"`
+	Status            string      `json:"status"`
+	Amount            int64       `json:"amount"`
+	Description       pgtype.Text `json:"description"`
+	OccurredOn        time.Time   `json:"occurred_on"`
+	Competencia       string      `json:"competencia"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
+}
+
+// R6: candidatas a duplicata: mesmo tipo, mesmo valor e mesma conta/cartao,
+// com data a ate 1 dia. A descricao decide o resto no dominio.
+func (q *Queries) ListDuplicateCandidates(ctx context.Context, arg ListDuplicateCandidatesParams) ([]ListDuplicateCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listDuplicateCandidates,
+		arg.Kind,
+		arg.Amount,
+		arg.De,
+		arg.Ate,
+		arg.AccountID,
+		arg.CardID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDuplicateCandidatesRow{}
+	for rows.Next() {
+		var i ListDuplicateCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.AccountID,
+			&i.CardID,
+			&i.CategoryID,
+			&i.TransferAccountID,
+			&i.InvoiceID,
+			&i.RefundOfID,
+			&i.RecurrenceID,
+			&i.InstallmentPlanID,
+			&i.Kind,
+			&i.Status,
+			&i.Amount,
+			&i.Description,
+			&i.OccurredOn,
+			&i.Competencia,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTransactions = `-- name: ListTransactions :many
 
 select id, user_id, account_id, card_id, category_id, transfer_account_id,

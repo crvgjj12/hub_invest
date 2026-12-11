@@ -138,3 +138,22 @@ select id, user_id, account_id, card_id, category_id, transfer_account_id,
 from app.transactions
 where id = $1 and deleted_at is null
 for update;
+
+-- name: ListDuplicateCandidates :many
+-- R6: candidatas a duplicata: mesmo tipo, mesmo valor e mesma conta/cartao,
+-- com data a ate 1 dia. A descricao decide o resto no dominio.
+select id, user_id, account_id, card_id, category_id, transfer_account_id,
+       invoice_id, refund_of_id, recurrence_id, installment_plan_id,
+       kind, status, amount, description, occurred_on, competencia,
+       created_at, updated_at
+from app.transactions
+where deleted_at is null
+  and kind = sqlc.arg('kind')
+  and amount = sqlc.arg('amount')
+  and occurred_on between sqlc.arg('de')::date and sqlc.arg('ate')::date
+  and (
+    (sqlc.narg('account_id')::uuid is not null and account_id = sqlc.narg('account_id')::uuid)
+    or (sqlc.narg('card_id')::uuid is not null and card_id = sqlc.narg('card_id')::uuid)
+  )
+order by occurred_on desc, id
+limit 50;

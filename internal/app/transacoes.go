@@ -167,6 +167,16 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 			}
 		}
 
+		// R4: só preenche quando o usuário não escolheu categoria. A regra
+		// nunca troca uma escolha explícita.
+		if in.CategoriaID == nil && in.Descricao != nil && *in.Descricao != "" {
+			categoria, err := aplicarRegraTx(ctx, q, *in.Descricao)
+			if err != nil {
+				return err
+			}
+			in.CategoriaID = categoria
+		}
+
 		l, err := q.CreateTransaction(ctx, sqldb.CreateTransactionParams{
 			UserID:            uid,
 			AccountID:         uuidPg(in.ContaID),
@@ -282,9 +292,35 @@ func (s *TransacoesService) ListarTransacoes(ctx context.Context, userID string,
 
 // EditarTransacao aplica só os campos enviados.
 func (s *TransacoesService) EditarTransacao(ctx context.Context, userID string, id uuid.UUID, in TransacaoEdicao) (*Transacao, error) {
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: user_id", ErrCampoInvalido)
+	}
+
 	var saida *Transacao
-	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
+
+		// R5: trocar a categoria registra a correção para sugerir uma regra.
+		if in.CategoriaID != nil {
+			atual, err := q.GetTransaction(ctx, id)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrNaoEncontrado
+				}
+				return err
+			}
+			antiga := ptrUUID(atual.CategoryID)
+			if (antiga == nil || *antiga != *in.CategoriaID) && atual.Description.Valid {
+				if padrao := padraoDeDescricao(atual.Description.String); len([]rune(padrao)) >= 3 {
+					if _, err := q.UpsertCategoryCorrection(ctx, sqldb.UpsertCategoryCorrectionParams{
+						UserID: uid, PatternNorm: padrao, ToCategoryID: *in.CategoriaID,
+					}); err != nil {
+						return err
+					}
+				}
+			}
+		}
 
 		params := sqldb.UpdateTransactionParams{ID: id}
 		if in.Valor != nil {

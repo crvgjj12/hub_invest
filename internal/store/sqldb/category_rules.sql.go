@@ -7,6 +7,7 @@ package sqldb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -96,6 +97,49 @@ func (q *Queries) ListCategoryRules(ctx context.Context) ([]AppCategoryRule, err
 			&i.PatternNorm,
 			&i.CategoryID,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCategoryRulesAtivas = `-- name: ListCategoryRulesAtivas :many
+select r.id, r.pattern_norm, r.category_id, r.created_at,
+       (c.id is null or c.deleted_at is not null) as categoria_arquivada
+from app.category_rules r
+left join app.categories c on c.id = r.category_id
+order by r.pattern_norm, r.id
+`
+
+type ListCategoryRulesAtivasRow struct {
+	ID                 uuid.UUID   `json:"id"`
+	PatternNorm        string      `json:"pattern_norm"`
+	CategoryID         uuid.UUID   `json:"category_id"`
+	CreatedAt          time.Time   `json:"created_at"`
+	CategoriaArquivada pgtype.Bool `json:"categoria_arquivada"`
+}
+
+// R3: regras com a categoria, marcando a que foi apagada (arquivada).
+func (q *Queries) ListCategoryRulesAtivas(ctx context.Context) ([]ListCategoryRulesAtivasRow, error) {
+	rows, err := q.db.Query(ctx, listCategoryRulesAtivas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCategoryRulesAtivasRow{}
+	for rows.Next() {
+		var i ListCategoryRulesAtivasRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PatternNorm,
+			&i.CategoryID,
+			&i.CreatedAt,
+			&i.CategoriaArquivada,
 		); err != nil {
 			return nil, err
 		}

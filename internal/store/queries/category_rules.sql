@@ -47,3 +47,11 @@ update app.category_corrections
 set dismissed = true, updated_at = now()
 where pattern_norm = sqlc.arg('pattern_norm')
   and to_category_id = sqlc.arg('to_category_id');
+
+-- name: ListCategoryRulesAtivas :many
+-- R3: regras com a categoria, marcando a que foi apagada (arquivada).
+select r.id, r.pattern_norm, r.category_id, r.created_at,
+       (c.id is null or c.deleted_at is not null) as categoria_arquivada
+from app.category_rules r
+left join app.categories c on c.id = r.category_id
+order by r.pattern_norm, r.id;

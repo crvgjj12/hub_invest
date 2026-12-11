@@ -177,6 +177,11 @@ type Querier interface {
 	// e a politica de RLS, a partir de `app.user_id`. user_id so entra no INSERT e
 	// no upsert, porque a coluna e NOT NULL e nao tem default.
 	ListCategoryRules(ctx context.Context) ([]AppCategoryRule, error)
+	// R3: regras com a categoria, marcando a que foi apagada (arquivada).
+	ListCategoryRulesAtivas(ctx context.Context) ([]ListCategoryRulesAtivasRow, error)
+	// R6: candidatas a duplicata: mesmo tipo, mesmo valor e mesma conta/cartao,
+	// com data a ate 1 dia. A descricao decide o resto no dominio.
+	ListDuplicateCandidates(ctx context.Context, arg ListDuplicateCandidatesParams) ([]ListDuplicateCandidatesRow, error)
 	ListGoalContributions(ctx context.Context, goalID uuid.UUID) ([]AppGoalContribution, error)
 	// Metas ativas. O calculo de progresso e do dominio (R7), nao do banco.
 	ListGoals(ctx context.Context) ([]ListGoalsRow, error)
