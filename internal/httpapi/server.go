@@ -28,6 +28,15 @@ type Server struct {
 	privacidade  ServicoDePrivacidade
 	cartoes      ServicoDeCartoes
 	faturas      ServicoDeFaturas
+	orcamento    ServicoDeOrcamento
+}
+
+// ServicoDeOrcamento é o contrato do serviço de orçamento (HX3-03/HX3-04).
+type ServicoDeOrcamento interface {
+	Mes(ctx context.Context, userID, competencia string) (*app.OrcamentoMes, error)
+	Gravar(ctx context.Context, userID, competencia string, categoriaID uuid.UUID, valor int64, rollover bool) error
+	Excluir(ctx context.Context, userID, competencia string, categoriaID uuid.UUID) error
+	Ack(ctx context.Context, userID, competencia string, categoriaID uuid.UUID, limiar int) error
 }
 
 // ServicoDeCartoes é o contrato do serviço de cartões (B08).
@@ -129,6 +138,13 @@ func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
 // respondem 501.
 func (s *Server) ComFaturas(faturas ServicoDeFaturas) *Server {
 	s.faturas = faturas
+	return s
+}
+
+// ComOrcamento anexa o serviço de orçamento (HX3). Sem ele, as rotas de
+// orçamento respondem 501.
+func (s *Server) ComOrcamento(orcamento ServicoDeOrcamento) *Server {
+	s.orcamento = orcamento
 	return s
 }
 

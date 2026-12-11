@@ -33,10 +33,7 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 }
 
 // HX3 (orçamento e sazonais): contrato da HX3-00; comportamento nas HX3-01..08.
-
-func (s *Server) GetBudgetMonth(w http.ResponseWriter, r *http.Request, params GetBudgetMonthParams) {
-	notImplemented(w)
-}
+// Mês e ano gravados viram handler em orcamento_handlers.go (HX3-04).
 
 func (s *Server) GetBudgetYear(w http.ResponseWriter, r *http.Request, params GetBudgetYearParams) {
 	notImplemented(w)
@@ -47,18 +44,6 @@ func (s *Server) FillBudgetYear(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) GetBudgetModel503020(w http.ResponseWriter, r *http.Request, competencia Competencia) {
-	notImplemented(w)
-}
-
-func (s *Server) UpsertBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
-	notImplemented(w)
-}
-
-func (s *Server) AckBudgetAlert(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
 	notImplemented(w)
 }
 

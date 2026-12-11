@@ -27,13 +27,10 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/installments/preview", false},
 		// HX3-00: orçamento e sazonais (contrato publicado, implementação nas HX3-01..08).
-		{http.MethodGet, "/api/v1/budgets?competencia=2026-03", false},
+		// Mês e ack já têm handler (HX3-04); ano, preenchimento e modelo seguem stub.
 		{http.MethodGet, "/api/v1/budgets/year?ano=2026", false},
 		{http.MethodPost, "/api/v1/budgets/fill", false},
 		{http.MethodGet, "/api/v1/budgets/2026-03/model-50-30-20", false},
-		{http.MethodPut, "/api/v1/budgets/2026-03/" + catID, false},
-		{http.MethodDelete, "/api/v1/budgets/2026-03/" + catID, false},
-		{http.MethodPost, "/api/v1/budgets/2026-03/" + catID + "/ack", false},
 		{http.MethodGet, "/api/v1/seasonal-expenses", false},
 		{http.MethodPost, "/api/v1/seasonal-expenses", false},
 		{http.MethodPatch, "/api/v1/seasonal-expenses/" + catID, false},
