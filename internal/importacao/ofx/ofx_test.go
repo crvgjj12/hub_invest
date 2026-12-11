@@ -97,7 +97,8 @@ func TestParseValorEmCentavos(t *testing.T) {
 }
 
 func TestParseValorInvalido(t *testing.T) {
-	for _, s := range []string{"", "abc", "-", "1.2.3x", "10.505", "99999999999999999", "--5"} {
+	for _, s := range []string{"", "abc", "-", "1.2.3x", "10.505", "99999999999999999", "--5",
+		"1.2.3", "1,2,3", "1.23,45", "12.3456,00"} {
 		if _, _, err := ParseValor(s); !errors.Is(err, ErrValor) {
 			t.Errorf("ParseValor(%q) err = %v, quero ErrValor", s, err)
 		}

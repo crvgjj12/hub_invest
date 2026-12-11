@@ -146,6 +146,9 @@ func montar(c map[string]string) (LinhaOFX, error) {
 
 // ParseValor converte "-123.45", "-123,45", "1.234,56" ou "10" em centavos
 // (valor absoluto) e o sinal, sem ponto flutuante. Mais de 2 casas so se as extras forem zero.
+// No OFX o TRNAMT usa ponto (ou virgula) como DECIMAL e nao tem separador de milhar,
+// entao "5.500" e R$ 5,50 de proposito. ParseBRL (domain/money.go) e para valor
+// digitado pelo usuario e continua diferente, aceitando milhar sem ponto.
 func ParseValor(s string) (domain.Cents, bool, error) {
 	orig := s
 	s = strings.ReplaceAll(strings.TrimSpace(s), " ", "")
@@ -159,13 +162,33 @@ func ParseValor(s string) (domain.Cents, bool, error) {
 	case '+':
 		s = s[1:]
 	}
-	// O ultimo separador e o decimal; o outro tipo, se houver, e milhar.
+	// O ultimo separador e o decimal; o de milhar so aparece antes dele, e apenas
+	// em grupos de 3 digitos. Separador repetido do mesmo tipo sem o outro ("1.2.3",
+	// "1.234.567") nao tem como ser milhar valido e e recusado.
 	pos := strings.LastIndexAny(s, ".,")
 	inteiro, frac := s, ""
 	if pos >= 0 {
 		inteiro, frac = s[:pos], s[pos+1:]
+		mil := byte('.')
+		if s[pos] == '.' {
+			mil = ','
+		}
+		if strings.ContainsRune(inteiro, rune(s[pos])) {
+			return 0, false, fmt.Errorf("%w: %q (mais de um separador decimal)", ErrValor, orig)
+		}
+		if strings.ContainsRune(inteiro, rune(mil)) {
+			grupos := strings.Split(inteiro, string(mil))
+			if len(grupos[0]) < 1 || len(grupos[0]) > 3 {
+				return 0, false, fmt.Errorf("%w: %q (grupo de milhar errado)", ErrValor, orig)
+			}
+			for _, g := range grupos[1:] {
+				if len(g) != 3 {
+					return 0, false, fmt.Errorf("%w: %q (grupo de milhar errado)", ErrValor, orig)
+				}
+			}
+		}
+		inteiro = strings.ReplaceAll(inteiro, string(mil), "")
 	}
-	inteiro = strings.NewReplacer(".", "", ",", "").Replace(inteiro)
 	if inteiro == "" && frac == "" {
 		return 0, false, fmt.Errorf("%w: %q", ErrValor, orig)
 	}
