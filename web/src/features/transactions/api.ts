@@ -41,3 +41,15 @@ export function useTransactionsQuery(filters: TransactionFilters) {
 }
 
 export { friendlyError, isCursorInvalido };
+
+export type DuplicateCheckInput = components["schemas"]["TransactionDuplicateCheck"];
+export type DuplicateCandidate = components["schemas"]["Transaction"];
+
+// checarDuplicadas só avisa: a API responde 200 mesmo com candidatas. Quem
+// decide falhar aberto (lista vazia) é o hook.
+export async function checarDuplicadas(entrada: DuplicateCheckInput): Promise<DuplicateCandidate[]> {
+  const dados = unwrap(
+    await apiClient.POST("/api/v1/transactions/duplicate-check", { body: entrada }),
+  );
+  return dados.candidates ?? [];
+}
