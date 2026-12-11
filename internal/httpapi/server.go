@@ -30,6 +30,20 @@ type Server struct {
 	faturas      ServicoDeFaturas
 	orcamento    ServicoDeOrcamento
 	sazonais     ServicoDeSazonais
+	metas        ServicoDeMetas
+}
+
+// ServicoDeMetas é o contrato do serviço de metas (HX6-03/HX6-04).
+type ServicoDeMetas interface {
+	Listar(ctx context.Context, userID string) ([]app.Meta, error)
+	Criar(ctx context.Context, userID string, in app.MetaEntrada) (*app.Meta, error)
+	Atualizar(ctx context.Context, userID string, id uuid.UUID, in app.MetaEdicao) (*app.Meta, error)
+	Excluir(ctx context.Context, userID string, id uuid.UUID) error
+	ListarContribuicoes(ctx context.Context, userID string, id uuid.UUID) ([]app.Contribuicao, error)
+	RegistrarContribuicao(ctx context.Context, userID string, id uuid.UUID, in app.ContribuicaoEntrada) (*app.Contribuicao, error)
+	ObterReserva(ctx context.Context, userID string) (*app.ReservaView, error)
+	ConfigurarReserva(ctx context.Context, userID string, meses int, contaID *uuid.UUID) (*app.ReservaView, error)
+	SugestoesMes(ctx context.Context, userID, competencia string) (*app.SugestoesMetas, error)
 }
 
 // ServicoDeOrcamento é o contrato do serviço de orçamento (HX3-03/HX3-04).
@@ -151,6 +165,13 @@ func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
 // respondem 501.
 func (s *Server) ComFaturas(faturas ServicoDeFaturas) *Server {
 	s.faturas = faturas
+	return s
+}
+
+// ComMetas anexa o serviço de metas e reserva (HX6). Sem ele, as rotas de
+// meta respondem 501.
+func (s *Server) ComMetas(metas ServicoDeMetas) *Server {
+	s.metas = metas
 	return s
 }
 

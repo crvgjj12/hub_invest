@@ -35,16 +35,6 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodDelete, "/api/v1/bills/" + catID + "/schedule", false},
 		{http.MethodPut, "/api/v1/bills/" + catID + "/charges", false},
 		{http.MethodPut, "/api/v1/recurrences/" + catID + "/charges", false},
-		// HX6-00: metas e reserva de emergência (contrato publicado, implementação nas HX6-01..08).
-		{http.MethodGet, "/api/v1/goals", false},
-		{http.MethodPost, "/api/v1/goals", false},
-		{http.MethodGet, "/api/v1/goals/emergency-fund", false},
-		{http.MethodPut, "/api/v1/goals/emergency-fund", false},
-		{http.MethodGet, "/api/v1/goals/suggestions?competencia=2026-03", false},
-		{http.MethodPatch, "/api/v1/goals/" + catID, false},
-		{http.MethodDelete, "/api/v1/goals/" + catID, false},
-		{http.MethodGet, "/api/v1/goals/" + catID + "/contributions", false},
-		{http.MethodPost, "/api/v1/goals/" + catID + "/contributions", false},
 		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação nas HX12-01..09).
 		{http.MethodGet, "/api/v1/imports/profiles", false},
 		{http.MethodPost, "/api/v1/imports/profiles", false},
