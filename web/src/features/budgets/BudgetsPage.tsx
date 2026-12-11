@@ -1,0 +1,414 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight, PiggyBank } from "lucide-react";
+import { friendlyError } from "@/api/errors";
+import { Button } from "@/components/ui/Button";
+import { FIELD_INPUT } from "@/components/ui/fieldStyles";
+import { MoneyValue } from "@/components/ui/MoneyValue";
+import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
+import { useToast } from "@/contexts/toast";
+import { useDiscreteMode } from "@/contexts/discreteMode";
+import { cn } from "@/lib/cn";
+import { formatBRL, parseBRL } from "@/lib/money";
+import { useCategoriesQuery } from "@/features/accounts/api";
+import { Field } from "@/features/accounts/Field";
+import {
+  useAckBudget,
+  useBudgetMonth,
+  useDeleteBudget,
+  useSaveBudget,
+  type BudgetItem,
+} from "./api";
+
+function competenciaDe(data: Date): string {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function partes(competencia: string): [number, number] {
+  const [anoTexto, mesTexto] = competencia.split("-");
+  return [Number(anoTexto ?? 0), Number(mesTexto ?? 1)];
+}
+
+function mesDeslocado(competencia: string, delta: number): string {
+  const [ano, mes] = partes(competencia);
+  const idx = ano * 12 + (mes - 1) + delta;
+  return `${String(Math.floor(idx / 12)).padStart(4, "0")}-${String((idx % 12) + 1).padStart(2, "0")}`;
+}
+
+function rotuloDoMes(competencia: string): string {
+  const [ano, mes] = partes(competencia);
+  return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
+    new Date(ano, mes - 1, 1),
+  );
+}
+
+function limiarValido(limiar: number): limiar is 70 | 90 | 100 {
+  return limiar === 70 || limiar === 90 || limiar === 100;
+}
+
+export default function BudgetsPage() {
+  const [competencia, setCompetencia] = useState(() => competenciaDe(new Date()));
+  const mesQuery = useBudgetMonth(competencia);
+  const categoriesQuery = useCategoriesQuery();
+  const salvar = useSaveBudget(competencia);
+  const excluir = useDeleteBudget(competencia);
+  const ack = useAckBudget(competencia);
+  const { notify } = useToast();
+  const { isDiscrete } = useDiscreteMode();
+
+  const [editando, setEditando] = useState<BudgetItem | null>(null);
+  const [valorDigitado, setValorDigitado] = useState("");
+  const [rolloverDigitado, setRolloverDigitado] = useState(false);
+  const [erroValor, setErroValor] = useState<string | null>(null);
+  const [novaCategoria, setNovaCategoria] = useState("");
+  const [novoValor, setNovoValor] = useState("");
+  const [novoRollover, setNovoRollover] = useState(false);
+  const [erroNovoValor, setErroNovoValor] = useState<string | null>(null);
+  const selectAdicionar = useRef<HTMLSelectElement>(null);
+  const avisados = useRef(new Set<string>());
+
+  const mes = mesQuery.data;
+
+  const categoriasDeDespesa = useMemo(() => {
+    const todas = categoriesQuery.data?.pages.flatMap((p) => p.items) ?? [];
+    const comOrcamento = new Set((mes?.itens ?? []).map((item) => item.categoryId));
+    return todas.filter((c) => c.kind === "expense" && !comOrcamento.has(c.id));
+  }, [categoriesQuery.data, mes]);
+
+  /* R4: mostra o aviso uma vez por (mês, categoria, limiar) e registra o ack.
+     Sem a comparação `limiarAtual > limiarAvisado`, o aviso repetiria. */
+  useEffect(() => {
+    if (!mes) return;
+    for (const item of mes.itens) {
+      if (item.limiarAtual <= item.limiarAvisado || !limiarValido(item.limiarAtual)) continue;
+      const chave = `${competencia}:${item.categoryId}:${item.limiarAtual}`;
+      if (avisados.current.has(chave)) continue;
+      avisados.current.add(chave);
+      notify(`Você usou ${item.limiarAtual}% de ${item.categoryName}`);
+      ack.mutate({ categoryId: item.categoryId, body: { threshold: item.limiarAtual } });
+    }
+  }, [mes, competencia, notify, ack]);
+
+  function abrirEdicao(item: BudgetItem) {
+    setEditando(item);
+    setValorDigitado(isDiscrete ? "" : formatBRL(item.orcado));
+    setRolloverDigitado(item.rollover);
+    setErroValor(null);
+  }
+
+  function submeterEdicao(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editando) return;
+    const centavos = parseBRL(valorDigitado);
+    if (centavos === null || centavos < 0) {
+      setErroValor("Use um valor como 500,00.");
+      return;
+    }
+    salvar.mutate(
+      { categoryId: editando.categoryId, body: { amount: centavos, rollover: rolloverDigitado } },
+      {
+        onSuccess: () => {
+          setEditando(null);
+          notify(`Orçamento de ${editando.categoryName} atualizado`);
+        },
+        onError: () => setErroValor(friendlyError(null)),
+      },
+    );
+  }
+
+  function submeterNova(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!novaCategoria) return;
+    const centavos = parseBRL(novoValor);
+    if (centavos === null || centavos < 0) {
+      setErroNovoValor("Use um valor como 500,00.");
+      return;
+    }
+    salvar.mutate(
+      { categoryId: novaCategoria, body: { amount: centavos, rollover: novoRollover } },
+      {
+        onSuccess: () => {
+          setNovaCategoria("");
+          setNovoValor("");
+          setNovoRollover(false);
+          notify("Orçamento criado");
+        },
+        onError: () => setErroNovoValor(friendlyError(null)),
+      },
+    );
+  }
+
+  if (mesQuery.isPending) {
+    return <LoadingSkeleton lines={6} label="Carregando orçamento" />;
+  }
+  if (mesQuery.isError) {
+    return (
+      <ErrorState
+        message={friendlyError(mesQuery.error)}
+        onRetry={() => void mesQuery.refetch()}
+      />
+    );
+  }
+  if (!mes) {
+    return <LoadingSkeleton lines={6} label="Carregando orçamento" />;
+  }
+
+  const pendente = salvar.isPending;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Orçamento do mês</h1>
+          <p className="text-sm text-muted">
+            Envelopes por categoria, gasto do mês e aviso ao passar de 70, 90 ou 100%.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Mês anterior"
+            onClick={() => {
+              setEditando(null);
+              setCompetencia((atual) => mesDeslocado(atual, -1));
+            }}
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <span className="min-w-40 text-center text-sm font-medium capitalize">
+            {rotuloDoMes(competencia)}
+          </span>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Próximo mês"
+            onClick={() => {
+              setEditando(null);
+              setCompetencia((atual) => mesDeslocado(atual, 1));
+            }}
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Renda do mês</dt>
+          <dd className="mt-1 text-lg font-semibold">
+            <MoneyValue cents={mes.renda} />
+          </dd>
+        </div>
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Orçado total</dt>
+          <dd className="mt-1 text-lg font-semibold">
+            <MoneyValue cents={mes.orcadoTotal} />
+          </dd>
+        </div>
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <dt className="text-xs uppercase tracking-wide text-muted">Falta distribuir</dt>
+          <dd className="mt-1 text-lg font-semibold">
+            <MoneyValue cents={mes.faltaDistribuir} />
+          </dd>
+        </div>
+      </dl>
+
+      {mes.itens.length === 0 ? (
+        <EmptyState
+          icon={<PiggyBank className="h-5 w-5" aria-hidden="true" />}
+          title="Nenhum orçamento neste mês"
+          description="Defina quanto quer gastar em cada categoria para acompanhar o envelope."
+          action={
+            <Button variant="secondary" onClick={() => selectAdicionar.current?.focus()}>
+              Criar orçamento
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="space-y-3" aria-label="Orçamentos por categoria">
+          {mes.itens.map((item) => {
+            const percentualVisivel = Math.min(Math.max(item.percentual, 0), 100);
+            const estourou = item.percentual >= 100;
+            return (
+              <li
+                key={item.categoryId}
+                className="rounded-lg border border-border bg-surface p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold">{item.categoryName}</h2>
+                    {item.rollover && (
+                      <span className="mt-1 inline-flex rounded-full border border-accent/40 bg-surface-elevated px-2 py-0.5 text-xs font-medium">
+                        Envelope
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Editar orçamento de ${item.categoryName}`}
+                    onClick={() => abrirEdicao(item)}
+                  >
+                    Editar
+                  </Button>
+                </div>
+
+                <dl className="grid grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <dt className="text-muted">Orçado</dt>
+                    <dd className="font-medium">
+                      <MoneyValue cents={item.orcado} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Gasto</dt>
+                    <dd className="font-medium">
+                      <MoneyValue cents={item.gasto} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Disponível</dt>
+                    <dd className="font-medium">
+                      <MoneyValue cents={item.disponivel} />
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="flex items-center gap-3">
+                  <div
+                    role="progressbar"
+                    aria-label={`Uso do orçamento de ${item.categoryName}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percentualVisivel}
+                    className="h-2 flex-1 overflow-hidden rounded-full bg-surface-elevated"
+                  >
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        estourou ? "bg-destructive" : "bg-accent",
+                      )}
+                      style={{ width: `${percentualVisivel}%` }}
+                    />
+                  </div>
+                  <span className="w-12 text-right text-sm tabular-nums">{item.percentual}%</span>
+                </div>
+
+                {editando?.categoryId === item.categoryId && (
+                  <form
+                    aria-label={`Editar orçamento de ${item.categoryName}`}
+                    className="space-y-3 border-t border-border pt-3"
+                    onSubmit={submeterEdicao}
+                  >
+                    <Field
+                      label="Novo valor"
+                      htmlFor={`orcamento-valor-${item.categoryId}`}
+                      error={erroValor ?? undefined}
+                    >
+                      <input
+                        id={`orcamento-valor-${item.categoryId}`}
+                        className={FIELD_INPUT}
+                        inputMode="decimal"
+                        autoFocus
+                        value={valorDigitado}
+                        placeholder={isDiscrete ? "Informe o novo valor" : undefined}
+                        onChange={(e) => setValorDigitado(e.target.value)}
+                        aria-invalid={erroValor ? true : undefined}
+                      />
+                    </Field>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={rolloverDigitado}
+                        onChange={(e) => setRolloverDigitado(e.target.checked)}
+                      />
+                      Envelope (leva a sobra para o próximo mês)
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="submit" size="sm" disabled={pendente}>
+                        Salvar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditando(null)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={pendente}
+                        onClick={() => {
+                          excluir.mutate(item.categoryId, {
+                            onSuccess: () => {
+                              setEditando(null);
+                              notify(`Orçamento de ${item.categoryName} removido`);
+                            },
+                          });
+                        }}
+                      >
+                        Remover
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {categoriasDeDespesa.length > 0 && (
+        <form
+          aria-label="Adicionar orçamento"
+          className="space-y-3 rounded-lg border border-dashed border-border bg-surface p-4"
+          onSubmit={submeterNova}
+        >
+          <h2 className="text-base font-semibold">Adicionar categoria</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Categoria" htmlFor="orcamento-nova-categoria">
+              <select
+                id="orcamento-nova-categoria"
+                ref={selectAdicionar}
+                className={FIELD_INPUT}
+                value={novaCategoria}
+                onChange={(e) => setNovaCategoria(e.target.value)}
+              >
+                <option value="">Escolha uma categoria de despesa</option>
+                {categoriasDeDespesa.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Valor" htmlFor="orcamento-novo-valor" error={erroNovoValor ?? undefined}>
+              <input
+                id="orcamento-novo-valor"
+                className={FIELD_INPUT}
+                inputMode="decimal"
+                value={novoValor}
+                onChange={(e) => setNovoValor(e.target.value)}
+                aria-invalid={erroNovoValor ? true : undefined}
+              />
+            </Field>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={novoRollover}
+              onChange={(e) => setNovoRollover(e.target.checked)}
+            />
+            Envelope (leva a sobra para o próximo mês)
+          </label>
+          <Button type="submit" size="sm" disabled={pendente || !novaCategoria}>
+            Adicionar
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

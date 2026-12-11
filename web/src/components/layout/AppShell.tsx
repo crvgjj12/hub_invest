@@ -9,6 +9,7 @@ import {
   Lock,
   Monitor,
   Moon,
+  PiggyBank,
   Repeat,
   Sun,
   Upload,
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { to: "/recorrencias", label: "Recorrências", mobileLabel: "Fixos", icon: Repeat, end: false },
   { to: "/cartoes", label: "Cartões", mobileLabel: "Cartões", icon: CreditCard, end: false },
   { to: "/contas", label: "Contas", mobileLabel: "Contas", icon: Wallet, end: false },
+  { to: "/orcamento", label: "Orçamento", mobileLabel: "Orçam.", icon: PiggyBank, end: false },
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
   { to: "/regras", label: "Regras", mobileLabel: "Regras", icon: ListChecks, end: false },
 ] as const;
