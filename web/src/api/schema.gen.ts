@@ -657,6 +657,103 @@ export interface paths {
         patch: operations["updateSeasonalExpense"];
         trace?: never;
     };
+    "/api/v1/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendário do mês de contas a pagar e receber */
+        get: operations["listBills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paga ou recebe uma conta
+         * @description Só conta `planned` sem cartão; a transação vira `posted`.
+         */
+        post: operations["payBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agenda o pagamento da conta */
+        post: operations["scheduleBill"];
+        /** Remove o agendamento da conta */
+        delete: operations["unscheduleBill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Configura multa e juros mensais da conta */
+        put: operations["updateBillCharges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurrences/{id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Configura multa e juros mensais da recorrência */
+        put: operations["updateRecurrenceCharges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1185,6 +1282,54 @@ export interface components {
         SeasonalExpensePage: {
             items: components["schemas"]["SeasonalExpense"][];
             page?: components["schemas"]["PageMeta"];
+        };
+        BillMonth: {
+            competencia: components["schemas"]["Competencia"];
+            aPagar: components["schemas"]["Cents"];
+            aReceber: components["schemas"]["Cents"];
+            atrasado: components["schemas"]["Cents"];
+            itens: components["schemas"]["BillItem"][];
+        };
+        BillItem: {
+            /** @enum {string} */
+            origem: "transaction" | "invoice";
+            id: components["schemas"]["Uuid"];
+            descricao: string;
+            /** @enum {string} */
+            tipo: "pagar" | "receber";
+            valor: components["schemas"]["Cents"];
+            vencimento: components["schemas"]["Data"];
+            /** @enum {string} */
+            status: "pendente" | "agendado" | "atrasado" | "pago";
+            agendadoPara?: components["schemas"]["Data"];
+            pagoEm?: components["schemas"]["Data"];
+            diasAtraso: number;
+            multa: components["schemas"]["Cents"];
+            juros: components["schemas"]["Cents"];
+            totalDevido: components["schemas"]["Cents"];
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            cardId?: string | null;
+            /** Format: uuid */
+            recurrenceId?: string | null;
+        };
+        BillPay: {
+            paidOn: components["schemas"]["Data"];
+            /**
+             * Format: int64
+             * @description Encargos em centavos; omitido = multa e juros calculados na data paga.
+             */
+            encargos?: number;
+        };
+        BillSchedule: {
+            scheduledFor: components["schemas"]["Data"];
+        };
+        ChargesInput: {
+            /** @description Multa em pontos-base do valor (0 a 20%). */
+            lateFeeBp: number;
+            /** @description Juros simples ao mês em pontos-base (0 a 10%). */
+            interestMonthBp: number;
         };
         LegacyImportPreview: {
             items: components["schemas"]["LegacyImportItem"][];
@@ -2534,6 +2679,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SeasonalExpense"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listBills: {
+        parameters: {
+            query: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contas e faturas da competência */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillMonth"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillPay"];
+            };
+        };
+        responses: {
+            /** @description Transação paga */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    scheduleBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillSchedule"];
+            };
+        };
+        responses: {
+            /** @description Conta agendada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    unscheduleBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agendamento removido */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateBillCharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargesInput"];
+            };
+        };
+        responses: {
+            /** @description Encargos configurados */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateRecurrenceCharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargesInput"];
+            };
+        };
+        responses: {
+            /** @description Encargos configurados */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

@@ -36,6 +36,7 @@ tags:
   - name: import
   - name: privacy
   - name: budgets
+  - name: bills
 
 paths:
   /api/health:
@@ -1032,6 +1033,117 @@ paths:
       responses:
         "204":
           description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/bills:
+    get:
+      operationId: listBills
+      tags: [bills]
+      summary: Calendário do mês de contas a pagar e receber
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Contas e faturas da competência
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillMonth"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/bills/{id}/pay:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: payBill
+      tags: [bills]
+      summary: Paga ou recebe uma conta
+      description: Só conta `planned` sem cartão; a transação vira `posted`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillPay"
+      responses:
+        "200":
+          description: Transação paga
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/bills/{id}/schedule:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: scheduleBill
+      tags: [bills]
+      summary: Agenda o pagamento da conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillSchedule"
+      responses:
+        "204":
+          description: Conta agendada
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: unscheduleBill
+      tags: [bills]
+      summary: Remove o agendamento da conta
+      responses:
+        "204":
+          description: Agendamento removido
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/bills/{id}/charges:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateBillCharges
+      tags: [bills]
+      summary: Configura multa e juros mensais da conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChargesInput"
+      responses:
+        "204":
+          description: Encargos configurados
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/recurrences/{id}/charges:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateRecurrenceCharges
+      tags: [bills]
+      summary: Configura multa e juros mensais da recorrência
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChargesInput"
+      responses:
+        "204":
+          description: Encargos configurados
         default:
           $ref: "#/components/responses/Error"
 
@@ -2291,6 +2403,110 @@ components:
             $ref: "#/components/schemas/SeasonalExpense"
         page:
           $ref: "#/components/schemas/PageMeta"
+
+    # ---------- contas a pagar e receber ----------
+    BillMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, aPagar, aReceber, atrasado, itens]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        aPagar:
+          $ref: "#/components/schemas/Cents"
+        aReceber:
+          $ref: "#/components/schemas/Cents"
+        atrasado:
+          $ref: "#/components/schemas/Cents"
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillItem"
+
+    BillItem:
+      type: object
+      additionalProperties: false
+      required: [origem, id, descricao, tipo, valor, vencimento, status, diasAtraso, multa, juros, totalDevido]
+      properties:
+        origem:
+          type: string
+          enum: [transaction, invoice]
+        id:
+          $ref: "#/components/schemas/Uuid"
+        descricao:
+          type: string
+          maxLength: 500
+        tipo:
+          type: string
+          enum: [pagar, receber]
+        valor:
+          $ref: "#/components/schemas/Cents"
+        vencimento:
+          $ref: "#/components/schemas/Data"
+        status:
+          type: string
+          enum: [pendente, agendado, atrasado, pago]
+        agendadoPara:
+          $ref: "#/components/schemas/Data"
+        pagoEm:
+          $ref: "#/components/schemas/Data"
+        diasAtraso:
+          type: integer
+          minimum: 0
+          maximum: 3650
+        multa:
+          $ref: "#/components/schemas/Cents"
+        juros:
+          $ref: "#/components/schemas/Cents"
+        totalDevido:
+          $ref: "#/components/schemas/Cents"
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+        cardId:
+          type: [string, "null"]
+          format: uuid
+        recurrenceId:
+          type: [string, "null"]
+          format: uuid
+
+    BillPay:
+      type: object
+      additionalProperties: false
+      required: [paidOn]
+      properties:
+        paidOn:
+          $ref: "#/components/schemas/Data"
+        encargos:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+          description: Encargos em centavos; omitido = multa e juros calculados na data paga.
+
+    BillSchedule:
+      type: object
+      additionalProperties: false
+      required: [scheduledFor]
+      properties:
+        scheduledFor:
+          $ref: "#/components/schemas/Data"
+
+    ChargesInput:
+      type: object
+      additionalProperties: false
+      required: [lateFeeBp, interestMonthBp]
+      properties:
+        lateFeeBp:
+          type: integer
+          minimum: 0
+          maximum: 2000
+          description: Multa em pontos-base do valor (0 a 20%).
+        interestMonthBp:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Juros simples ao mês em pontos-base (0 a 10%).
 
     LegacyImportPreview:
       type: object

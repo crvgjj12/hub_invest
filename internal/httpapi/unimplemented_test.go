@@ -38,6 +38,13 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPost, "/api/v1/seasonal-expenses", false},
 		{http.MethodPatch, "/api/v1/seasonal-expenses/" + catID, false},
 		{http.MethodDelete, "/api/v1/seasonal-expenses/" + catID, false},
+		// HX4-00: contas a pagar e receber (contrato publicado, implementação nas HX4-01..09).
+		{http.MethodGet, "/api/v1/bills?competencia=2026-03", false},
+		{http.MethodPost, "/api/v1/bills/" + catID + "/pay", false},
+		{http.MethodPost, "/api/v1/bills/" + catID + "/schedule", false},
+		{http.MethodDelete, "/api/v1/bills/" + catID + "/schedule", false},
+		{http.MethodPut, "/api/v1/bills/" + catID + "/charges", false},
+		{http.MethodPut, "/api/v1/recurrences/" + catID + "/charges", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
@@ -76,5 +83,23 @@ func TestBudgetsYearNaoCaiNaRotaDeCompetencia(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "ano") {
 		t.Errorf("400 sem citar o parametro ano: %s", rec.Body.String())
+	}
+}
+
+// TestBillsSemCompetenciaNaoCaiNaLista (armadilha da HX4-00): GET /bills sem
+// `competencia` responde 400 citando o parametro, o que so' acontece se o mux
+// escolheu ListBills (o wrapper valida a query antes do handler).
+func TestBillsSemCompetenciaNaoCaiNaLista(t *testing.T) {
+	mux := http.NewServeMux()
+	httpapi.HandlerFromMux(httpapi.New(), mux)
+
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/v1/bills", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("GET /bills sem competencia = %d, quer 400 (corpo %s)", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "competencia") {
+		t.Errorf("400 sem citar o parametro competencia: %s", rec.Body.String())
 	}
 }

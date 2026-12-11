@@ -77,3 +77,29 @@ func (s *Server) UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, i
 func (s *Server) DeleteSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
+
+// HX4 (contas a pagar e receber): contrato da HX4-00; comportamento nas HX4-01..09.
+
+func (s *Server) ListBills(w http.ResponseWriter, r *http.Request, params ListBillsParams) {
+	notImplemented(w)
+}
+
+func (s *Server) PayBill(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) ScheduleBill(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) UnscheduleBill(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateBillCharges(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateRecurrenceCharges(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}

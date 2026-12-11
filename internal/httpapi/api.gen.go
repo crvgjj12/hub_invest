@@ -96,6 +96,66 @@ func (e AccountUpdateKind) Valid() bool {
 	}
 }
 
+// Defines values for BillItemOrigem.
+const (
+	BillItemOrigemInvoice     BillItemOrigem = "invoice"
+	BillItemOrigemTransaction BillItemOrigem = "transaction"
+)
+
+// Valid indicates whether the value is a known member of the BillItemOrigem enum.
+func (e BillItemOrigem) Valid() bool {
+	switch e {
+	case BillItemOrigemInvoice:
+		return true
+	case BillItemOrigemTransaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BillItemStatus.
+const (
+	Agendado BillItemStatus = "agendado"
+	Atrasado BillItemStatus = "atrasado"
+	Pago     BillItemStatus = "pago"
+	Pendente BillItemStatus = "pendente"
+)
+
+// Valid indicates whether the value is a known member of the BillItemStatus enum.
+func (e BillItemStatus) Valid() bool {
+	switch e {
+	case Agendado:
+		return true
+	case Atrasado:
+		return true
+	case Pago:
+		return true
+	case Pendente:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BillItemTipo.
+const (
+	Pagar   BillItemTipo = "pagar"
+	Receber BillItemTipo = "receber"
+)
+
+// Valid indicates whether the value is a known member of the BillItemTipo enum.
+func (e BillItemTipo) Valid() bool {
+	switch e {
+	case Pagar:
+		return true
+	case Receber:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BudgetAckThreshold.
 const (
 	BudgetAckThresholdN100 BudgetAckThreshold = 100
@@ -426,6 +486,88 @@ type BestPurchaseDay struct {
 	NextInvoiceCompetencia Competencia `json:"nextInvoiceCompetencia"`
 }
 
+// BillItem defines model for BillItem.
+type BillItem struct {
+	// AgendadoPara Data no formato `YYYY-MM-DD`.
+	AgendadoPara *Data               `json:"agendadoPara,omitempty"`
+	CardId       *openapi_types.UUID `json:"cardId,omitempty"`
+	CategoryId   *openapi_types.UUID `json:"categoryId,omitempty"`
+	Descricao    string              `json:"descricao"`
+	DiasAtraso   int                 `json:"diasAtraso"`
+	Id           Uuid                `json:"id"`
+
+	// Juros Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Juros Cents `json:"juros"`
+
+	// Multa Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Multa  Cents          `json:"multa"`
+	Origem BillItemOrigem `json:"origem"`
+
+	// PagoEm Data no formato `YYYY-MM-DD`.
+	PagoEm       *Data               `json:"pagoEm,omitempty"`
+	RecurrenceId *openapi_types.UUID `json:"recurrenceId,omitempty"`
+	Status       BillItemStatus      `json:"status"`
+	Tipo         BillItemTipo        `json:"tipo"`
+
+	// TotalDevido Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalDevido Cents `json:"totalDevido"`
+
+	// Valor Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Valor Cents `json:"valor"`
+
+	// Vencimento Data no formato `YYYY-MM-DD`.
+	Vencimento Data `json:"vencimento"`
+}
+
+// BillItemOrigem defines model for BillItem.Origem.
+type BillItemOrigem string
+
+// BillItemStatus defines model for BillItem.Status.
+type BillItemStatus string
+
+// BillItemTipo defines model for BillItem.Tipo.
+type BillItemTipo string
+
+// BillMonth defines model for BillMonth.
+type BillMonth struct {
+	// APagar Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	APagar Cents `json:"aPagar"`
+
+	// AReceber Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	AReceber Cents `json:"aReceber"`
+
+	// Atrasado Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Atrasado Cents `json:"atrasado"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+	Itens       []BillItem  `json:"itens"`
+}
+
+// BillPay defines model for BillPay.
+type BillPay struct {
+	// Encargos Encargos em centavos; omitido = multa e juros calculados na data paga.
+	Encargos *int64 `json:"encargos,omitempty"`
+
+	// PaidOn Data no formato `YYYY-MM-DD`.
+	PaidOn Data `json:"paidOn"`
+}
+
+// BillSchedule defines model for BillSchedule.
+type BillSchedule struct {
+	// ScheduledFor Data no formato `YYYY-MM-DD`.
+	ScheduledFor Data `json:"scheduledFor"`
+}
+
 // BudgetAck defines model for BudgetAck.
 type BudgetAck struct {
 	Threshold BudgetAckThreshold `json:"threshold"`
@@ -693,6 +835,15 @@ type Cents = int64
 
 // CentsPositive Valor em centavos, maior que zero.
 type CentsPositive = int64
+
+// ChargesInput defines model for ChargesInput.
+type ChargesInput struct {
+	// InterestMonthBp Juros simples ao mês em pontos-base (0 a 10%).
+	InterestMonthBp int `json:"interestMonthBp"`
+
+	// LateFeeBp Multa em pontos-base do valor (0 a 20%).
+	LateFeeBp int `json:"lateFeeBp"`
+}
 
 // Competencia Mês de referência no formato `YYYY-MM`.
 //
@@ -1267,6 +1418,11 @@ type ListAccountsParams struct {
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
 }
 
+// ListBillsParams defines parameters for ListBills.
+type ListBillsParams struct {
+	Competencia Competencia `form:"competencia" json:"competencia"`
+}
+
 // GetBudgetMonthParams defines parameters for GetBudgetMonth.
 type GetBudgetMonthParams struct {
 	Competencia Competencia `form:"competencia" json:"competencia"`
@@ -1381,6 +1537,15 @@ type CreateAccountJSONRequestBody = AccountCreate
 // UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
 type UpdateAccountJSONRequestBody = AccountUpdate
 
+// UpdateBillChargesJSONRequestBody defines body for UpdateBillCharges for application/json ContentType.
+type UpdateBillChargesJSONRequestBody = ChargesInput
+
+// PayBillJSONRequestBody defines body for PayBill for application/json ContentType.
+type PayBillJSONRequestBody = BillPay
+
+// ScheduleBillJSONRequestBody defines body for ScheduleBill for application/json ContentType.
+type ScheduleBillJSONRequestBody = BillSchedule
+
 // FillBudgetYearJSONRequestBody defines body for FillBudgetYear for application/json ContentType.
 type FillBudgetYearJSONRequestBody = BudgetFill
 
@@ -1426,6 +1591,9 @@ type CreateRecurrenceJSONRequestBody = RecurrenceCreate
 // UpdateRecurrenceJSONRequestBody defines body for UpdateRecurrence for application/json ContentType.
 type UpdateRecurrenceJSONRequestBody = RecurrenceUpdate
 
+// UpdateRecurrenceChargesJSONRequestBody defines body for UpdateRecurrenceCharges for application/json ContentType.
+type UpdateRecurrenceChargesJSONRequestBody = ChargesInput
+
 // ConfirmRecurrenceJSONRequestBody defines body for ConfirmRecurrence for application/json ContentType.
 type ConfirmRecurrenceJSONRequestBody = RecurrenceConfirm
 
@@ -1464,6 +1632,21 @@ type ServerInterface interface {
 	// UpdateAccount Edita uma conta
 	// (PATCH /api/v1/accounts/{id})
 	UpdateAccount(w http.ResponseWriter, r *http.Request, id Id)
+	// ListBills Calendário do mês de contas a pagar e receber
+	// (GET /api/v1/bills)
+	ListBills(w http.ResponseWriter, r *http.Request, params ListBillsParams)
+	// UpdateBillCharges Configura multa e juros mensais da conta
+	// (PUT /api/v1/bills/{id}/charges)
+	UpdateBillCharges(w http.ResponseWriter, r *http.Request, id Id)
+	// PayBill Paga ou recebe uma conta
+	// (POST /api/v1/bills/{id}/pay)
+	PayBill(w http.ResponseWriter, r *http.Request, id Id)
+	// UnscheduleBill Remove o agendamento da conta
+	// (DELETE /api/v1/bills/{id}/schedule)
+	UnscheduleBill(w http.ResponseWriter, r *http.Request, id Id)
+	// ScheduleBill Agenda o pagamento da conta
+	// (POST /api/v1/bills/{id}/schedule)
+	ScheduleBill(w http.ResponseWriter, r *http.Request, id Id)
 	// GetBudgetMonth Orçamento do mês por categoria, com provisões sazonais
 	// (GET /api/v1/budgets)
 	GetBudgetMonth(w http.ResponseWriter, r *http.Request, params GetBudgetMonthParams)
@@ -1563,6 +1746,9 @@ type ServerInterface interface {
 	// UpdateRecurrence Edita uma recorrência
 	// (PATCH /api/v1/recurrences/{id})
 	UpdateRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateRecurrenceCharges Configura multa e juros mensais da recorrência
+	// (PUT /api/v1/recurrences/{id}/charges)
+	UpdateRecurrenceCharges(w http.ResponseWriter, r *http.Request, id Id)
 	// ConfirmRecurrence Confirma a ocorrência do mês
 	// (POST /api/v1/recurrences/{id}/confirm)
 	ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id)
@@ -1774,6 +1960,143 @@ func (siw *ServerInterfaceWrapper) UpdateAccount(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBills operation middleware
+func (siw *ServerInterfaceWrapper) ListBills(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBillsParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBills(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateBillCharges operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBillCharges(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateBillCharges(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PayBill operation middleware
+func (siw *ServerInterfaceWrapper) PayBill(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PayBill(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnscheduleBill operation middleware
+func (siw *ServerInterfaceWrapper) UnscheduleBill(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnscheduleBill(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScheduleBill operation middleware
+func (siw *ServerInterfaceWrapper) ScheduleBill(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScheduleBill(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2830,6 +3153,32 @@ func (siw *ServerInterfaceWrapper) UpdateRecurrence(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateRecurrenceCharges operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRecurrenceCharges(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRecurrenceCharges(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ConfirmRecurrence operation middleware
 func (siw *ServerInterfaceWrapper) ConfirmRecurrence(w http.ResponseWriter, r *http.Request) {
 
@@ -3354,6 +3703,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/seasonal-expenses", wrapper.CreateSeasonalExpense)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/seasonal-expenses/{id}", wrapper.DeleteSeasonalExpense)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/seasonal-expenses/{id}", wrapper.UpdateSeasonalExpense)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/bills", wrapper.ListBills)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/bills/{id}/pay", wrapper.PayBill)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/bills/{id}/schedule", wrapper.UnscheduleBill)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/bills/{id}/schedule", wrapper.ScheduleBill)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/bills/{id}/charges", wrapper.UpdateBillCharges)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/recurrences/{id}/charges", wrapper.UpdateRecurrenceCharges)
 
 	return m
 }
