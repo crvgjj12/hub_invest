@@ -35,6 +35,24 @@ function mockPublicAndHealth(healthStatus = 200) {
           ),
         );
       }
+      if (url.includes("/api/v1/dashboard")) {
+        return Promise.resolve(
+          new Response(
+            healthStatus === 200
+              ? JSON.stringify({
+                  competencia: "2026-12",
+                  realized: { income: 0, expense: 0, refund: 0, net: 0 },
+                  planned: { income: 0, expense: 0, refund: 0, net: 0 },
+                  categoryTotals: [],
+                  invoices: [],
+                  cards: [],
+                  accounts: [],
+                })
+              : null,
+            { status: healthStatus, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
       return Promise.resolve(new Response(null, { status: 404 }));
     }),
   );
