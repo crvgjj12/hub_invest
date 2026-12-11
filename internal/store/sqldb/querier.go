@@ -105,6 +105,8 @@ type Querier interface {
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	// R1: no maximo uma reserva ativa (indice unico parcial).
 	GetActiveEmergencyFund(ctx context.Context) (GetActiveEmergencyFundRow, error)
+	// R6: estado e encargos configurados da conta que vai ser paga.
+	GetBill(ctx context.Context, id uuid.UUID) (GetBillRow, error)
 	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetGoal(ctx context.Context, id uuid.UUID) (GetGoalRow, error)

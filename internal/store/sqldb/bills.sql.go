@@ -13,6 +13,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getBill = `-- name: GetBill :one
+select id, kind, status, amount, occurred_on, paid_on, scheduled_for, card_id,
+       late_fee_bp, interest_month_bp, late_charges
+from app.transactions
+where id = $1 and deleted_at is null
+`
+
+type GetBillRow struct {
+	ID              uuid.UUID   `json:"id"`
+	Kind            string      `json:"kind"`
+	Status          string      `json:"status"`
+	Amount          int64       `json:"amount"`
+	OccurredOn      time.Time   `json:"occurred_on"`
+	PaidOn          pgtype.Date `json:"paid_on"`
+	ScheduledFor    pgtype.Date `json:"scheduled_for"`
+	CardID          pgtype.UUID `json:"card_id"`
+	LateFeeBp       int32       `json:"late_fee_bp"`
+	InterestMonthBp int32       `json:"interest_month_bp"`
+	LateCharges     int64       `json:"late_charges"`
+}
+
+// R6: estado e encargos configurados da conta que vai ser paga.
+func (q *Queries) GetBill(ctx context.Context, id uuid.UUID) (GetBillRow, error) {
+	row := q.db.QueryRow(ctx, getBill, id)
+	var i GetBillRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Status,
+		&i.Amount,
+		&i.OccurredOn,
+		&i.PaidOn,
+		&i.ScheduledFor,
+		&i.CardID,
+		&i.LateFeeBp,
+		&i.InterestMonthBp,
+		&i.LateCharges,
+	)
+	return i, err
+}
+
 const listBillsByMonth = `-- name: ListBillsByMonth :many
 
 select id, kind, description, amount, occurred_on, status,

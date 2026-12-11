@@ -45,6 +45,13 @@ where i.due_date >= (sqlc.arg('competencia')::text || '-01')::date
   and (i.status = 'paid' or coalesce(t.total, 0) - coalesce(t.pago, 0) > 0)
 order by i.due_date, i.id;
 
+-- name: GetBill :one
+-- R6: estado e encargos configurados da conta que vai ser paga.
+select id, kind, status, amount, occurred_on, paid_on, scheduled_for, card_id,
+       late_fee_bp, interest_month_bp, late_charges
+from app.transactions
+where id = $1 and deleted_at is null;
+
 -- name: PayBill :execrows
 -- R6: só conta `planned` sem cartão vira `posted`. 0 linhas = corrida ou
 -- tentativa inválida (o serviço traduz em 409).

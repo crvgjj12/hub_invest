@@ -519,6 +519,77 @@ func itemDeFatura(l sqldb.ListInvoicesDueInMonthRow, hoje time.Time) BillItem {
 	}
 }
 
+// Pagar marca a conta como paga ou recebida (R6): só conta `planned` sem
+// cartão. O `amount` passa a incluir os encargos e `late_charges` guarda a
+// diferença, então o saldo cai exatamente o valor pago.
+func (s *ContasService) Pagar(ctx context.Context, userID string, id uuid.UUID, paidOn time.Time, encargos *int64) (*Transacao, error) {
+	if encargos != nil && *encargos < 0 {
+		return nil, fmt.Errorf("%w: encargos não podem ser negativos", ErrCampoInvalido)
+	}
+	var saida *Transacao
+	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		conta, err := q.GetBill(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNaoEncontrado
+		}
+		if err != nil {
+			return err
+		}
+		naoEhConta := conta.Kind != string(domain.KindIncome) && conta.Kind != string(domain.KindExpense)
+		if conta.Status != "planned" || conta.CardID.Valid || naoEhConta {
+			return fmt.Errorf("%w: só conta planejada e sem cartão pode ser paga", ErrConflito)
+		}
+
+		total := conta.Amount
+		var cobrados int64
+		if encargos == nil {
+			multa, juros, devido, err := domain.Encargos(
+				domain.Cents(conta.Amount), int(conta.LateFeeBp), int(conta.InterestMonthBp),
+				domain.DiasAtraso(conta.OccurredOn, paidOn))
+			if err != nil {
+				return fmt.Errorf("%w: %v", ErrCampoInvalido, err)
+			}
+			total, cobrados = int64(devido), int64(multa+juros)
+		} else {
+			if total, err = somarSeguro(conta.Amount, *encargos); err != nil {
+				return fmt.Errorf("%w: %v", ErrCampoInvalido, err)
+			}
+			cobrados = *encargos
+		}
+
+		n, err := q.PayBill(ctx, sqldb.PayBillParams{
+			PaidOn:      pgtype.Date{Time: paidOn, Valid: true},
+			Amount:      total,
+			LateCharges: cobrados,
+			ID:          id,
+		})
+		if err != nil {
+			return classificarErroBanco(err, camposDeConta())
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: conta já paga", ErrConflito)
+		}
+
+		l, err := q.GetTransaction(ctx, id)
+		if err != nil {
+			return err
+		}
+		t := transacaoDeCampos(
+			l.ID, l.Kind, l.Status, l.Amount, l.Description, l.OccurredOn, l.Competencia,
+			l.AccountID, l.CardID, l.CategoryID, l.TransferAccountID,
+			l.InvoiceID, l.RefundOfID, l.RecurrenceID, l.InstallmentPlanID,
+			l.CreatedAt, l.UpdatedAt,
+		)
+		saida = &t
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return saida, nil
+}
+
 // somarSeguro soma valores de contas dentro do teto seguro de JS.
 func somarSeguro(a, b int64) (int64, error) {
 	if b > 0 && a > limiarJSSeguro-b {
