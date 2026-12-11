@@ -110,21 +110,23 @@ type AppInvoice struct {
 }
 
 type AppRecurrence struct {
-	ID          uuid.UUID          `json:"id"`
-	UserID      uuid.UUID          `json:"user_id"`
-	AccountID   pgtype.UUID        `json:"account_id"`
-	CardID      pgtype.UUID        `json:"card_id"`
-	CategoryID  pgtype.UUID        `json:"category_id"`
-	Kind        string             `json:"kind"`
-	Amount      int64              `json:"amount"`
-	Description pgtype.Text        `json:"description"`
-	DayOfMonth  int32              `json:"day_of_month"`
-	StartComp   string             `json:"start_comp"`
-	EndComp     pgtype.Text        `json:"end_comp"`
-	Active      bool               `json:"active"`
-	CreatedAt   time.Time          `json:"created_at"`
-	UpdatedAt   time.Time          `json:"updated_at"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	ID              uuid.UUID          `json:"id"`
+	UserID          uuid.UUID          `json:"user_id"`
+	AccountID       pgtype.UUID        `json:"account_id"`
+	CardID          pgtype.UUID        `json:"card_id"`
+	CategoryID      pgtype.UUID        `json:"category_id"`
+	Kind            string             `json:"kind"`
+	Amount          int64              `json:"amount"`
+	Description     pgtype.Text        `json:"description"`
+	DayOfMonth      int32              `json:"day_of_month"`
+	StartComp       string             `json:"start_comp"`
+	EndComp         pgtype.Text        `json:"end_comp"`
+	Active          bool               `json:"active"`
+	CreatedAt       time.Time          `json:"created_at"`
+	UpdatedAt       time.Time          `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	LateFeeBp       int32              `json:"late_fee_bp"`
+	InterestMonthBp int32              `json:"interest_month_bp"`
 }
 
 type AppSeasonalExpense struct {
@@ -160,4 +162,9 @@ type AppTransaction struct {
 	CreatedAt         time.Time          `json:"created_at"`
 	UpdatedAt         time.Time          `json:"updated_at"`
 	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	PaidOn            pgtype.Date        `json:"paid_on"`
+	ScheduledFor      pgtype.Date        `json:"scheduled_for"`
+	LateFeeBp         int32              `json:"late_fee_bp"`
+	InterestMonthBp   int32              `json:"interest_month_bp"`
+	LateCharges       int64              `json:"late_charges"`
 }

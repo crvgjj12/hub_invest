@@ -109,6 +109,14 @@ type Querier interface {
 	// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
 	// e refletido no contrato).
 	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error)
+	// Contas a pagar e receber (HX4).
+	//
+	// Conta é uma transação `income`/`expense` sem cartão (R1 da HX4-00). O filtro
+	// por usuário é do RLS: nenhuma consulta abaixo recebe `user_id`.
+	// R1 + R3: contas com vencimento (`occurred_on`) entre o dia 1 e o último dia
+	// da competência. Compra avulsa já `posted`, transferência e estorno nunca
+	// entram; fatura de cartão entra pela ListInvoicesDueInMonth.
+	ListBillsByMonth(ctx context.Context, competencia string) ([]ListBillsByMonthRow, error)
 	// Orcamentos vivos entre duas competencias (inclusive), com o nome da categoria.
 	// Texto YYYY-MM ordena igual ao calendario.
 	ListBudgetsRange(ctx context.Context, arg ListBudgetsRangeParams) ([]ListBudgetsRangeRow, error)
@@ -130,6 +138,10 @@ type Querier interface {
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	// Cursor (competencia, id) descendente; limite e filtro opcional de status.
 	ListInvoicesByCard(ctx context.Context, arg ListInvoicesByCardParams) ([]AppInvoice, error)
+	// R2/R3: faturas com `due_date` na competência e saldo (total - pago) > 0 ou
+	// já pagas. `total`/`pago` replicam domain.InvoiceTotal/InvoicePaid: compras
+	// menos estornos e transferências, só posted, por cartão e competência.
+	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
 	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
 	// R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
@@ -156,11 +168,19 @@ type Querier interface {
 	// e tentam criar as mesmas ocorrências (o índice único barra, mas o erro subiria
 	// como 500 em vez de idempotência).
 	ObterRecorrenciaParaAtualizar(ctx context.Context, id uuid.UUID) (AppRecurrence, error)
+	// R6: só conta `planned` sem cartão vira `posted`. 0 linhas = corrida ou
+	// tentativa inválida (o serviço traduz em 409).
+	PayBill(ctx context.Context, arg PayBillParams) (int64, error)
 	// R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
 	RendaDoMes(ctx context.Context, competencia string) (int64, error)
 	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
 	// continua ocupando o teto da série e não pode ser recriada.
 	ResumoOcorrencias(ctx context.Context, recurrenceID pgtype.UUID) (ResumoOcorrenciasRow, error)
+	// R7: só conta `planned` sem cartão. 0 linhas = não é agendável.
+	ScheduleBill(ctx context.Context, arg ScheduleBillParams) (int64, error)
+	// R8: configurar encargos só tem efeito em conta ainda `planned`.
+	SetBillCharges(ctx context.Context, arg SetBillChargesParams) (int64, error)
+	SetRecurrenceCharges(ctx context.Context, arg SetRecurrenceChargesParams) (int64, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Exclusao logica (R8): hub_app nao tem DELETE.
 	SoftDeleteBudget(ctx context.Context, arg SoftDeleteBudgetParams) (int64, error)
@@ -176,6 +196,8 @@ type Querier interface {
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
+	// Idempotente: zera mesmo que já esteja nulo (0 ou 1 linha não é erro).
+	UnscheduleBill(ctx context.Context, id uuid.UUID) (int64, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
 	// Campos nulos não mudam. `limpar_conta` é o único jeito de desvincular a
 	// conta de pagamento: null no corpo significa "não mexer" (contrato PATCH).

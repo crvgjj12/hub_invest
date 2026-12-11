@@ -10,11 +10,13 @@ insert into app.recurrences
    day_of_month, start_comp, end_comp)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 returning id, user_id, account_id, card_id, category_id, kind, amount, description,
-          day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at;
+          day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at,
+       late_fee_bp, interest_month_bp;
 
 -- name: ObterRecorrencia :one
 select id, user_id, account_id, card_id, category_id, kind, amount, description,
-       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
+       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at,
+       late_fee_bp, interest_month_bp
 from app.recurrences
 where id = $1 and deleted_at is null;
 
@@ -24,7 +26,8 @@ where id = $1 and deleted_at is null;
 -- e tentam criar as mesmas ocorrências (o índice único barra, mas o erro subiria
 -- como 500 em vez de idempotência).
 select id, user_id, account_id, card_id, category_id, kind, amount, description,
-       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
+       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at,
+       late_fee_bp, interest_month_bp
 from app.recurrences
 where id = $1 and deleted_at is null
 for update;
@@ -33,7 +36,8 @@ for update;
 -- Paginação por cursor com ordem estável: (created_at desc, id desc). O id
 -- desempata recorrências criadas no mesmo instante.
 select id, user_id, account_id, card_id, category_id, kind, amount, description,
-       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
+       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at,
+       late_fee_bp, interest_month_bp
 from app.recurrences
 where deleted_at is null
   and (
@@ -54,7 +58,8 @@ set active = coalesce(sqlc.narg('active')::boolean, active),
     updated_at = now()
 where id = sqlc.arg('id') and deleted_at is null
 returning id, user_id, account_id, card_id, category_id, kind, amount, description,
-          day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at;
+          day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at,
+       late_fee_bp, interest_month_bp;
 
 -- name: ExcluirRecorrencia :execrows
 update app.recurrences

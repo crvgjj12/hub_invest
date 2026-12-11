@@ -148,8 +148,16 @@ func TestMigration00010FalhaComDuplicataPrevia(t *testing.T) {
 		t.Fatalf("drop index: %v", err)
 	}
 	if _, err := amb.pool.Exec(ctx,
-		"delete from goose_db_version where version_id in (10, 11, 12)"); err != nil {
-		t.Fatalf("reset versões 10, 11 e 12: %v", err)
+		"delete from goose_db_version where version_id in (10, 11, 12, 13)"); err != nil {
+		t.Fatalf("reset versões 10 a 13: %v", err)
+	}
+	// A 00013 (HX4-02) criou colunas e índice que o reapply recria.
+	down13, errDown := store.LerDownDaMigration("migrations/00013_contas_pagar_receber.sql")
+	if errDown != nil {
+		t.Fatalf("ler Down da 00013: %v", errDown)
+	}
+	if _, err := amb.pool.Exec(ctx, down13); err != nil {
+		t.Fatalf("drop colunas/índice 00013: %v", err)
 	}
 
 	semearRecorrencia(t, ctx, amb, userA, "2026-01")
