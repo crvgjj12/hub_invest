@@ -508,6 +508,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orçamento do mês por categoria, com provisões sazonais */
+        get: operations["getBudgetMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visão anual do orçamento (orçado x gasto por mês) */
+        get: operations["getBudgetYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grava o mesmo orçamento nos 12 meses do ano */
+        post: operations["fillBudgetYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{competencia}/model-50-30-20": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        /** Sugestão 50/30/20 sobre a renda do mês (não grava) */
+        get: operations["getBudgetModel503020"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{competencia}/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Define o orçamento da categoria no mês */
+        put: operations["upsertBudget"];
+        post?: never;
+        /** Remove o orçamento da categoria no mês (soft delete) */
+        delete: operations["deleteBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{competencia}/{categoryId}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marca o aviso de limiar como visto (só sobe) */
+        post: operations["ackBudgetAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seasonal-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista despesas sazonais */
+        get: operations["listSeasonalExpenses"];
+        put?: never;
+        /** Cria despesa sazonal (IPTU, IPVA, matrícula) */
+        post: operations["createSeasonalExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seasonal-expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Exclui despesa sazonal (soft delete) */
+        delete: operations["deleteSeasonalExpense"];
+        options?: never;
+        head?: never;
+        /** Edita despesa sazonal */
+        patch: operations["updateSeasonalExpense"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -933,6 +1082,110 @@ export interface components {
             competencia?: components["schemas"]["Competencia"];
             detail?: string;
         };
+        /** @description Ano com quatro dígitos. */
+        Ano: number;
+        /**
+         * Format: int64
+         * @description Valor orçado em centavos; 0 vale (base zero).
+         */
+        BudgetAmount: number;
+        /**
+         * @description Limiar de alerta em percentual; 0 = nenhum atingido.
+         * @enum {integer}
+         */
+        BudgetThreshold: 0 | 70 | 90 | 100;
+        BudgetInput: {
+            amount: components["schemas"]["BudgetAmount"];
+            /** @description Envelope; a sobra do mês passa para o seguinte. */
+            rollover: boolean;
+        };
+        BudgetFill: {
+            categoryId: components["schemas"]["Uuid"];
+            ano: components["schemas"]["Ano"];
+            amount: components["schemas"]["BudgetAmount"];
+            rollover: boolean;
+        };
+        BudgetAck: {
+            /** @enum {integer} */
+            threshold: 70 | 90 | 100;
+        };
+        BudgetItem: {
+            categoryId: components["schemas"]["Uuid"];
+            categoryName: string;
+            orcado: components["schemas"]["BudgetAmount"];
+            rollover: boolean;
+            sobraAnterior: components["schemas"]["BudgetAmount"];
+            gasto: components["schemas"]["BudgetAmount"];
+            disponivel: components["schemas"]["Cents"];
+            /** @description gasto*100/(orcado+sobraAnterior), truncado; pode passar de 100. */
+            percentual: number;
+            limiarAtual: components["schemas"]["BudgetThreshold"];
+            limiarAvisado: components["schemas"]["BudgetThreshold"];
+        };
+        /** @description Parcela do mês de uma despesa sazonal; não soma no orçado. */
+        SeasonalProvision: {
+            seasonalExpenseId: components["schemas"]["Uuid"];
+            name: string;
+            categoryId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["BudgetAmount"];
+        };
+        BudgetMonth: {
+            competencia: components["schemas"]["Competencia"];
+            renda: components["schemas"]["Cents"];
+            orcadoTotal: components["schemas"]["BudgetAmount"];
+            faltaDistribuir: components["schemas"]["Cents"];
+            itens: components["schemas"]["BudgetItem"][];
+            provisoes: components["schemas"]["SeasonalProvision"][];
+        };
+        BudgetYearMonth: {
+            competencia: components["schemas"]["Competencia"];
+            orcado: components["schemas"]["BudgetAmount"];
+            gasto: components["schemas"]["BudgetAmount"];
+        };
+        BudgetYearLine: {
+            categoryId: components["schemas"]["Uuid"];
+            categoryName: string;
+            meses: components["schemas"]["BudgetYearMonth"][];
+        };
+        BudgetYear: {
+            ano: components["schemas"]["Ano"];
+            linhas: components["schemas"]["BudgetYearLine"][];
+        };
+        /** @description Sugestão 50/30/20 (não grava); resto de centavos vai em guardar. */
+        BudgetModel503020: {
+            renda: components["schemas"]["Cents"];
+            necessidades: components["schemas"]["Cents"];
+            desejos: components["schemas"]["Cents"];
+            guardar: components["schemas"]["Cents"];
+            orcadoFixo: components["schemas"]["BudgetAmount"];
+            orcadoVariavel: components["schemas"]["BudgetAmount"];
+        };
+        SeasonalExpense: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            categoryId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["CentsPositive"];
+            inicio: components["schemas"]["Competencia"];
+            vencimento: components["schemas"]["Competencia"];
+        };
+        SeasonalExpenseCreate: {
+            name: string;
+            categoryId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["CentsPositive"];
+            inicio: components["schemas"]["Competencia"];
+            vencimento: components["schemas"]["Competencia"];
+        };
+        SeasonalExpenseUpdate: {
+            name?: string;
+            categoryId?: components["schemas"]["Uuid"];
+            amount?: components["schemas"]["CentsPositive"];
+            inicio?: components["schemas"]["Competencia"];
+            vencimento?: components["schemas"]["Competencia"];
+        };
+        SeasonalExpensePage: {
+            items: components["schemas"]["SeasonalExpense"][];
+            page?: components["schemas"]["PageMeta"];
+        };
         LegacyImportPreview: {
             items: components["schemas"]["LegacyImportItem"][];
             totals: components["schemas"]["LegacyImportTotal"][];
@@ -1010,6 +1263,7 @@ export interface components {
     };
     parameters: {
         Id: string;
+        CategoryId: string;
         /** @description Cursor opaco da página anterior. */
         Cursor: string;
         /** @description Itens por página. Máximo 200. */
@@ -2013,6 +2267,273 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBudgetMonth: {
+        parameters: {
+            query: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orçamento da competência */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetMonth"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBudgetYear: {
+        parameters: {
+            query: {
+                ano: components["schemas"]["Ano"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orçamento do ano */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetYear"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    fillBudgetYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetFill"];
+            };
+        };
+        responses: {
+            /** @description Doze meses gravados */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBudgetModel503020: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugestão e orçado atual por natureza */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetModel503020"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    upsertBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetInput"];
+            };
+        };
+        responses: {
+            /** @description Orçamento gravado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetItem"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removido */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ackBudgetAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetAck"];
+            };
+        };
+        responses: {
+            /** @description Aviso registrado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listSeasonalExpenses: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de despesas sazonais */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonalExpensePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createSeasonalExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonalExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Despesa sazonal criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonalExpense"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteSeasonalExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateSeasonalExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonalExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Despesa sazonal atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonalExpense"];
+                };
             };
             default: components["responses"]["Error"];
         };

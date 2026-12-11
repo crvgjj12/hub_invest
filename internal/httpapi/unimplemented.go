@@ -31,3 +31,49 @@ func (s *Server) PreviewInstallments(w http.ResponseWriter, r *http.Request) {
 func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
+
+// HX3 (orçamento e sazonais): contrato da HX3-00; comportamento nas HX3-01..08.
+
+func (s *Server) GetBudgetMonth(w http.ResponseWriter, r *http.Request, params GetBudgetMonthParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetBudgetYear(w http.ResponseWriter, r *http.Request, params GetBudgetYearParams) {
+	notImplemented(w)
+}
+
+func (s *Server) FillBudgetYear(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) GetBudgetModel503020(w http.ResponseWriter, r *http.Request, competencia Competencia) {
+	notImplemented(w)
+}
+
+func (s *Server) UpsertBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
+	notImplemented(w)
+}
+
+func (s *Server) AckBudgetAlert(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId) {
+	notImplemented(w)
+}
+
+func (s *Server) ListSeasonalExpenses(w http.ResponseWriter, r *http.Request, params ListSeasonalExpensesParams) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateSeasonalExpense(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}

@@ -96,6 +96,51 @@ func (e AccountUpdateKind) Valid() bool {
 	}
 }
 
+// Defines values for BudgetAckThreshold.
+const (
+	BudgetAckThresholdN100 BudgetAckThreshold = 100
+	BudgetAckThresholdN70  BudgetAckThreshold = 70
+	BudgetAckThresholdN90  BudgetAckThreshold = 90
+)
+
+// Valid indicates whether the value is a known member of the BudgetAckThreshold enum.
+func (e BudgetAckThreshold) Valid() bool {
+	switch e {
+	case BudgetAckThresholdN100:
+		return true
+	case BudgetAckThresholdN70:
+		return true
+	case BudgetAckThresholdN90:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BudgetThreshold.
+const (
+	BudgetThresholdN0   BudgetThreshold = 0
+	BudgetThresholdN100 BudgetThreshold = 100
+	BudgetThresholdN70  BudgetThreshold = 70
+	BudgetThresholdN90  BudgetThreshold = 90
+)
+
+// Valid indicates whether the value is a known member of the BudgetThreshold enum.
+func (e BudgetThreshold) Valid() bool {
+	switch e {
+	case BudgetThresholdN0:
+		return true
+	case BudgetThresholdN100:
+		return true
+	case BudgetThresholdN70:
+		return true
+	case BudgetThresholdN90:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CategoryKind.
 const (
 	CategoryKindExpense CategoryKind = "expense"
@@ -368,6 +413,9 @@ type AccountUpdate struct {
 // AccountUpdateKind defines model for AccountUpdate.Kind.
 type AccountUpdateKind string
 
+// Ano Ano com quatro dígitos.
+type Ano = int
+
 // BestPurchaseDay defines model for BestPurchaseDay.
 type BestPurchaseDay struct {
 	Day int `json:"day"`
@@ -376,6 +424,143 @@ type BestPurchaseDay struct {
 	//
 	// Examples: 2026-03
 	NextInvoiceCompetencia Competencia `json:"nextInvoiceCompetencia"`
+}
+
+// BudgetAck defines model for BudgetAck.
+type BudgetAck struct {
+	Threshold BudgetAckThreshold `json:"threshold"`
+}
+
+// BudgetAckThreshold defines model for BudgetAck.Threshold.
+type BudgetAckThreshold int
+
+// BudgetAmount Valor orçado em centavos; 0 vale (base zero).
+type BudgetAmount = int64
+
+// BudgetFill defines model for BudgetFill.
+type BudgetFill struct {
+	// Amount Valor orçado em centavos; 0 vale (base zero).
+	Amount BudgetAmount `json:"amount"`
+
+	// Ano Ano com quatro dígitos.
+	Ano        Ano  `json:"ano"`
+	CategoryId Uuid `json:"categoryId"`
+	Rollover   bool `json:"rollover"`
+}
+
+// BudgetInput defines model for BudgetInput.
+type BudgetInput struct {
+	// Amount Valor orçado em centavos; 0 vale (base zero).
+	Amount BudgetAmount `json:"amount"`
+
+	// Rollover Envelope; a sobra do mês passa para o seguinte.
+	Rollover bool `json:"rollover"`
+}
+
+// BudgetItem defines model for BudgetItem.
+type BudgetItem struct {
+	CategoryId   Uuid   `json:"categoryId"`
+	CategoryName string `json:"categoryName"`
+
+	// Disponivel Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Disponivel Cents `json:"disponivel"`
+
+	// Gasto Valor orçado em centavos; 0 vale (base zero).
+	Gasto BudgetAmount `json:"gasto"`
+
+	// LimiarAtual Limiar de alerta em percentual; 0 = nenhum atingido.
+	LimiarAtual BudgetThreshold `json:"limiarAtual"`
+
+	// LimiarAvisado Limiar de alerta em percentual; 0 = nenhum atingido.
+	LimiarAvisado BudgetThreshold `json:"limiarAvisado"`
+
+	// Orcado Valor orçado em centavos; 0 vale (base zero).
+	Orcado BudgetAmount `json:"orcado"`
+
+	// Percentual gasto*100/(orcado+sobraAnterior), truncado; pode passar de 100.
+	Percentual int  `json:"percentual"`
+	Rollover   bool `json:"rollover"`
+
+	// SobraAnterior Valor orçado em centavos; 0 vale (base zero).
+	SobraAnterior BudgetAmount `json:"sobraAnterior"`
+}
+
+// BudgetModel503020 Sugestão 50/30/20 (não grava); resto de centavos vai em guardar.
+type BudgetModel503020 struct {
+	// Desejos Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Desejos Cents `json:"desejos"`
+
+	// Guardar Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Guardar Cents `json:"guardar"`
+
+	// Necessidades Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Necessidades Cents `json:"necessidades"`
+
+	// OrcadoFixo Valor orçado em centavos; 0 vale (base zero).
+	OrcadoFixo BudgetAmount `json:"orcadoFixo"`
+
+	// OrcadoVariavel Valor orçado em centavos; 0 vale (base zero).
+	OrcadoVariavel BudgetAmount `json:"orcadoVariavel"`
+
+	// Renda Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Renda Cents `json:"renda"`
+}
+
+// BudgetMonth defines model for BudgetMonth.
+type BudgetMonth struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// FaltaDistribuir Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	FaltaDistribuir Cents        `json:"faltaDistribuir"`
+	Itens           []BudgetItem `json:"itens"`
+
+	// OrcadoTotal Valor orçado em centavos; 0 vale (base zero).
+	OrcadoTotal BudgetAmount        `json:"orcadoTotal"`
+	Provisoes   []SeasonalProvision `json:"provisoes"`
+
+	// Renda Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Renda Cents `json:"renda"`
+}
+
+// BudgetThreshold Limiar de alerta em percentual; 0 = nenhum atingido.
+type BudgetThreshold int
+
+// BudgetYear defines model for BudgetYear.
+type BudgetYear struct {
+	// Ano Ano com quatro dígitos.
+	Ano    Ano              `json:"ano"`
+	Linhas []BudgetYearLine `json:"linhas"`
+}
+
+// BudgetYearLine defines model for BudgetYearLine.
+type BudgetYearLine struct {
+	CategoryId   Uuid              `json:"categoryId"`
+	CategoryName string            `json:"categoryName"`
+	Meses        []BudgetYearMonth `json:"meses"`
+}
+
+// BudgetYearMonth defines model for BudgetYearMonth.
+type BudgetYearMonth struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// Gasto Valor orçado em centavos; 0 vale (base zero).
+	Gasto BudgetAmount `json:"gasto"`
+
+	// Orcado Valor orçado em centavos; 0 vale (base zero).
+	Orcado BudgetAmount `json:"orcado"`
 }
 
 // Card defines model for Card.
@@ -873,6 +1058,76 @@ type RecurrenceUpdate struct {
 	EndCompetencia *string             `json:"endCompetencia,omitempty"`
 }
 
+// SeasonalExpense defines model for SeasonalExpense.
+type SeasonalExpense struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount     CentsPositive `json:"amount"`
+	CategoryId Uuid          `json:"categoryId"`
+	Id         Uuid          `json:"id"`
+
+	// Inicio Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Inicio Competencia `json:"inicio"`
+	Name   string      `json:"name"`
+
+	// Vencimento Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Vencimento Competencia `json:"vencimento"`
+}
+
+// SeasonalExpenseCreate defines model for SeasonalExpenseCreate.
+type SeasonalExpenseCreate struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount     CentsPositive `json:"amount"`
+	CategoryId Uuid          `json:"categoryId"`
+
+	// Inicio Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Inicio Competencia `json:"inicio"`
+	Name   string      `json:"name"`
+
+	// Vencimento Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Vencimento Competencia `json:"vencimento"`
+}
+
+// SeasonalExpensePage defines model for SeasonalExpensePage.
+type SeasonalExpensePage struct {
+	Items []SeasonalExpense `json:"items"`
+	Page  *PageMeta         `json:"page,omitempty"`
+}
+
+// SeasonalExpenseUpdate defines model for SeasonalExpenseUpdate.
+type SeasonalExpenseUpdate struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount     *CentsPositive `json:"amount,omitempty"`
+	CategoryId *Uuid          `json:"categoryId,omitempty"`
+
+	// Inicio Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Inicio *Competencia `json:"inicio,omitempty"`
+	Name   *string      `json:"name,omitempty"`
+
+	// Vencimento Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Vencimento *Competencia `json:"vencimento,omitempty"`
+}
+
+// SeasonalProvision Parcela do mês de uma despesa sazonal; não soma no orçado.
+type SeasonalProvision struct {
+	// Amount Valor orçado em centavos; 0 vale (base zero).
+	Amount            BudgetAmount `json:"amount"`
+	CategoryId        Uuid         `json:"categoryId"`
+	Name              string       `json:"name"`
+	SeasonalExpenseId Uuid         `json:"seasonalExpenseId"`
+}
+
 // Timestamp defines model for Timestamp.
 type Timestamp = time.Time
 
@@ -976,6 +1231,9 @@ type UserDataExport struct {
 // Uuid defines model for Uuid.
 type Uuid = openapi_types.UUID
 
+// CategoryId defines model for CategoryId.
+type CategoryId = openapi_types.UUID
+
 // Cursor defines model for Cursor.
 type Cursor = string
 
@@ -1007,6 +1265,16 @@ type ListAccountsParams struct {
 	// Conta excluída (soft delete) nunca aparece, com ou sem este
 	// parâmetro. Não existe `includeDeleted`: exclusão não volta.
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
+}
+
+// GetBudgetMonthParams defines parameters for GetBudgetMonth.
+type GetBudgetMonthParams struct {
+	Competencia Competencia `form:"competencia" json:"competencia"`
+}
+
+// GetBudgetYearParams defines parameters for GetBudgetYear.
+type GetBudgetYearParams struct {
+	Ano Ano `form:"ano" json:"ano"`
 }
 
 // ListCardsParams defines parameters for ListCards.
@@ -1081,6 +1349,15 @@ type ListRecurrencesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSeasonalExpensesParams defines parameters for ListSeasonalExpenses.
+type ListSeasonalExpensesParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListTransactionsParams defines parameters for ListTransactions.
 type ListTransactionsParams struct {
 	// Cursor Cursor opaco da página anterior.
@@ -1103,6 +1380,15 @@ type CreateAccountJSONRequestBody = AccountCreate
 
 // UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
 type UpdateAccountJSONRequestBody = AccountUpdate
+
+// FillBudgetYearJSONRequestBody defines body for FillBudgetYear for application/json ContentType.
+type FillBudgetYearJSONRequestBody = BudgetFill
+
+// UpsertBudgetJSONRequestBody defines body for UpsertBudget for application/json ContentType.
+type UpsertBudgetJSONRequestBody = BudgetInput
+
+// AckBudgetAlertJSONRequestBody defines body for AckBudgetAlert for application/json ContentType.
+type AckBudgetAlertJSONRequestBody = BudgetAck
 
 // CreateCardJSONRequestBody defines body for CreateCard for application/json ContentType.
 type CreateCardJSONRequestBody = CardCreate
@@ -1143,6 +1429,12 @@ type UpdateRecurrenceJSONRequestBody = RecurrenceUpdate
 // ConfirmRecurrenceJSONRequestBody defines body for ConfirmRecurrence for application/json ContentType.
 type ConfirmRecurrenceJSONRequestBody = RecurrenceConfirm
 
+// CreateSeasonalExpenseJSONRequestBody defines body for CreateSeasonalExpense for application/json ContentType.
+type CreateSeasonalExpenseJSONRequestBody = SeasonalExpenseCreate
+
+// UpdateSeasonalExpenseJSONRequestBody defines body for UpdateSeasonalExpense for application/json ContentType.
+type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
+
 // CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
 type CreateTransactionJSONRequestBody = TransactionCreate
 
@@ -1172,6 +1464,27 @@ type ServerInterface interface {
 	// UpdateAccount Edita uma conta
 	// (PATCH /api/v1/accounts/{id})
 	UpdateAccount(w http.ResponseWriter, r *http.Request, id Id)
+	// GetBudgetMonth Orçamento do mês por categoria, com provisões sazonais
+	// (GET /api/v1/budgets)
+	GetBudgetMonth(w http.ResponseWriter, r *http.Request, params GetBudgetMonthParams)
+	// FillBudgetYear Grava o mesmo orçamento nos 12 meses do ano
+	// (POST /api/v1/budgets/fill)
+	FillBudgetYear(w http.ResponseWriter, r *http.Request)
+	// GetBudgetYear Visão anual do orçamento (orçado x gasto por mês)
+	// (GET /api/v1/budgets/year)
+	GetBudgetYear(w http.ResponseWriter, r *http.Request, params GetBudgetYearParams)
+	// GetBudgetModel503020 Sugestão 50/30/20 sobre a renda do mês (não grava)
+	// (GET /api/v1/budgets/{competencia}/model-50-30-20)
+	GetBudgetModel503020(w http.ResponseWriter, r *http.Request, competencia Competencia)
+	// DeleteBudget Remove o orçamento da categoria no mês (soft delete)
+	// (DELETE /api/v1/budgets/{competencia}/{categoryId})
+	DeleteBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId)
+	// UpsertBudget Define o orçamento da categoria no mês
+	// (PUT /api/v1/budgets/{competencia}/{categoryId})
+	UpsertBudget(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId)
+	// AckBudgetAlert Marca o aviso de limiar como visto (só sobe)
+	// (POST /api/v1/budgets/{competencia}/{categoryId}/ack)
+	AckBudgetAlert(w http.ResponseWriter, r *http.Request, competencia Competencia, categoryId CategoryId)
 	// ListCards Lista cartões
 	// (GET /api/v1/cards)
 	ListCards(w http.ResponseWriter, r *http.Request, params ListCardsParams)
@@ -1253,6 +1566,18 @@ type ServerInterface interface {
 	// ConfirmRecurrence Confirma a ocorrência do mês
 	// (POST /api/v1/recurrences/{id}/confirm)
 	ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// ListSeasonalExpenses Lista despesas sazonais
+	// (GET /api/v1/seasonal-expenses)
+	ListSeasonalExpenses(w http.ResponseWriter, r *http.Request, params ListSeasonalExpensesParams)
+	// CreateSeasonalExpense Cria despesa sazonal (IPTU, IPVA, matrícula)
+	// (POST /api/v1/seasonal-expenses)
+	CreateSeasonalExpense(w http.ResponseWriter, r *http.Request)
+	// DeleteSeasonalExpense Exclui despesa sazonal (soft delete)
+	// (DELETE /api/v1/seasonal-expenses/{id})
+	DeleteSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateSeasonalExpense Edita despesa sazonal
+	// (PATCH /api/v1/seasonal-expenses/{id})
+	UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id)
 	// ListTransactions Lista transações com filtros
 	// (GET /api/v1/transactions)
 	ListTransactions(w http.ResponseWriter, r *http.Request, params ListTransactionsParams)
@@ -1449,6 +1774,217 @@ func (siw *ServerInterfaceWrapper) UpdateAccount(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBudgetMonth operation middleware
+func (siw *ServerInterfaceWrapper) GetBudgetMonth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBudgetMonthParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBudgetMonth(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FillBudgetYear operation middleware
+func (siw *ServerInterfaceWrapper) FillBudgetYear(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FillBudgetYear(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBudgetYear operation middleware
+func (siw *ServerInterfaceWrapper) GetBudgetYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBudgetYearParams
+
+	// ------------- Required query parameter "ano" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "ano", r.URL.Query(), &params.Ano, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ano"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ano", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBudgetYear(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBudgetModel503020 operation middleware
+func (siw *ServerInterfaceWrapper) GetBudgetModel503020(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBudgetModel503020(w, r, competencia)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteBudget operation middleware
+func (siw *ServerInterfaceWrapper) DeleteBudget(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteBudget(w, r, competencia, categoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpsertBudget operation middleware
+func (siw *ServerInterfaceWrapper) UpsertBudget(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpsertBudget(w, r, competencia, categoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AckBudgetAlert operation middleware
+func (siw *ServerInterfaceWrapper) AckBudgetAlert(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AckBudgetAlert(w, r, competencia, categoryId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2320,6 +2856,118 @@ func (siw *ServerInterfaceWrapper) ConfirmRecurrence(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListSeasonalExpenses operation middleware
+func (siw *ServerInterfaceWrapper) ListSeasonalExpenses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSeasonalExpensesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSeasonalExpenses(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSeasonalExpense operation middleware
+func (siw *ServerInterfaceWrapper) CreateSeasonalExpense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSeasonalExpense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSeasonalExpense operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSeasonalExpense(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSeasonalExpense(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSeasonalExpense operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSeasonalExpense(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTransactions operation middleware
 func (siw *ServerInterfaceWrapper) ListTransactions(w http.ResponseWriter, r *http.Request) {
 
@@ -2695,6 +3343,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/import/legacy/commit", wrapper.CommitLegacyImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/privacy/export", wrapper.ExportUserData)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/privacy/account", wrapper.DeleteUserData)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/budgets", wrapper.GetBudgetMonth)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/budgets/year", wrapper.GetBudgetYear)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/budgets/fill", wrapper.FillBudgetYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/budgets/{competencia}/model-50-30-20", wrapper.GetBudgetModel503020)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/budgets/{competencia}/{categoryId}", wrapper.DeleteBudget)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/budgets/{competencia}/{categoryId}", wrapper.UpsertBudget)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/budgets/{competencia}/{categoryId}/ack", wrapper.AckBudgetAlert)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/seasonal-expenses", wrapper.ListSeasonalExpenses)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/seasonal-expenses", wrapper.CreateSeasonalExpense)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/seasonal-expenses/{id}", wrapper.DeleteSeasonalExpense)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/seasonal-expenses/{id}", wrapper.UpdateSeasonalExpense)
 
 	return m
 }

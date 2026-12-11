@@ -35,6 +35,7 @@ tags:
   - name: dashboard
   - name: import
   - name: privacy
+  - name: budgets
 
 paths:
   /api/health:
@@ -823,6 +824,217 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  # ---------- orçamento (HX3) ----------
+  /api/v1/budgets:
+    get:
+      operationId: getBudgetMonth
+      tags: [budgets]
+      summary: Orçamento do mês por categoria, com provisões sazonais
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Orçamento da competência
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetMonth"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/budgets/year:
+    get:
+      operationId: getBudgetYear
+      tags: [budgets]
+      summary: Visão anual do orçamento (orçado x gasto por mês)
+      parameters:
+        - name: ano
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Ano"
+      responses:
+        "200":
+          description: Orçamento do ano
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetYear"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/budgets/fill:
+    post:
+      operationId: fillBudgetYear
+      tags: [budgets]
+      summary: Grava o mesmo orçamento nos 12 meses do ano
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetFill"
+      responses:
+        "204":
+          description: Doze meses gravados
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/budgets/{competencia}/model-50-30-20:
+    parameters:
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+    get:
+      operationId: getBudgetModel503020
+      tags: [budgets]
+      summary: Sugestão 50/30/20 sobre a renda do mês (não grava)
+      responses:
+        "200":
+          description: Sugestão e orçado atual por natureza
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetModel503020"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/budgets/{competencia}/{categoryId}:
+    parameters:
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+      - $ref: "#/components/parameters/CategoryId"
+    put:
+      operationId: upsertBudget
+      tags: [budgets]
+      summary: Define o orçamento da categoria no mês
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetInput"
+      responses:
+        "200":
+          description: Orçamento gravado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetItem"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteBudget
+      tags: [budgets]
+      summary: Remove o orçamento da categoria no mês (soft delete)
+      responses:
+        "204":
+          description: Removido
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/budgets/{competencia}/{categoryId}/ack:
+    parameters:
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+      - $ref: "#/components/parameters/CategoryId"
+    post:
+      operationId: ackBudgetAlert
+      tags: [budgets]
+      summary: Marca o aviso de limiar como visto (só sobe)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetAck"
+      responses:
+        "204":
+          description: Aviso registrado
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/seasonal-expenses:
+    get:
+      operationId: listSeasonalExpenses
+      tags: [budgets]
+      summary: Lista despesas sazonais
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Página de despesas sazonais
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonalExpensePage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createSeasonalExpense
+      tags: [budgets]
+      summary: Cria despesa sazonal (IPTU, IPVA, matrícula)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeasonalExpenseCreate"
+      responses:
+        "201":
+          description: Despesa sazonal criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonalExpense"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/seasonal-expenses/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateSeasonalExpense
+      tags: [budgets]
+      summary: Edita despesa sazonal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeasonalExpenseUpdate"
+      responses:
+        "200":
+          description: Despesa sazonal atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonalExpense"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteSeasonalExpense
+      tags: [budgets]
+      summary: Exclui despesa sazonal (soft delete)
+      responses:
+        "204":
+          description: Excluída
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -834,6 +1046,13 @@ components:
   parameters:
     Id:
       name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CategoryId:
+      name: categoryId
       in: path
       required: true
       schema:
@@ -1825,6 +2044,253 @@ components:
         detail:
           type: string
           maxLength: 500
+
+    # ---------- orçamento (HX3) ----------
+    Ano:
+      type: integer
+      description: Ano com quatro dígitos.
+      minimum: 2000
+      maximum: 2100
+
+    BudgetAmount:
+      type: integer
+      format: int64
+      description: Valor orçado em centavos; 0 vale (base zero).
+      minimum: 0
+      maximum: 9007199254740991
+
+    BudgetThreshold:
+      type: integer
+      description: Limiar de alerta em percentual; 0 = nenhum atingido.
+      enum: [0, 70, 90, 100]
+
+    BudgetInput:
+      type: object
+      additionalProperties: false
+      required: [amount, rollover]
+      properties:
+        amount:
+          $ref: "#/components/schemas/BudgetAmount"
+        rollover:
+          type: boolean
+          description: Envelope; a sobra do mês passa para o seguinte.
+
+    BudgetFill:
+      type: object
+      additionalProperties: false
+      required: [categoryId, ano, amount, rollover]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        ano:
+          $ref: "#/components/schemas/Ano"
+        amount:
+          $ref: "#/components/schemas/BudgetAmount"
+        rollover:
+          type: boolean
+
+    BudgetAck:
+      type: object
+      additionalProperties: false
+      required: [threshold]
+      properties:
+        threshold:
+          type: integer
+          enum: [70, 90, 100]
+
+    BudgetItem:
+      type: object
+      additionalProperties: false
+      required: [categoryId, categoryName, orcado, rollover, sobraAnterior, gasto,
+                 disponivel, percentual, limiarAtual, limiarAvisado]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        categoryName:
+          type: string
+          maxLength: 80
+        orcado:
+          $ref: "#/components/schemas/BudgetAmount"
+        rollover:
+          type: boolean
+        sobraAnterior:
+          $ref: "#/components/schemas/BudgetAmount"
+        gasto:
+          $ref: "#/components/schemas/BudgetAmount"
+        disponivel:
+          $ref: "#/components/schemas/Cents"
+        percentual:
+          type: integer
+          minimum: 0
+          description: gasto*100/(orcado+sobraAnterior), truncado; pode passar de 100.
+        limiarAtual:
+          $ref: "#/components/schemas/BudgetThreshold"
+        limiarAvisado:
+          $ref: "#/components/schemas/BudgetThreshold"
+
+    SeasonalProvision:
+      type: object
+      additionalProperties: false
+      description: Parcela do mês de uma despesa sazonal; não soma no orçado.
+      required: [seasonalExpenseId, name, categoryId, amount]
+      properties:
+        seasonalExpenseId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/BudgetAmount"
+
+    BudgetMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, renda, orcadoTotal, faltaDistribuir, itens, provisoes]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        renda:
+          $ref: "#/components/schemas/Cents"
+        orcadoTotal:
+          $ref: "#/components/schemas/BudgetAmount"
+        faltaDistribuir:
+          $ref: "#/components/schemas/Cents"
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/BudgetItem"
+        provisoes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeasonalProvision"
+
+    BudgetYearMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, orcado, gasto]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        orcado:
+          $ref: "#/components/schemas/BudgetAmount"
+        gasto:
+          $ref: "#/components/schemas/BudgetAmount"
+
+    BudgetYearLine:
+      type: object
+      additionalProperties: false
+      required: [categoryId, categoryName, meses]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        categoryName:
+          type: string
+          maxLength: 80
+        meses:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/BudgetYearMonth"
+
+    BudgetYear:
+      type: object
+      additionalProperties: false
+      required: [ano, linhas]
+      properties:
+        ano:
+          $ref: "#/components/schemas/Ano"
+        linhas:
+          type: array
+          items:
+            $ref: "#/components/schemas/BudgetYearLine"
+
+    BudgetModel503020:
+      type: object
+      additionalProperties: false
+      description: Sugestão 50/30/20 (não grava); resto de centavos vai em guardar.
+      required: [renda, necessidades, desejos, guardar, orcadoFixo, orcadoVariavel]
+      properties:
+        renda:
+          $ref: "#/components/schemas/Cents"
+        necessidades:
+          $ref: "#/components/schemas/Cents"
+        desejos:
+          $ref: "#/components/schemas/Cents"
+        guardar:
+          $ref: "#/components/schemas/Cents"
+        orcadoFixo:
+          $ref: "#/components/schemas/BudgetAmount"
+        orcadoVariavel:
+          $ref: "#/components/schemas/BudgetAmount"
+
+    SeasonalExpense:
+      type: object
+      additionalProperties: false
+      required: [id, name, categoryId, amount, inicio, vencimento]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        inicio:
+          $ref: "#/components/schemas/Competencia"
+        vencimento:
+          $ref: "#/components/schemas/Competencia"
+
+    SeasonalExpenseCreate:
+      type: object
+      additionalProperties: false
+      required: [name, categoryId, amount, inicio, vencimento]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        inicio:
+          $ref: "#/components/schemas/Competencia"
+        vencimento:
+          $ref: "#/components/schemas/Competencia"
+
+    SeasonalExpenseUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        inicio:
+          $ref: "#/components/schemas/Competencia"
+        vencimento:
+          $ref: "#/components/schemas/Competencia"
+
+    SeasonalExpensePage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeasonalExpense"
+        page:
+          $ref: "#/components/schemas/PageMeta"
 
     LegacyImportPreview:
       type: object

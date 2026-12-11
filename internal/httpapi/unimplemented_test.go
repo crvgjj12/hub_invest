@@ -16,6 +16,7 @@ import (
 func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 	mux := http.NewServeMux()
 	httpapi.HandlerFromMux(httpapi.New(), mux)
+	const catID = "6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e"
 
 	casos := []struct {
 		method string
@@ -25,6 +26,18 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		// Contas, categorias, transações, recorrências, privacidade e cartões já têm handler; as demais seguem stub.
 		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/installments/preview", false},
+		// HX3-00: orçamento e sazonais (contrato publicado, implementação nas HX3-01..08).
+		{http.MethodGet, "/api/v1/budgets?competencia=2026-03", false},
+		{http.MethodGet, "/api/v1/budgets/year?ano=2026", false},
+		{http.MethodPost, "/api/v1/budgets/fill", false},
+		{http.MethodGet, "/api/v1/budgets/2026-03/model-50-30-20", false},
+		{http.MethodPut, "/api/v1/budgets/2026-03/" + catID, false},
+		{http.MethodDelete, "/api/v1/budgets/2026-03/" + catID, false},
+		{http.MethodPost, "/api/v1/budgets/2026-03/" + catID + "/ack", false},
+		{http.MethodGet, "/api/v1/seasonal-expenses", false},
+		{http.MethodPost, "/api/v1/seasonal-expenses", false},
+		{http.MethodPatch, "/api/v1/seasonal-expenses/" + catID, false},
+		{http.MethodDelete, "/api/v1/seasonal-expenses/" + catID, false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
@@ -45,5 +58,23 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		if !strings.Contains(rec.Body.String(), "nao_implementado") {
 			t.Errorf("%s %s: corpo sem codigo nao_implementado: %s", method, path, rec.Body.String())
 		}
+	}
+}
+
+// TestBudgetsYearNaoCaiNaRotaDeCompetencia (armadilha da HX3-00): /budgets/year
+// e' a rota anual, nao uma competencia. Sem `ano` o wrapper dela responde 400
+// (parametro obrigatorio), o que so' acontece se o mux escolheu GetBudgetYear.
+func TestBudgetsYearNaoCaiNaRotaDeCompetencia(t *testing.T) {
+	mux := http.NewServeMux()
+	httpapi.HandlerFromMux(httpapi.New(), mux)
+
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/v1/budgets/year", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("GET /budgets/year sem ano = %d, quer 400 (corpo %s)", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "ano") {
+		t.Errorf("400 sem citar o parametro ano: %s", rec.Body.String())
 	}
 }
