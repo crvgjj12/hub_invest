@@ -45,6 +45,16 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodDelete, "/api/v1/bills/" + catID + "/schedule", false},
 		{http.MethodPut, "/api/v1/bills/" + catID + "/charges", false},
 		{http.MethodPut, "/api/v1/recurrences/" + catID + "/charges", false},
+		// HX6-00: metas e reserva de emergência (contrato publicado, implementação nas HX6-01..08).
+		{http.MethodGet, "/api/v1/goals", false},
+		{http.MethodPost, "/api/v1/goals", false},
+		{http.MethodGet, "/api/v1/goals/emergency-fund", false},
+		{http.MethodPut, "/api/v1/goals/emergency-fund", false},
+		{http.MethodGet, "/api/v1/goals/suggestions?competencia=2026-03", false},
+		{http.MethodPatch, "/api/v1/goals/" + catID, false},
+		{http.MethodDelete, "/api/v1/goals/" + catID, false},
+		{http.MethodGet, "/api/v1/goals/" + catID + "/contributions", false},
+		{http.MethodPost, "/api/v1/goals/" + catID + "/contributions", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
@@ -142,5 +152,42 @@ func TestBillsSemCompetenciaNaoCaiNaLista(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "competencia") {
 		t.Errorf("400 sem citar o parametro competencia: %s", rec.Body.String())
+	}
+}
+
+func (g *gravadorDeRotas) GetEmergencyFund(w http.ResponseWriter, r *http.Request) {
+	g.chamou = "GetEmergencyFund"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (g *gravadorDeRotas) UpdateGoal(w http.ResponseWriter, r *http.Request, id httpapi.Id) {
+	g.chamou = "UpdateGoal"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// TestGoalsRotasLiteraisNaoCaemEmId (armadilha da HX6-00, secao 5):
+// /goals/emergency-fund e /goals/suggestions nao podem cair em /goals/{id}.
+func TestGoalsRotasLiteraisNaoCaemEmId(t *testing.T) {
+	g := &gravadorDeRotas{}
+	mux := http.NewServeMux()
+	httpapi.HandlerFromMux(g, mux)
+
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/v1/goals/emergency-fund", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if g.chamou != "GetEmergencyFund" {
+		t.Errorf("GET /goals/emergency-fund caiu em %q, quer GetEmergencyFund", g.chamou)
+	}
+
+	muxReal := http.NewServeMux()
+	httpapi.HandlerFromMux(httpapi.New(), muxReal)
+	reqSug := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/v1/goals/suggestions", nil)
+	recSug := httptest.NewRecorder()
+	muxReal.ServeHTTP(recSug, reqSug)
+	if recSug.Code != http.StatusBadRequest {
+		t.Fatalf("GET /goals/suggestions sem competencia = %d, quer 400 (corpo %s)", recSug.Code, recSug.Body.String())
+	}
+	if !strings.Contains(recSug.Body.String(), "competencia") {
+		t.Errorf("400 sem citar o parametro competencia: %s", recSug.Body.String())
 	}
 }

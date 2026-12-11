@@ -53,3 +53,14 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX4-07 (frontend) contas: tela /vencimentos (/contas já é contas bancárias)
 - [ ] HX4-08 (frontend) contas: pagar, agendar e encargos na tela
 - [ ] HX4-09 (revisao) gate do épico Contas a pagar e receber (HX4, fila #821)
+
+## HX6 — Metas e reserva de emergência
+- [x] HX6-00 (backend) metas e reserva - contrato OpenAPI + stubs 501 + regras R1-R8
+- [ ] HX6-01 (backend) metas - regras puras no domínio
+- [ ] HX6-02 (backend) metas - migration 00014, RLS e queries sqlc
+- [ ] HX6-03 (backend) metas - serviço CRUD e contribuições atômicas
+- [ ] HX6-04 (backend) metas - reserva 6m, arredondamento e sugestões
+- [ ] HX6-05 (backend) metas - handlers HTTP (troca os 501)
+- [ ] HX6-06 (frontend) metas - tela /metas (lista, cofrinhos e marcos)
+- [ ] HX6-07 (frontend) metas - reserva, arredondamento e formulários na tela
+- [ ] HX6-08 (revisao) gate do épico Metas e reserva (HX6, fila #822)

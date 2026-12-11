@@ -754,6 +754,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista metas, cofrinhos e reserva de emergência */
+        get: operations["listGoals"];
+        put?: never;
+        /** Cria uma meta, cofrinho ou reserva de emergência */
+        post: operations["createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/emergency-fund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta a reserva de emergência e a média de gastos de 6 meses */
+        get: operations["getEmergencyFund"];
+        /** Cria ou atualiza a configuração da reserva de emergência */
+        put: operations["upsertEmergencyFund"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sugestões de arredondamento virtual e aporte mensal da competência */
+        get: operations["getGoalSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Arquiva uma meta ou cofrinho */
+        delete: operations["deleteGoal"];
+        options?: never;
+        head?: never;
+        /** Atualiza uma meta ou cofrinho */
+        patch: operations["updateGoal"];
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Lista contribuições e resgates de uma meta */
+        get: operations["listGoalContributions"];
+        put?: never;
+        /** Registra aporte, resgate ou arredondamento em uma meta */
+        post: operations["createGoalContribution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1366,6 +1459,91 @@ export interface components {
              * @enum {string}
              */
             confirmation: "EXCLUIR TUDO";
+        };
+        /** @enum {string} */
+        GoalKind: "goal" | "piggy_bank" | "emergency_fund";
+        /** @enum {string} */
+        GoalContributionKind: "deposit" | "withdraw" | "rounding";
+        GoalSummary: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["GoalKind"];
+            name: string;
+            targetAmount: components["schemas"]["Cents"];
+            currentAmount: components["schemas"]["Cents"];
+            deadline?: components["schemas"]["Data"];
+            monthlyRequired: components["schemas"]["Cents"];
+            progressBp: number;
+            reachedMilestones: number[];
+            nextMilestone?: number;
+            /** @enum {integer} */
+            roundingStepCents: 0 | 100 | 500 | 1000;
+            accountId?: components["schemas"]["Uuid"];
+        };
+        GoalList: {
+            itens: components["schemas"]["GoalSummary"][];
+            marcos: number[];
+        };
+        GoalCreate: {
+            kind: components["schemas"]["GoalKind"];
+            name: string;
+            targetAmount: components["schemas"]["CentsPositive"];
+            deadline?: components["schemas"]["Data"];
+            /** @enum {integer} */
+            roundingStepCents?: 0 | 100 | 500 | 1000;
+            accountId?: components["schemas"]["Uuid"];
+            emergencyMonths?: number;
+        };
+        GoalUpdate: {
+            name?: string;
+            targetAmount?: components["schemas"]["CentsPositive"];
+            deadline?: components["schemas"]["Data"];
+            /** @enum {integer} */
+            roundingStepCents?: 0 | 100 | 500 | 1000;
+            accountId?: components["schemas"]["Uuid"];
+            emergencyMonths?: number;
+        };
+        GoalContribution: {
+            id: components["schemas"]["Uuid"];
+            goalId: components["schemas"]["Uuid"];
+            kind: components["schemas"]["GoalContributionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            occurredOn: components["schemas"]["Data"];
+            note?: string;
+        };
+        GoalContributionList: {
+            itens: components["schemas"]["GoalContribution"][];
+        };
+        GoalContributionInput: {
+            kind: components["schemas"]["GoalContributionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            occurredOn: components["schemas"]["Data"];
+            note?: string;
+        };
+        EmergencyFundInput: {
+            emergencyMonths: number;
+            accountId?: components["schemas"]["Uuid"];
+        };
+        EmergencyFundView: {
+            goal?: components["schemas"]["GoalSummary"];
+            averageMonthlyExpense: components["schemas"]["Cents"];
+            monthsWithData: number;
+            targetAmount: components["schemas"]["Cents"];
+            currentAmount: components["schemas"]["Cents"];
+            deficit: components["schemas"]["Cents"];
+            monthlyRequired: components["schemas"]["Cents"];
+        };
+        GoalAllocation: {
+            goalId: components["schemas"]["Uuid"];
+            name: string;
+            suggestedAmount: components["schemas"]["Cents"];
+            reason: string;
+        };
+        GoalSuggestions: {
+            competencia: components["schemas"]["Competencia"];
+            roundingTotal: components["schemas"]["Cents"];
+            roundingPerGoal: components["schemas"]["Cents"];
+            availableSurplus: components["schemas"]["Cents"];
+            allocations: components["schemas"]["GoalAllocation"][];
         };
     };
     responses: {
@@ -2825,6 +3003,219 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista de metas e marcos padrão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCreate"];
+            };
+        };
+        responses: {
+            /** @description Meta criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSummary"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEmergencyFund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visão da reserva de emergência */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyFundView"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    upsertEmergencyFund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyFundInput"];
+            };
+        };
+        responses: {
+            /** @description Reserva de emergência atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyFundView"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getGoalSuggestions: {
+        parameters: {
+            query: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugestões de aporte e arredondamento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSuggestions"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meta removida */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Meta atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSummary"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listGoalContributions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contribuições da meta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalContributionList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createGoalContribution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalContributionInput"];
+            };
+        };
+        responses: {
+            /** @description Meta atualizada após a contribuição */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSummary"];
+                };
             };
             default: components["responses"]["Error"];
         };

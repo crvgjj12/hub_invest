@@ -252,6 +252,120 @@ func (e DeleteUserDataRequestConfirmation) Valid() bool {
 	}
 }
 
+// Defines values for GoalContributionKind.
+const (
+	Deposit  GoalContributionKind = "deposit"
+	Rounding GoalContributionKind = "rounding"
+	Withdraw GoalContributionKind = "withdraw"
+)
+
+// Valid indicates whether the value is a known member of the GoalContributionKind enum.
+func (e GoalContributionKind) Valid() bool {
+	switch e {
+	case Deposit:
+		return true
+	case Rounding:
+		return true
+	case Withdraw:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoalCreateRoundingStepCents.
+const (
+	GoalCreateRoundingStepCentsN0    GoalCreateRoundingStepCents = 0
+	GoalCreateRoundingStepCentsN100  GoalCreateRoundingStepCents = 100
+	GoalCreateRoundingStepCentsN1000 GoalCreateRoundingStepCents = 1000
+	GoalCreateRoundingStepCentsN500  GoalCreateRoundingStepCents = 500
+)
+
+// Valid indicates whether the value is a known member of the GoalCreateRoundingStepCents enum.
+func (e GoalCreateRoundingStepCents) Valid() bool {
+	switch e {
+	case GoalCreateRoundingStepCentsN0:
+		return true
+	case GoalCreateRoundingStepCentsN100:
+		return true
+	case GoalCreateRoundingStepCentsN1000:
+		return true
+	case GoalCreateRoundingStepCentsN500:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoalKind.
+const (
+	EmergencyFund GoalKind = "emergency_fund"
+	Goal          GoalKind = "goal"
+	PiggyBank     GoalKind = "piggy_bank"
+)
+
+// Valid indicates whether the value is a known member of the GoalKind enum.
+func (e GoalKind) Valid() bool {
+	switch e {
+	case EmergencyFund:
+		return true
+	case Goal:
+		return true
+	case PiggyBank:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoalSummaryRoundingStepCents.
+const (
+	GoalSummaryRoundingStepCentsN0    GoalSummaryRoundingStepCents = 0
+	GoalSummaryRoundingStepCentsN100  GoalSummaryRoundingStepCents = 100
+	GoalSummaryRoundingStepCentsN1000 GoalSummaryRoundingStepCents = 1000
+	GoalSummaryRoundingStepCentsN500  GoalSummaryRoundingStepCents = 500
+)
+
+// Valid indicates whether the value is a known member of the GoalSummaryRoundingStepCents enum.
+func (e GoalSummaryRoundingStepCents) Valid() bool {
+	switch e {
+	case GoalSummaryRoundingStepCentsN0:
+		return true
+	case GoalSummaryRoundingStepCentsN100:
+		return true
+	case GoalSummaryRoundingStepCentsN1000:
+		return true
+	case GoalSummaryRoundingStepCentsN500:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoalUpdateRoundingStepCents.
+const (
+	GoalUpdateRoundingStepCentsN0    GoalUpdateRoundingStepCents = 0
+	GoalUpdateRoundingStepCentsN100  GoalUpdateRoundingStepCents = 100
+	GoalUpdateRoundingStepCentsN1000 GoalUpdateRoundingStepCents = 1000
+	GoalUpdateRoundingStepCentsN500  GoalUpdateRoundingStepCents = 500
+)
+
+// Valid indicates whether the value is a known member of the GoalUpdateRoundingStepCents enum.
+func (e GoalUpdateRoundingStepCents) Valid() bool {
+	switch e {
+	case GoalUpdateRoundingStepCentsN0:
+		return true
+	case GoalUpdateRoundingStepCentsN100:
+		return true
+	case GoalUpdateRoundingStepCentsN1000:
+		return true
+	case GoalUpdateRoundingStepCentsN500:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	Ok HealthStatus = "ok"
@@ -903,6 +1017,37 @@ type DeleteUserDataRequest struct {
 // DeleteUserDataRequestConfirmation Texto exato confirmando a exclusão irreversível.
 type DeleteUserDataRequestConfirmation string
 
+// EmergencyFundInput defines model for EmergencyFundInput.
+type EmergencyFundInput struct {
+	AccountId       *Uuid `json:"accountId,omitempty"`
+	EmergencyMonths int   `json:"emergencyMonths"`
+}
+
+// EmergencyFundView defines model for EmergencyFundView.
+type EmergencyFundView struct {
+	// AverageMonthlyExpense Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	AverageMonthlyExpense Cents `json:"averageMonthlyExpense"`
+
+	// CurrentAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	CurrentAmount Cents `json:"currentAmount"`
+
+	// Deficit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Deficit Cents        `json:"deficit"`
+	Goal    *GoalSummary `json:"goal,omitempty"`
+
+	// MonthlyRequired Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	MonthlyRequired Cents `json:"monthlyRequired"`
+	MonthsWithData  int   `json:"monthsWithData"`
+
+	// TargetAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TargetAmount Cents `json:"targetAmount"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	Error struct {
@@ -922,6 +1067,145 @@ type Error struct {
 		RequestId *string `json:"requestId,omitempty"`
 	} `json:"error"`
 }
+
+// GoalAllocation defines model for GoalAllocation.
+type GoalAllocation struct {
+	GoalId Uuid   `json:"goalId"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+
+	// SuggestedAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	SuggestedAmount Cents `json:"suggestedAmount"`
+}
+
+// GoalContribution defines model for GoalContribution.
+type GoalContribution struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount CentsPositive        `json:"amount"`
+	GoalId Uuid                 `json:"goalId"`
+	Id     Uuid                 `json:"id"`
+	Kind   GoalContributionKind `json:"kind"`
+	Note   *string              `json:"note,omitempty"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn Data `json:"occurredOn"`
+}
+
+// GoalContributionInput defines model for GoalContributionInput.
+type GoalContributionInput struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount CentsPositive        `json:"amount"`
+	Kind   GoalContributionKind `json:"kind"`
+	Note   *string              `json:"note,omitempty"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn Data `json:"occurredOn"`
+}
+
+// GoalContributionKind defines model for GoalContributionKind.
+type GoalContributionKind string
+
+// GoalContributionList defines model for GoalContributionList.
+type GoalContributionList struct {
+	Itens []GoalContribution `json:"itens"`
+}
+
+// GoalCreate defines model for GoalCreate.
+type GoalCreate struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Deadline Data no formato `YYYY-MM-DD`.
+	Deadline          *Data                        `json:"deadline,omitempty"`
+	EmergencyMonths   *int                         `json:"emergencyMonths,omitempty"`
+	Kind              GoalKind                     `json:"kind"`
+	Name              string                       `json:"name"`
+	RoundingStepCents *GoalCreateRoundingStepCents `json:"roundingStepCents,omitempty"`
+
+	// TargetAmount Valor em centavos, maior que zero.
+	TargetAmount CentsPositive `json:"targetAmount"`
+}
+
+// GoalCreateRoundingStepCents defines model for GoalCreate.RoundingStepCents.
+type GoalCreateRoundingStepCents int
+
+// GoalKind defines model for GoalKind.
+type GoalKind string
+
+// GoalList defines model for GoalList.
+type GoalList struct {
+	Itens  []GoalSummary `json:"itens"`
+	Marcos []int         `json:"marcos"`
+}
+
+// GoalSuggestions defines model for GoalSuggestions.
+type GoalSuggestions struct {
+	Allocations []GoalAllocation `json:"allocations"`
+
+	// AvailableSurplus Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	AvailableSurplus Cents `json:"availableSurplus"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// RoundingPerGoal Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	RoundingPerGoal Cents `json:"roundingPerGoal"`
+
+	// RoundingTotal Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	RoundingTotal Cents `json:"roundingTotal"`
+}
+
+// GoalSummary defines model for GoalSummary.
+type GoalSummary struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// CurrentAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	CurrentAmount Cents `json:"currentAmount"`
+
+	// Deadline Data no formato `YYYY-MM-DD`.
+	Deadline *Data    `json:"deadline,omitempty"`
+	Id       Uuid     `json:"id"`
+	Kind     GoalKind `json:"kind"`
+
+	// MonthlyRequired Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	MonthlyRequired   Cents                        `json:"monthlyRequired"`
+	Name              string                       `json:"name"`
+	NextMilestone     *int                         `json:"nextMilestone,omitempty"`
+	ProgressBp        int                          `json:"progressBp"`
+	ReachedMilestones []int                        `json:"reachedMilestones"`
+	RoundingStepCents GoalSummaryRoundingStepCents `json:"roundingStepCents"`
+
+	// TargetAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TargetAmount Cents `json:"targetAmount"`
+}
+
+// GoalSummaryRoundingStepCents defines model for GoalSummary.RoundingStepCents.
+type GoalSummaryRoundingStepCents int
+
+// GoalUpdate defines model for GoalUpdate.
+type GoalUpdate struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Deadline Data no formato `YYYY-MM-DD`.
+	Deadline          *Data                        `json:"deadline,omitempty"`
+	EmergencyMonths   *int                         `json:"emergencyMonths,omitempty"`
+	Name              *string                      `json:"name,omitempty"`
+	RoundingStepCents *GoalUpdateRoundingStepCents `json:"roundingStepCents,omitempty"`
+
+	// TargetAmount Valor em centavos, maior que zero.
+	TargetAmount *CentsPositive `json:"targetAmount,omitempty"`
+}
+
+// GoalUpdateRoundingStepCents defines model for GoalUpdate.RoundingStepCents.
+type GoalUpdateRoundingStepCents int
 
 // Health defines model for Health.
 type Health struct {
@@ -1468,6 +1752,11 @@ type GetDashboardParams struct {
 	Competencia Competencia `form:"competencia" json:"competencia"`
 }
 
+// GetGoalSuggestionsParams defines parameters for GetGoalSuggestions.
+type GetGoalSuggestionsParams struct {
+	Competencia Competencia `form:"competencia" json:"competencia"`
+}
+
 // PreviewLegacyImportParams defines parameters for PreviewLegacyImport.
 type PreviewLegacyImportParams struct {
 	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
@@ -1569,6 +1858,18 @@ type CreateCategoryJSONRequestBody = CategoryCreate
 
 // UpdateCategoryJSONRequestBody defines body for UpdateCategory for application/json ContentType.
 type UpdateCategoryJSONRequestBody = CategoryUpdate
+
+// CreateGoalJSONRequestBody defines body for CreateGoal for application/json ContentType.
+type CreateGoalJSONRequestBody = GoalCreate
+
+// UpsertEmergencyFundJSONRequestBody defines body for UpsertEmergencyFund for application/json ContentType.
+type UpsertEmergencyFundJSONRequestBody = EmergencyFundInput
+
+// UpdateGoalJSONRequestBody defines body for UpdateGoal for application/json ContentType.
+type UpdateGoalJSONRequestBody = GoalUpdate
+
+// CreateGoalContributionJSONRequestBody defines body for CreateGoalContribution for application/json ContentType.
+type CreateGoalContributionJSONRequestBody = GoalContributionInput
 
 // PreviewLegacyImportJSONRequestBody defines body for PreviewLegacyImport for application/json ContentType.
 type PreviewLegacyImportJSONRequestBody = LegacyImportRequest
@@ -1710,6 +2011,33 @@ type ServerInterface interface {
 	// GetDashboard Dashboard mensal
 	// (GET /api/v1/dashboard)
 	GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams)
+	// ListGoals Lista metas, cofrinhos e reserva de emergência
+	// (GET /api/v1/goals)
+	ListGoals(w http.ResponseWriter, r *http.Request)
+	// CreateGoal Cria uma meta, cofrinho ou reserva de emergência
+	// (POST /api/v1/goals)
+	CreateGoal(w http.ResponseWriter, r *http.Request)
+	// GetEmergencyFund Consulta a reserva de emergência e a média de gastos de 6 meses
+	// (GET /api/v1/goals/emergency-fund)
+	GetEmergencyFund(w http.ResponseWriter, r *http.Request)
+	// UpsertEmergencyFund Cria ou atualiza a configuração da reserva de emergência
+	// (PUT /api/v1/goals/emergency-fund)
+	UpsertEmergencyFund(w http.ResponseWriter, r *http.Request)
+	// GetGoalSuggestions Sugestões de arredondamento virtual e aporte mensal da competência
+	// (GET /api/v1/goals/suggestions)
+	GetGoalSuggestions(w http.ResponseWriter, r *http.Request, params GetGoalSuggestionsParams)
+	// DeleteGoal Arquiva uma meta ou cofrinho
+	// (DELETE /api/v1/goals/{id})
+	DeleteGoal(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateGoal Atualiza uma meta ou cofrinho
+	// (PATCH /api/v1/goals/{id})
+	UpdateGoal(w http.ResponseWriter, r *http.Request, id Id)
+	// ListGoalContributions Lista contribuições e resgates de uma meta
+	// (GET /api/v1/goals/{id}/contributions)
+	ListGoalContributions(w http.ResponseWriter, r *http.Request, id Id)
+	// CreateGoalContribution Registra aporte, resgate ou arredondamento em uma meta
+	// (POST /api/v1/goals/{id}/contributions)
+	CreateGoalContribution(w http.ResponseWriter, r *http.Request, id Id)
 	// PreviewLegacyImport Pré-visualização da importação do HTML antigo
 	// (POST /api/v1/import/legacy)
 	PreviewLegacyImport(w http.ResponseWriter, r *http.Request, params PreviewLegacyImportParams)
@@ -2781,6 +3109,199 @@ func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListGoals operation middleware
+func (siw *ServerInterfaceWrapper) ListGoals(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGoals(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateGoal operation middleware
+func (siw *ServerInterfaceWrapper) CreateGoal(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateGoal(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmergencyFund operation middleware
+func (siw *ServerInterfaceWrapper) GetEmergencyFund(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmergencyFund(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpsertEmergencyFund operation middleware
+func (siw *ServerInterfaceWrapper) UpsertEmergencyFund(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpsertEmergencyFund(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGoalSuggestions operation middleware
+func (siw *ServerInterfaceWrapper) GetGoalSuggestions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetGoalSuggestionsParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGoalSuggestions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteGoal operation middleware
+func (siw *ServerInterfaceWrapper) DeleteGoal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteGoal(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateGoal operation middleware
+func (siw *ServerInterfaceWrapper) UpdateGoal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateGoal(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListGoalContributions operation middleware
+func (siw *ServerInterfaceWrapper) ListGoalContributions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGoalContributions(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateGoalContribution operation middleware
+func (siw *ServerInterfaceWrapper) CreateGoalContribution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateGoalContribution(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewLegacyImport operation middleware
 func (siw *ServerInterfaceWrapper) PreviewLegacyImport(w http.ResponseWriter, r *http.Request) {
 
@@ -3709,6 +4230,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/bills/{id}/schedule", wrapper.ScheduleBill)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/bills/{id}/charges", wrapper.UpdateBillCharges)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/recurrences/{id}/charges", wrapper.UpdateRecurrenceCharges)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/goals", wrapper.ListGoals)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/goals", wrapper.CreateGoal)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/goals/emergency-fund", wrapper.GetEmergencyFund)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/goals/emergency-fund", wrapper.UpsertEmergencyFund)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/goals/suggestions", wrapper.GetGoalSuggestions)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/goals/{id}", wrapper.DeleteGoal)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/goals/{id}", wrapper.UpdateGoal)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/goals/{id}/contributions", wrapper.ListGoalContributions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/goals/{id}/contributions", wrapper.CreateGoalContribution)
 
 	return m
 }

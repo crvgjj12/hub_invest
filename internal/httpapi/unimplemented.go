@@ -103,3 +103,41 @@ func (s *Server) UpdateBillCharges(w http.ResponseWriter, r *http.Request, id Id
 func (s *Server) UpdateRecurrenceCharges(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
+
+// HX6 (metas e reserva de emergência): contrato da HX6-00; comportamento nas HX6-01..08.
+
+func (s *Server) ListGoals(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateGoal(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) GetEmergencyFund(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) UpsertEmergencyFund(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) GetGoalSuggestions(w http.ResponseWriter, r *http.Request, params GetGoalSuggestionsParams) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateGoal(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteGoal(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) ListGoalContributions(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateGoalContribution(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}

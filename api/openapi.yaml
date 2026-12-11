@@ -37,6 +37,7 @@ tags:
   - name: privacy
   - name: budgets
   - name: bills
+  - name: goals
 
 paths:
   /api/health:
@@ -1144,6 +1145,163 @@ paths:
       responses:
         "204":
           description: Encargos configurados
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: Lista metas, cofrinhos e reserva de emergência
+      responses:
+        "200":
+          description: Lista de metas e marcos padrão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createGoal
+      tags: [goals]
+      summary: Cria uma meta, cofrinho ou reserva de emergência
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalCreate"
+      responses:
+        "201":
+          description: Meta criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalSummary"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/goals/emergency-fund:
+    get:
+      operationId: getEmergencyFund
+      tags: [goals]
+      summary: Consulta a reserva de emergência e a média de gastos de 6 meses
+      responses:
+        "200":
+          description: Visão da reserva de emergência
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyFundView"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: upsertEmergencyFund
+      tags: [goals]
+      summary: Cria ou atualiza a configuração da reserva de emergência
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmergencyFundInput"
+      responses:
+        "200":
+          description: Reserva de emergência atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyFundView"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/goals/suggestions:
+    get:
+      operationId: getGoalSuggestions
+      tags: [goals]
+      summary: Sugestões de arredondamento virtual e aporte mensal da competência
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Sugestões de aporte e arredondamento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalSuggestions"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/goals/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateGoal
+      tags: [goals]
+      summary: Atualiza uma meta ou cofrinho
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdate"
+      responses:
+        "200":
+          description: Meta atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalSummary"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Arquiva uma meta ou cofrinho
+      responses:
+        "204":
+          description: Meta removida
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/goals/{id}/contributions:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listGoalContributions
+      tags: [goals]
+      summary: Lista contribuições e resgates de uma meta
+      responses:
+        "200":
+          description: Contribuições da meta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalContributionList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createGoalContribution
+      tags: [goals]
+      summary: Registra aporte, resgate ou arredondamento em uma meta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalContributionInput"
+      responses:
+        "201":
+          description: Meta atualizada após a contribuição
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalSummary"
         default:
           $ref: "#/components/responses/Error"
 
@@ -2595,3 +2753,216 @@ components:
           type: string
           enum: [EXCLUIR TUDO]
           description: Texto exato confirmando a exclusão irreversível.
+
+    # ---------- metas e reserva (HX6) ----------
+    GoalKind:
+      type: string
+      enum: [goal, piggy_bank, emergency_fund]
+
+    GoalContributionKind:
+      type: string
+      enum: [deposit, withdraw, rounding]
+
+    GoalSummary:
+      type: object
+      additionalProperties: false
+      required: [id, kind, name, targetAmount, currentAmount, monthlyRequired, progressBp, reachedMilestones, roundingStepCents]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          $ref: "#/components/schemas/GoalKind"
+        name:
+          type: string
+        targetAmount:
+          $ref: "#/components/schemas/Cents"
+        currentAmount:
+          $ref: "#/components/schemas/Cents"
+        deadline:
+          $ref: "#/components/schemas/Data"
+        monthlyRequired:
+          $ref: "#/components/schemas/Cents"
+        progressBp:
+          type: integer
+          minimum: 0
+        reachedMilestones:
+          type: array
+          items:
+            type: integer
+        nextMilestone:
+          type: integer
+        roundingStepCents:
+          type: integer
+          enum: [0, 100, 500, 1000]
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+
+    GoalList:
+      type: object
+      additionalProperties: false
+      required: [itens, marcos]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalSummary"
+        marcos:
+          type: array
+          items:
+            type: integer
+
+    GoalCreate:
+      type: object
+      additionalProperties: false
+      required: [kind, name, targetAmount]
+      properties:
+        kind:
+          $ref: "#/components/schemas/GoalKind"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        targetAmount:
+          $ref: "#/components/schemas/CentsPositive"
+        deadline:
+          $ref: "#/components/schemas/Data"
+        roundingStepCents:
+          type: integer
+          enum: [0, 100, 500, 1000]
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        emergencyMonths:
+          type: integer
+          minimum: 1
+          maximum: 36
+
+    GoalUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        targetAmount:
+          $ref: "#/components/schemas/CentsPositive"
+        deadline:
+          $ref: "#/components/schemas/Data"
+        roundingStepCents:
+          type: integer
+          enum: [0, 100, 500, 1000]
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        emergencyMonths:
+          type: integer
+          minimum: 1
+          maximum: 36
+
+    GoalContribution:
+      type: object
+      additionalProperties: false
+      required: [id, goalId, kind, amount, occurredOn]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        goalId:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          $ref: "#/components/schemas/GoalContributionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        note:
+          type: string
+
+    GoalContributionList:
+      type: object
+      additionalProperties: false
+      required: [itens]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalContribution"
+
+    GoalContributionInput:
+      type: object
+      additionalProperties: false
+      required: [kind, amount, occurredOn]
+      properties:
+        kind:
+          $ref: "#/components/schemas/GoalContributionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        note:
+          type: string
+          maxLength: 240
+
+    EmergencyFundInput:
+      type: object
+      additionalProperties: false
+      required: [emergencyMonths]
+      properties:
+        emergencyMonths:
+          type: integer
+          minimum: 1
+          maximum: 36
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+
+    EmergencyFundView:
+      type: object
+      additionalProperties: false
+      required: [averageMonthlyExpense, monthsWithData, targetAmount, currentAmount, deficit, monthlyRequired]
+      properties:
+        goal:
+          $ref: "#/components/schemas/GoalSummary"
+        averageMonthlyExpense:
+          $ref: "#/components/schemas/Cents"
+        monthsWithData:
+          type: integer
+          minimum: 0
+          maximum: 6
+        targetAmount:
+          $ref: "#/components/schemas/Cents"
+        currentAmount:
+          $ref: "#/components/schemas/Cents"
+        deficit:
+          $ref: "#/components/schemas/Cents"
+        monthlyRequired:
+          $ref: "#/components/schemas/Cents"
+
+    GoalAllocation:
+      type: object
+      additionalProperties: false
+      required: [goalId, name, suggestedAmount, reason]
+      properties:
+        goalId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        suggestedAmount:
+          $ref: "#/components/schemas/Cents"
+        reason:
+          type: string
+
+    GoalSuggestions:
+      type: object
+      additionalProperties: false
+      required: [competencia, roundingTotal, roundingPerGoal, availableSurplus, allocations]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        roundingTotal:
+          $ref: "#/components/schemas/Cents"
+        roundingPerGoal:
+          $ref: "#/components/schemas/Cents"
+        availableSurplus:
+          $ref: "#/components/schemas/Cents"
+        allocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalAllocation"
