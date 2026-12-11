@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -215,13 +216,15 @@ func TestMarcosProgresso(t *testing.T) {
 		{"alvo batido", 10000, 10000, 10000, []int{25, 50, 75, 100}, nil},
 		{"acima do alvo", 20000, 10000, 10000, []int{25, 50, 75, 100}, nil},
 		{"alvo invalido", 100, 0, 0, nil, nil},
+		// (2^53-2)*10000 estoura int64: so o math/big de goals.go:205 devolve 9999.
+		{"teto do JS menos um centavo", domain.MaxSafeCents - 1, domain.MaxSafeCents, 9999, []int{25, 50, 75}, intp(100)},
 	}
 	for _, c := range casos {
 		bp, marcos, proximo := domain.MarcosProgresso(c.current, c.target)
 		if bp != c.wantBp {
 			t.Errorf("%s: progressBp = %d, quer %d", c.nome, bp, c.wantBp)
 		}
-		if len(marcos) != len(c.wantMarcos) {
+		if !slices.Equal(marcos, c.wantMarcos) {
 			t.Errorf("%s: marcos = %v, quer %v", c.nome, marcos, c.wantMarcos)
 		}
 		if (proximo == nil) != (c.wantProximo == nil) {
