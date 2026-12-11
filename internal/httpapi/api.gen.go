@@ -441,6 +441,114 @@ func (e ImportFormat) Valid() bool {
 	}
 }
 
+// Defines values for ImportProfileDecimalSep.
+const (
+	ImportProfileDecimalSepDot   ImportProfileDecimalSep = "."
+	ImportProfileDecimalSepEmpty ImportProfileDecimalSep = ","
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileDecimalSep enum.
+func (e ImportProfileDecimalSep) Valid() bool {
+	switch e {
+	case ImportProfileDecimalSepDot:
+		return true
+	case ImportProfileDecimalSepEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportProfileEncoding.
+const (
+	ImportProfileEncodingIso88591 ImportProfileEncoding = "iso-8859-1"
+	ImportProfileEncodingUtf8     ImportProfileEncoding = "utf-8"
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileEncoding enum.
+func (e ImportProfileEncoding) Valid() bool {
+	switch e {
+	case ImportProfileEncodingIso88591:
+		return true
+	case ImportProfileEncodingUtf8:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportProfileCreateDecimalSep.
+const (
+	ImportProfileCreateDecimalSepDot   ImportProfileCreateDecimalSep = "."
+	ImportProfileCreateDecimalSepEmpty ImportProfileCreateDecimalSep = ","
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileCreateDecimalSep enum.
+func (e ImportProfileCreateDecimalSep) Valid() bool {
+	switch e {
+	case ImportProfileCreateDecimalSepDot:
+		return true
+	case ImportProfileCreateDecimalSepEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportProfileCreateEncoding.
+const (
+	ImportProfileCreateEncodingIso88591 ImportProfileCreateEncoding = "iso-8859-1"
+	ImportProfileCreateEncodingUtf8     ImportProfileCreateEncoding = "utf-8"
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileCreateEncoding enum.
+func (e ImportProfileCreateEncoding) Valid() bool {
+	switch e {
+	case ImportProfileCreateEncodingIso88591:
+		return true
+	case ImportProfileCreateEncodingUtf8:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportProfileUpdateDecimalSep.
+const (
+	ImportProfileUpdateDecimalSepDot   ImportProfileUpdateDecimalSep = "."
+	ImportProfileUpdateDecimalSepEmpty ImportProfileUpdateDecimalSep = ","
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileUpdateDecimalSep enum.
+func (e ImportProfileUpdateDecimalSep) Valid() bool {
+	switch e {
+	case ImportProfileUpdateDecimalSepDot:
+		return true
+	case ImportProfileUpdateDecimalSepEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportProfileUpdateEncoding.
+const (
+	ImportProfileUpdateEncodingIso88591 ImportProfileUpdateEncoding = "iso-8859-1"
+	ImportProfileUpdateEncodingUtf8     ImportProfileUpdateEncoding = "utf-8"
+)
+
+// Valid indicates whether the value is a known member of the ImportProfileUpdateEncoding enum.
+func (e ImportProfileUpdateEncoding) Valid() bool {
+	switch e {
+	case ImportProfileUpdateEncodingIso88591:
+		return true
+	case ImportProfileUpdateEncodingUtf8:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImportTargetKind.
 const (
 	ImportTargetKindAccount ImportTargetKind = "account"
@@ -1533,29 +1641,53 @@ type ImportProfile struct {
 	CreatedAt    Timestamp `json:"createdAt"`
 	DateColumn   *string   `json:"dateColumn,omitempty"`
 
+	// DecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+	DecimalSep *ImportProfileDecimalSep `json:"decimalSep,omitempty"`
+
 	// Delimiter Separador de colunas do CSV (padrão `;`).
-	Delimiter         *string      `json:"delimiter,omitempty"`
-	DescriptionColumn *string      `json:"descriptionColumn,omitempty"`
-	FitidColumn       *string      `json:"fitidColumn,omitempty"`
-	Format            ImportFormat `json:"format"`
-	Id                Uuid         `json:"id"`
-	KindColumn        *string      `json:"kindColumn,omitempty"`
-	Name              string       `json:"name"`
-	SkipRows          *int         `json:"skipRows,omitempty"`
+	Delimiter         *string `json:"delimiter,omitempty"`
+	DescriptionColumn *string `json:"descriptionColumn,omitempty"`
+
+	// Encoding Codificacao do arquivo enviado.
+	Encoding    *ImportProfileEncoding `json:"encoding,omitempty"`
+	FitidColumn *string                `json:"fitidColumn,omitempty"`
+	Format      ImportFormat           `json:"format"`
+	Id          Uuid                   `json:"id"`
+	KindColumn  *string                `json:"kindColumn,omitempty"`
+	Name        string                 `json:"name"`
+	SkipRows    *int                   `json:"skipRows,omitempty"`
 }
+
+// ImportProfileDecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+type ImportProfileDecimalSep string
+
+// ImportProfileEncoding Codificacao do arquivo enviado.
+type ImportProfileEncoding string
 
 // ImportProfileCreate defines model for ImportProfileCreate.
 type ImportProfileCreate struct {
-	AmountColumn      *string      `json:"amountColumn,omitempty"`
-	DateColumn        *string      `json:"dateColumn,omitempty"`
-	Delimiter         *string      `json:"delimiter,omitempty"`
-	DescriptionColumn *string      `json:"descriptionColumn,omitempty"`
-	FitidColumn       *string      `json:"fitidColumn,omitempty"`
-	Format            ImportFormat `json:"format"`
-	KindColumn        *string      `json:"kindColumn,omitempty"`
-	Name              string       `json:"name"`
-	SkipRows          *int         `json:"skipRows,omitempty"`
+	AmountColumn *string `json:"amountColumn,omitempty"`
+	DateColumn   *string `json:"dateColumn,omitempty"`
+
+	// DecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+	DecimalSep        *ImportProfileCreateDecimalSep `json:"decimalSep,omitempty"`
+	Delimiter         *string                        `json:"delimiter,omitempty"`
+	DescriptionColumn *string                        `json:"descriptionColumn,omitempty"`
+
+	// Encoding Codificacao do arquivo enviado.
+	Encoding    *ImportProfileCreateEncoding `json:"encoding,omitempty"`
+	FitidColumn *string                      `json:"fitidColumn,omitempty"`
+	Format      ImportFormat                 `json:"format"`
+	KindColumn  *string                      `json:"kindColumn,omitempty"`
+	Name        string                       `json:"name"`
+	SkipRows    *int                         `json:"skipRows,omitempty"`
 }
+
+// ImportProfileCreateDecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+type ImportProfileCreateDecimalSep string
+
+// ImportProfileCreateEncoding Codificacao do arquivo enviado.
+type ImportProfileCreateEncoding string
 
 // ImportProfileList defines model for ImportProfileList.
 type ImportProfileList struct {
@@ -1564,15 +1696,27 @@ type ImportProfileList struct {
 
 // ImportProfileUpdate defines model for ImportProfileUpdate.
 type ImportProfileUpdate struct {
-	AmountColumn      *string `json:"amountColumn,omitempty"`
-	DateColumn        *string `json:"dateColumn,omitempty"`
-	Delimiter         *string `json:"delimiter,omitempty"`
-	DescriptionColumn *string `json:"descriptionColumn,omitempty"`
-	FitidColumn       *string `json:"fitidColumn,omitempty"`
-	KindColumn        *string `json:"kindColumn,omitempty"`
-	Name              *string `json:"name,omitempty"`
-	SkipRows          *int    `json:"skipRows,omitempty"`
+	AmountColumn *string `json:"amountColumn,omitempty"`
+	DateColumn   *string `json:"dateColumn,omitempty"`
+
+	// DecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+	DecimalSep        *ImportProfileUpdateDecimalSep `json:"decimalSep,omitempty"`
+	Delimiter         *string                        `json:"delimiter,omitempty"`
+	DescriptionColumn *string                        `json:"descriptionColumn,omitempty"`
+
+	// Encoding Codificacao do arquivo enviado.
+	Encoding    *ImportProfileUpdateEncoding `json:"encoding,omitempty"`
+	FitidColumn *string                      `json:"fitidColumn,omitempty"`
+	KindColumn  *string                      `json:"kindColumn,omitempty"`
+	Name        *string                      `json:"name,omitempty"`
+	SkipRows    *int                         `json:"skipRows,omitempty"`
 }
+
+// ImportProfileUpdateDecimalSep Separador decimal do CSV (`.` em extratos US, `,` em BR).
+type ImportProfileUpdateDecimalSep string
+
+// ImportProfileUpdateEncoding Codificacao do arquivo enviado.
+type ImportProfileUpdateEncoding string
 
 // ImportTargetKind defines model for ImportTargetKind.
 type ImportTargetKind string

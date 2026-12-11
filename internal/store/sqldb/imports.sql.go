@@ -84,21 +84,21 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 const createImportProfile = `-- name: CreateImportProfile :one
 insert into app.import_profiles
        (user_id, name, delimiter, encoding, date_format, decimal_sep,
-        col_date, col_desc, col_amount, col_debit, col_credit, skip_rows)
+        date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows)
 values ($1,
         $2,
         $3,
         $4,
         $5,
         $6,
-        $7::int,
-        $8::int,
-        $9::int,
-        $10::int,
-        $11::int,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
         $12)
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
           created_at, updated_at
 `
 
@@ -109,11 +109,11 @@ type CreateImportProfileParams struct {
 	Encoding   string      `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep string      `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 }
 
@@ -125,11 +125,11 @@ type CreateImportProfileRow struct {
 	Encoding   string      `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep string      `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -143,11 +143,11 @@ func (q *Queries) CreateImportProfile(ctx context.Context, arg CreateImportProfi
 		arg.Encoding,
 		arg.DateFormat,
 		arg.DecimalSep,
-		arg.ColDate,
-		arg.ColDesc,
-		arg.ColAmount,
-		arg.ColDebit,
-		arg.ColCredit,
+		arg.DateNome,
+		arg.DescNome,
+		arg.AmountNome,
+		arg.DebitNome,
+		arg.CreditNome,
 		arg.SkipRows,
 	)
 	var i CreateImportProfileRow
@@ -159,11 +159,11 @@ func (q *Queries) CreateImportProfile(ctx context.Context, arg CreateImportProfi
 		&i.Encoding,
 		&i.DateFormat,
 		&i.DecimalSep,
-		&i.ColDate,
-		&i.ColDesc,
-		&i.ColAmount,
-		&i.ColDebit,
-		&i.ColCredit,
+		&i.DateNome,
+		&i.DescNome,
+		&i.AmountNome,
+		&i.DebitNome,
+		&i.CreditNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -216,7 +216,7 @@ func (q *Queries) GetImportBatch(ctx context.Context, id uuid.UUID) (AppImportBa
 
 const getImportProfile = `-- name: GetImportProfile :one
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where id = $1 and deleted_at is null
@@ -230,11 +230,11 @@ type GetImportProfileRow struct {
 	Encoding   string      `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep string      `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -251,11 +251,11 @@ func (q *Queries) GetImportProfile(ctx context.Context, id uuid.UUID) (GetImport
 		&i.Encoding,
 		&i.DateFormat,
 		&i.DecimalSep,
-		&i.ColDate,
-		&i.ColDesc,
-		&i.ColAmount,
-		&i.ColDebit,
-		&i.ColCredit,
+		&i.DateNome,
+		&i.DescNome,
+		&i.AmountNome,
+		&i.DebitNome,
+		&i.CreditNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -366,7 +366,7 @@ func (q *Queries) ListImportBatches(ctx context.Context, arg ListImportBatchesPa
 
 const listImportProfiles = `-- name: ListImportProfiles :many
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where deleted_at is null
@@ -381,11 +381,11 @@ type ListImportProfilesRow struct {
 	Encoding   string      `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep string      `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -408,11 +408,11 @@ func (q *Queries) ListImportProfiles(ctx context.Context) ([]ListImportProfilesR
 			&i.Encoding,
 			&i.DateFormat,
 			&i.DecimalSep,
-			&i.ColDate,
-			&i.ColDesc,
-			&i.ColAmount,
-			&i.ColDebit,
-			&i.ColCredit,
+			&i.DateNome,
+			&i.DescNome,
+			&i.AmountNome,
+			&i.DebitNome,
+			&i.CreditNome,
 			&i.SkipRows,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -508,16 +508,16 @@ set name        = coalesce($1, name),
     encoding    = coalesce($3, encoding),
     date_format = coalesce($4, date_format),
     decimal_sep = coalesce($5, decimal_sep),
-    col_date    = coalesce($6::int, col_date),
-    col_desc    = coalesce($7::int, col_desc),
-    col_amount  = coalesce($8::int, col_amount),
-    col_debit   = coalesce($9::int, col_debit),
-    col_credit  = coalesce($10::int, col_credit),
+    date_nome    = coalesce($6, date_nome),
+    desc_nome    = coalesce($7, desc_nome),
+    amount_nome  = coalesce($8, amount_nome),
+    debit_nome   = coalesce($9, debit_nome),
+    credit_nome  = coalesce($10, credit_nome),
     skip_rows   = coalesce($11::int, skip_rows),
     updated_at  = now()
 where id = $12 and deleted_at is null
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
           created_at, updated_at
 `
 
@@ -527,11 +527,11 @@ type UpdateImportProfileParams struct {
 	Encoding   pgtype.Text `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep pgtype.Text `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   pgtype.Int4 `json:"skip_rows"`
 	ID         uuid.UUID   `json:"id"`
 }
@@ -544,11 +544,11 @@ type UpdateImportProfileRow struct {
 	Encoding   string      `json:"encoding"`
 	DateFormat pgtype.Text `json:"date_format"`
 	DecimalSep string      `json:"decimal_sep"`
-	ColDate    pgtype.Int4 `json:"col_date"`
-	ColDesc    pgtype.Int4 `json:"col_desc"`
-	ColAmount  pgtype.Int4 `json:"col_amount"`
-	ColDebit   pgtype.Int4 `json:"col_debit"`
-	ColCredit  pgtype.Int4 `json:"col_credit"`
+	DateNome   pgtype.Text `json:"date_nome"`
+	DescNome   pgtype.Text `json:"desc_nome"`
+	AmountNome pgtype.Text `json:"amount_nome"`
+	DebitNome  pgtype.Text `json:"debit_nome"`
+	CreditNome pgtype.Text `json:"credit_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -562,11 +562,11 @@ func (q *Queries) UpdateImportProfile(ctx context.Context, arg UpdateImportProfi
 		arg.Encoding,
 		arg.DateFormat,
 		arg.DecimalSep,
-		arg.ColDate,
-		arg.ColDesc,
-		arg.ColAmount,
-		arg.ColDebit,
-		arg.ColCredit,
+		arg.DateNome,
+		arg.DescNome,
+		arg.AmountNome,
+		arg.DebitNome,
+		arg.CreditNome,
 		arg.SkipRows,
 		arg.ID,
 	)
@@ -579,11 +579,11 @@ func (q *Queries) UpdateImportProfile(ctx context.Context, arg UpdateImportProfi
 		&i.Encoding,
 		&i.DateFormat,
 		&i.DecimalSep,
-		&i.ColDate,
-		&i.ColDesc,
-		&i.ColAmount,
-		&i.ColDebit,
-		&i.ColCredit,
+		&i.DateNome,
+		&i.DescNome,
+		&i.AmountNome,
+		&i.DebitNome,
+		&i.CreditNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,

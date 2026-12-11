@@ -1993,6 +1993,16 @@ export interface components {
             format: components["schemas"]["ImportFormat"];
             /** @description Separador de colunas do CSV (padrão `;`). */
             delimiter?: string;
+            /**
+             * @description Separador decimal do CSV (`.` em extratos US, `,` em BR).
+             * @enum {string}
+             */
+            decimalSep?: "." | ",";
+            /**
+             * @description Codificacao do arquivo enviado.
+             * @enum {string}
+             */
+            encoding?: "utf-8" | "iso-8859-1";
             dateColumn?: string;
             amountColumn?: string;
             descriptionColumn?: string;
@@ -2005,6 +2015,16 @@ export interface components {
             name: string;
             format: components["schemas"]["ImportFormat"];
             delimiter?: string;
+            /**
+             * @description Separador decimal do CSV (`.` em extratos US, `,` em BR).
+             * @enum {string}
+             */
+            decimalSep?: "." | ",";
+            /**
+             * @description Codificacao do arquivo enviado.
+             * @enum {string}
+             */
+            encoding?: "utf-8" | "iso-8859-1";
             dateColumn?: string;
             amountColumn?: string;
             descriptionColumn?: string;
@@ -2015,6 +2035,16 @@ export interface components {
         ImportProfileUpdate: {
             name?: string;
             delimiter?: string;
+            /**
+             * @description Separador decimal do CSV (`.` em extratos US, `,` em BR).
+             * @enum {string}
+             */
+            decimalSep?: "." | ",";
+            /**
+             * @description Codificacao do arquivo enviado.
+             * @enum {string}
+             */
+            encoding?: "utf-8" | "iso-8859-1";
             dateColumn?: string;
             amountColumn?: string;
             descriptionColumn?: string;

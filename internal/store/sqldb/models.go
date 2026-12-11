@@ -142,11 +142,11 @@ type AppImportProfile struct {
 	Encoding   string             `json:"encoding"`
 	DateFormat pgtype.Text        `json:"date_format"`
 	DecimalSep string             `json:"decimal_sep"`
-	ColDate    pgtype.Int4        `json:"col_date"`
-	ColDesc    pgtype.Int4        `json:"col_desc"`
-	ColAmount  pgtype.Int4        `json:"col_amount"`
-	ColDebit   pgtype.Int4        `json:"col_debit"`
-	ColCredit  pgtype.Int4        `json:"col_credit"`
+	DateNome   pgtype.Text        `json:"date_nome"`
+	DescNome   pgtype.Text        `json:"desc_nome"`
+	AmountNome pgtype.Text        `json:"amount_nome"`
+	DebitNome  pgtype.Text        `json:"debit_nome"`
+	CreditNome pgtype.Text        `json:"credit_nome"`
 	SkipRows   int32              `json:"skip_rows"`
 	CreatedAt  time.Time          `json:"created_at"`
 	UpdatedAt  time.Time          `json:"updated_at"`

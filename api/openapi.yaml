@@ -3665,6 +3665,14 @@ components:
           type: string
           maxLength: 1
           description: Separador de colunas do CSV (padrão `;`).
+        decimalSep:
+          type: string
+          enum: ['.', ',']
+          description: Separador decimal do CSV (`.` em extratos US, `,` em BR).
+        encoding:
+          type: string
+          enum: ['utf-8', 'iso-8859-1']
+          description: Codificacao do arquivo enviado.
         dateColumn:
           type: string
           maxLength: 40
@@ -3701,6 +3709,14 @@ components:
         delimiter:
           type: string
           maxLength: 1
+        decimalSep:
+          type: string
+          enum: ['.', ',']
+          description: Separador decimal do CSV (`.` em extratos US, `,` em BR).
+        encoding:
+          type: string
+          enum: ['utf-8', 'iso-8859-1']
+          description: Codificacao do arquivo enviado.
         dateColumn:
           type: string
           maxLength: 40
@@ -3732,6 +3748,14 @@ components:
         delimiter:
           type: string
           maxLength: 1
+        decimalSep:
+          type: string
+          enum: ['.', ',']
+          description: Separador decimal do CSV (`.` em extratos US, `,` em BR).
+        encoding:
+          type: string
+          enum: ['utf-8', 'iso-8859-1']
+          description: Codificacao do arquivo enviado.
         dateColumn:
           type: string
           maxLength: 40

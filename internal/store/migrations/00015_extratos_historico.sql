@@ -78,11 +78,14 @@ create table if not exists app.import_profiles (
   encoding    text        not null check (encoding in ('utf-8', 'iso-8859-1')),
   date_format text        check (date_format is null or length(date_format) <= 40),
   decimal_sep text        not null check (decimal_sep in ('.', ',')),
-  col_date    integer     check (col_date is null or col_date between 0 and 63),
-  col_desc    integer     check (col_desc is null or col_desc between 0 and 63),
-  col_amount  integer     check (col_amount is null or col_amount between 0 and 63),
-  col_debit   integer     check (col_debit is null or col_debit between 0 and 63),
-  col_credit  integer     check (col_credit is null or col_credit between 0 and 63),
+  -- D115: a coluna do CSV e identificada pelo NOME do cabecalho, nao pelo
+  -- indice: planilhas BR e US reordenam colunas e o mesmo perfil precisa valer
+  -- para as duas. Limite de 40 alinha com o contrato da API.
+  date_nome   text        check (date_nome is null or length(date_nome) <= 40),
+  desc_nome   text        check (desc_nome is null or length(desc_nome) <= 40),
+  amount_nome text        check (amount_nome is null or length(amount_nome) <= 40),
+  debit_nome  text        check (debit_nome is null or length(debit_nome) <= 40),
+  credit_nome text        check (credit_nome is null or length(credit_nome) <= 40),
   skip_rows   integer     not null default 1 check (skip_rows between 0 and 63),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),

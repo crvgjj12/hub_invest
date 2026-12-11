@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/crvgjj12/hub_invest/internal/store"
@@ -26,8 +27,8 @@ func semearPerfil(t *testing.T, ctx context.Context, amb *ambiente, userID, nome
 	var id string
 	if err := amb.pool.QueryRow(ctx, `
 		insert into app.import_profiles
-		       (user_id, name, delimiter, encoding, decimal_sep, col_date, col_desc, col_amount)
-		values ($1, $2, ';', 'utf-8', ',', 0, 1, 2) returning id`,
+		       (user_id, name, delimiter, encoding, decimal_sep, date_nome, desc_nome, amount_nome)
+		values ($1, $2, ';', 'utf-8', ',', 'Data', 'Historico', 'Valor') returning id`,
 		userID, nome).Scan(&id); err != nil {
 		t.Fatalf("semear perfil: %v", err)
 	}
@@ -234,5 +235,26 @@ func TestMigration00015UpDownUp(t *testing.T) {
 	}
 	if !existeColuna("batch_id") {
 		t.Error("up reaplicado: imported_items.batch_id nao voltou")
+	}
+}
+
+// TestPerfilColunaPorNome (D115): o perfil guarda o NOME da coluna, nao o
+// indice; nome acima de 40 e recusado pelo check da 00015.
+func TestPerfilColunaPorNome(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	amb.migrar(t, ctx)
+
+	if _, err := amb.pool.Exec(ctx, `
+		insert into app.import_profiles
+		       (user_id, name, delimiter, encoding, decimal_sep, date_nome)
+		values ($1, 'BR', ';', 'utf-8', ',', $2)`, userA, strings.Repeat("A", 40)); err != nil {
+		t.Fatalf("nome de 40 colunas deveria ser aceito: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, `
+		insert into app.import_profiles
+		       (user_id, name, delimiter, encoding, decimal_sep, date_nome)
+		values ($1, 'US', ',', 'iso-8859-1', '.', $2)`, userA, strings.Repeat("B", 41)); err == nil {
+		t.Fatal("nome de 41 caracteres deveria violar o check da 00015")
 	}
 }
