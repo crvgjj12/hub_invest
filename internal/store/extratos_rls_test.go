@@ -221,8 +221,8 @@ func TestMigration00015UpDownUp(t *testing.T) {
 	}
 
 	if _, err := amb.pool.Exec(ctx,
-		"delete from goose_db_version where version_id = 15"); err != nil {
-		t.Fatalf("reset da versao 15: %v", err)
+		"delete from goose_db_version where version_id in (15, 16)"); err != nil {
+		t.Fatalf("reset da versao 15/16: %v", err)
 	}
 	if err := store.Migrate(ctx, store.Config{ConnectionString: amb.dsn, RootCertPEM: amb.rootPEM}); err != nil {
 		t.Fatalf("reapply da 00015: %v", err)

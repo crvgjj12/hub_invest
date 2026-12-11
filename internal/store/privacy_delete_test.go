@@ -85,6 +85,12 @@ func semearContaCompleta(t *testing.T, ctx context.Context, amb *ambiente, userI
 	     values (gen_random_uuid(), $1,
 	             (select id from app.categories where user_id = $1 limit 1),
 	             'IPVA', 120000, '2026-01', '2026-03')`, userID)
+	set(`insert into app.category_rules (id, user_id, pattern_norm, category_id)
+	     values (gen_random_uuid(), $1, 'padaria',
+	             (select id from app.categories where user_id = $1 limit 1))`, userID)
+	set(`insert into app.category_corrections (user_id, pattern_norm, to_category_id, count)
+	     values ($1, 'padaria',
+	             (select id from app.categories where user_id = $1 limit 1), 3)`, userID)
 	set(`insert into app.goals (id, user_id, account_id, kind, name, target_amount)
 	     values (gen_random_uuid(), $1,
 	             (select id from app.accounts where user_id = $1 limit 1),
@@ -165,6 +171,7 @@ var tabelasDoUsuario = []string{
 	"invoices", "recurrences", "installment_plans",
 	"imported_items", "idempotency_keys",
 	"budgets", "seasonal_expenses",
+	"category_rules", "category_corrections",
 	"goals", "goal_contributions",
 }
 

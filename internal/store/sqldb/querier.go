@@ -52,6 +52,7 @@ type Querier interface {
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (CreateAccountRow, error)
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
+	CreateCategoryRule(ctx context.Context, arg CreateCategoryRuleParams) (AppCategoryRule, error)
 	// Metas, cofrinhos e reserva de emergencia (HX6).
 	//
 	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
@@ -79,6 +80,7 @@ type Querier interface {
 	// queries de ocorrência escrevem `user_id` explícito porque o insert precisa
 	// dele para o índice único (user_id, recurrence_id, competencia).
 	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
+	DeleteCategoryRule(ctx context.Context, id uuid.UUID) (int64, error)
 	// Apaga o resultado do lote; a policy de delete do hub_app so aceita item com
 	// batch_id do proprio usuario.
 	DeleteImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
@@ -87,6 +89,7 @@ type Querier interface {
 	// R3: so `expense` `posted` (conta ou cartao), sem transferencia nem estorno.
 	// Uma linha por mes com dado; a service conta as linhas para monthsWithData.
 	DespesasPostadasPorMes(ctx context.Context, arg DespesasPostadasPorMesParams) ([]DespesasPostadasPorMesRow, error)
+	DismissCategoryCorrection(ctx context.Context, arg DismissCategoryCorrectionParams) (int64, error)
 	// Exclusão da recorrência: as `planned` a partir da competência informada somem
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
@@ -166,6 +169,12 @@ type Querier interface {
 	// anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
 	// mesmo com nomes repetidos.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	// Regras de categorizacao e correcoes sugeridas (HX2-02).
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`. user_id so entra no INSERT e
+	// no upsert, porque a coluna e NOT NULL e nao tem default.
+	ListCategoryRules(ctx context.Context) ([]AppCategoryRule, error)
 	ListGoalContributions(ctx context.Context, goalID uuid.UUID) ([]AppGoalContribution, error)
 	// Metas ativas. O calculo de progresso e do dominio (R7), nao do banco.
 	ListGoals(ctx context.Context) ([]ListGoalsRow, error)
@@ -182,6 +191,8 @@ type Querier interface {
 	// já pagas. `total`/`pago` replicam domain.InvoiceTotal/InvoicePaid: compras
 	// menos estornos e transferências, só posted, por cartão e competência.
 	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
+	// So as que passaram do limiar (>= 3) e ainda nao foram dispensadas.
+	ListPendingCategoryCorrections(ctx context.Context) ([]AppCategoryCorrection, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
 	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
 	// Despesas sazonais (IPTU, IPVA, matricula): HX3-05.
@@ -262,6 +273,8 @@ type Querier interface {
 	// conta de pagamento: null no corpo significa "não mexer" (contrato PATCH).
 	UpdateCard(ctx context.Context, arg UpdateCardParams) (UpdateCardRow, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
+	// PATCH: narg nulo preserva o campo.
+	UpdateCategoryRule(ctx context.Context, arg UpdateCategoryRuleParams) (AppCategoryRule, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)
 	// PATCH: narg nulo preserva o campo. account_id e deadline tambem (limpar
@@ -280,6 +293,8 @@ type Querier interface {
 	// Um orcamento por (usuario, categoria, competencia) vivo (R2). Regravar o mes
 	// troca valor e rollover e preserva o `alerted_threshold` ja avisado.
 	UpsertBudget(ctx context.Context, arg UpsertBudgetParams) (UpsertBudgetRow, error)
+	// Cada correcao nova soma 1. Se a sugestao tinha sido dispensada, volta ativa.
+	UpsertCategoryCorrection(ctx context.Context, arg UpsertCategoryCorrectionParams) (AppCategoryCorrection, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 

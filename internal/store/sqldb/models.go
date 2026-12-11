@@ -64,6 +64,23 @@ type AppCategory struct {
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppCategoryCorrection struct {
+	UserID       uuid.UUID `json:"user_id"`
+	PatternNorm  string    `json:"pattern_norm"`
+	ToCategoryID uuid.UUID `json:"to_category_id"`
+	Count        int32     `json:"count"`
+	Dismissed    bool      `json:"dismissed"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type AppCategoryRule struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	PatternNorm string    `json:"pattern_norm"`
+	CategoryID  uuid.UUID `json:"category_id"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 type AppGoal struct {
 	ID                uuid.UUID          `json:"id"`
 	UserID            uuid.UUID          `json:"user_id"`

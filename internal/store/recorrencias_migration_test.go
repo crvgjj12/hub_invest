@@ -148,8 +148,8 @@ func TestMigration00010FalhaComDuplicataPrevia(t *testing.T) {
 		t.Fatalf("drop index: %v", err)
 	}
 	if _, err := amb.pool.Exec(ctx,
-		"delete from goose_db_version where version_id in (10, 11, 12, 13, 14, 15)"); err != nil {
-		t.Fatalf("reset versões 10 a 15: %v", err)
+		"delete from goose_db_version where version_id in (10, 11, 12, 13, 14, 15, 16)"); err != nil {
+		t.Fatalf("reset versões 10 a 16: %v", err)
 	}
 	// A 00014 (HX6-02) também é reaplicada depois da 00010: derruba as tabelas
 	// dela para o reapply não bater em "already exists".
