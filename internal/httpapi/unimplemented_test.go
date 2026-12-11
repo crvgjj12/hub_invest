@@ -86,6 +86,47 @@ func TestBudgetsYearNaoCaiNaRotaDeCompetencia(t *testing.T) {
 	}
 }
 
+// gravadorDeRotas anota qual metodo do contrato o mux chamou. Os stubs sao
+// identicos (501), entao so o roteamento distingue pay de schedule.
+type gravadorDeRotas struct {
+	httpapi.ServerInterface
+	chamou string
+}
+
+func (g *gravadorDeRotas) PayBill(w http.ResponseWriter, r *http.Request, id httpapi.Id) {
+	g.chamou = "PayBill"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (g *gravadorDeRotas) ScheduleBill(w http.ResponseWriter, r *http.Request, id httpapi.Id) {
+	g.chamou = "ScheduleBill"
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// TestBillsPayEScheduleComMesmoIDCaemEmHandlersDistintos (armadilha da HX4-00,
+// secao 5): POST /bills/{id}/pay e POST /bills/{id}/schedule com o mesmo id nao
+// podem cair no mesmo handler. Como os dois respondem 501, a prova e um
+// servidor de teste que grava o metodo escolhido pelo mux.
+func TestBillsPayEScheduleComMesmoIDCaemEmHandlersDistintos(t *testing.T) {
+	const id = "6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e"
+	g := &gravadorDeRotas{}
+	mux := http.NewServeMux()
+	httpapi.HandlerFromMux(g, mux)
+
+	for _, c := range []struct{ path, quer string }{
+		{"/api/v1/bills/" + id + "/pay", "PayBill"},
+		{"/api/v1/bills/" + id + "/schedule", "ScheduleBill"},
+	} {
+		g.chamou = ""
+		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:3333"+c.path, strings.NewReader("{}"))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if g.chamou != c.quer {
+			t.Errorf("POST %s caiu em %q, quer %q", c.path, g.chamou, c.quer)
+		}
+	}
+}
+
 // TestBillsSemCompetenciaNaoCaiNaLista (armadilha da HX4-00): GET /bills sem
 // `competencia` responde 400 citando o parametro, o que so' acontece se o mux
 // escolheu ListBills (o wrapper valida a query antes do handler).

@@ -110,6 +110,12 @@ func rotasProtegidas() [][2]string {
 		{http.MethodPost, "/api/v1/seasonal-expenses"},
 		{http.MethodPatch, "/api/v1/seasonal-expenses/11111111-1111-1111-1111-111111111111"},
 		{http.MethodDelete, "/api/v1/seasonal-expenses/11111111-1111-1111-1111-111111111111"},
+		{http.MethodGet, "/api/v1/bills?competencia=2026-03"},
+		{http.MethodPost, "/api/v1/bills/11111111-1111-1111-1111-111111111111/pay"},
+		{http.MethodPost, "/api/v1/bills/11111111-1111-1111-1111-111111111111/schedule"},
+		{http.MethodDelete, "/api/v1/bills/11111111-1111-1111-1111-111111111111/schedule"},
+		{http.MethodPut, "/api/v1/bills/11111111-1111-1111-1111-111111111111/charges"},
+		{http.MethodPut, "/api/v1/recurrences/11111111-1111-1111-1111-111111111111/charges"},
 	}
 }
 
