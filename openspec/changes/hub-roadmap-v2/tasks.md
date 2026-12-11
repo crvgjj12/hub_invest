@@ -62,7 +62,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX6-04 (backend) metas - reserva 6m, arredondamento e sugestões
 - [x] HX6-05 (backend) metas - handlers HTTP (troca os 501)
 - [x] HX6-06 (frontend) metas - tela /metas (lista, cofrinhos e marcos)
-- [ ] HX6-07 (frontend) metas - reserva, arredondamento e formulários na tela
+- [x] HX6-07 (frontend) metas - reserva, arredondamento e formulários na tela
 - [ ] HX6-08 (revisao) gate do épico Metas e reserva (HX6, fila #822)
 
 ## HX12 — Importar extratos e Histórico

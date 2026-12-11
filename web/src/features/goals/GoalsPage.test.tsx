@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ui/Toast";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
 import { useDiscreteMode } from "@/contexts/discreteMode";
 import GoalsPage from "./GoalsPage";
@@ -38,6 +39,31 @@ function ok(data: unknown) {
   return { data, response: new Response(null, { status: 200 }) };
 }
 
+const reserva = {
+  averageMonthlyExpense: 300000,
+  monthsWithData: 6,
+  targetAmount: 1800000,
+  currentAmount: 600000,
+  deficit: 1200000,
+  monthlyRequired: 100000,
+};
+const sugestoes = {
+  competencia: "2026-12",
+  roundingTotal: 0,
+  roundingPerGoal: 0,
+  availableSurplus: 0,
+  allocations: [],
+};
+
+/** Roteia por caminho: a lista de metas muda por teste; reserva e sugestoes ficam neutras. */
+function mockGoalsList(listResult: unknown) {
+  apiMock.GET.mockImplementation((path: string) => {
+    if (path === "/api/v1/goals/emergency-fund") return Promise.resolve(ok(reserva));
+    if (path === "/api/v1/goals/suggestions") return Promise.resolve(ok(sugestoes));
+    return Promise.resolve(listResult);
+  });
+}
+
 function Toggle() {
   const { isDiscrete, toggleDiscrete } = useDiscreteMode();
   return (
@@ -51,10 +77,12 @@ function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <DiscreteModeProvider>
-        <Toggle />
-        <GoalsPage />
-      </DiscreteModeProvider>
+      <ToastProvider>
+        <DiscreteModeProvider>
+          <Toggle />
+          <GoalsPage />
+        </DiscreteModeProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -70,7 +98,7 @@ describe("GoalsPage (HX6-06)", () => {
   });
 
   it("meta a 75%: barra acessível, valores, mensal e marcos 25/50/75 ativos", async () => {
-    apiMock.GET.mockResolvedValue(ok({ itens: [meta, cofrinho], marcos }));
+    mockGoalsList(ok({ itens: [meta, cofrinho], marcos }));
     renderPage();
     const card = (await screen.findByText("Viagem ao Japão")).closest("li") as HTMLElement;
     const bar = within(card).getByRole("progressbar", { name: "Viagem ao Japão" });
@@ -86,7 +114,7 @@ describe("GoalsPage (HX6-06)", () => {
   });
 
   it("cofrinho a 0%: sem marco atingido e sem valor mensal", async () => {
-    apiMock.GET.mockResolvedValue(ok({ itens: [meta, cofrinho], marcos }));
+    mockGoalsList(ok({ itens: [meta, cofrinho], marcos }));
     renderPage();
     const card = (await screen.findByText("Cofrinho do troco")).closest("li") as HTMLElement;
     expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
@@ -96,13 +124,13 @@ describe("GoalsPage (HX6-06)", () => {
   });
 
   it("estado vazio", async () => {
-    apiMock.GET.mockResolvedValue(ok({ itens: [], marcos }));
+    mockGoalsList(ok({ itens: [], marcos }));
     renderPage();
     expect(await screen.findByText("Nenhuma meta ou cofrinho cadastrado")).toBeInTheDocument();
   });
 
   it("erro 500: mensagem segura e botão Tentar novamente que refaz a busca", async () => {
-    apiMock.GET.mockResolvedValue({
+    mockGoalsList({
       error: { error: { code: "interno", message: "detalhe interno" } },
       response: new Response(null, { status: 500 }),
     });
@@ -110,13 +138,13 @@ describe("GoalsPage (HX6-06)", () => {
     // 5xx é repetido 2x pelo shouldRetry (1 s + 2 s de espera) antes de mostrar o erro.
     expect(await screen.findByText("Não foi possível carregar", {}, { timeout: 6000 })).toBeInTheDocument();
     expect(screen.queryByText(/detalhe interno/)).not.toBeInTheDocument();
-    apiMock.GET.mockResolvedValue(ok({ itens: [meta], marcos }));
+    mockGoalsList(ok({ itens: [meta], marcos }));
     fireEvent.click(screen.getByRole("button", { name: /Tentar novamente/ }));
     expect(await screen.findByText("Viagem ao Japão")).toBeInTheDocument();
   }, 12000);
 
   it("modo discreto esconde os valores monetários", async () => {
-    apiMock.GET.mockResolvedValue(ok({ itens: [meta], marcos }));
+    mockGoalsList(ok({ itens: [meta], marcos }));
     renderPage();
     await screen.findByText("Viagem ao Japão");
     fireEvent.click(screen.getByRole("button", { name: "Modo discreto" }));

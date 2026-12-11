@@ -1,8 +1,14 @@
-import { PiggyBank, Target } from "lucide-react";
+import { useState } from "react";
+import { PiggyBank, Plus, Target } from "lucide-react";
 import { friendlyError } from "@/api/errors";
+import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { cn } from "@/lib/cn";
+import { ContributionForm } from "./ContributionForm";
+import { EmergencyFundCard } from "./EmergencyFundCard";
+import { GoalForm } from "./GoalForm";
+import { SuggestionsCard } from "./SuggestionsCard";
 import { useGoals, type GoalKind, type GoalSummary } from "./api";
 
 const KIND_LABEL: Record<GoalKind, string> = {
@@ -39,6 +45,7 @@ function Milestones({ marcos, reached }: { marcos: number[]; reached: number[] }
 }
 
 function GoalCard({ goal, marcos }: { goal: GoalSummary; marcos: number[] }) {
+  const [contributing, setContributing] = useState(false);
   const percent = percentFromBp(goal.progressBp);
   const nameId = `goal-${goal.id}-name`;
   const Icon = goal.kind === "piggy_bank" ? PiggyBank : Target;
@@ -74,18 +81,44 @@ function GoalCard({ goal, marcos }: { goal: GoalSummary; marcos: number[] }) {
         </p>
       )}
       <Milestones marcos={marcos} reached={goal.reachedMilestones} />
+      {contributing ? (
+        <ContributionForm goalId={goal.id} onDone={() => setContributing(false)} />
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Aporte ou resgate em ${goal.name}`}
+          onClick={() => setContributing(true)}
+        >
+          Aporte ou resgate
+        </Button>
+      )}
     </li>
   );
 }
 
 export default function GoalsPage() {
   const query = useGoals();
+  const [creating, setCreating] = useState(false);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Metas e cofrinhos</h1>
-        <p className="text-sm text-muted">Progresso, quanto poupar por mês e marcos de 25%, 50%, 75% e 100%.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Metas e cofrinhos</h1>
+          <p className="text-sm text-muted">Progresso, quanto poupar por mês e marcos de 25%, 50%, 75% e 100%.</p>
+        </div>
+        {!creating && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Nova meta
+          </Button>
+        )}
+      </div>
+      {creating && <GoalForm onDone={() => setCreating(false)} />}
+      <div className="grid gap-4 md:grid-cols-2">
+        <EmergencyFundCard />
+        <SuggestionsCard />
       </div>
       {query.isPending ? (
         <LoadingSkeleton label="Carregando metas…" />
