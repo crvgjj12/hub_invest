@@ -85,6 +85,13 @@ func rotasDeDados() [][2]string {
 		{http.MethodDelete, "/api/v1/goals/11111111-1111-1111-1111-111111111111"},
 		{http.MethodGet, "/api/v1/goals/11111111-1111-1111-1111-111111111111/contributions"},
 		{http.MethodPost, "/api/v1/goals/11111111-1111-1111-1111-111111111111/contributions"},
+		{http.MethodGet, "/api/v1/category-rules"},
+		{http.MethodPost, "/api/v1/category-rules"},
+		{http.MethodPatch, "/api/v1/category-rules/11111111-1111-1111-1111-111111111111"},
+		{http.MethodDelete, "/api/v1/category-rules/11111111-1111-1111-1111-111111111111"},
+		{http.MethodGet, "/api/v1/category-rules/suggestions"},
+		{http.MethodPost, "/api/v1/category-rules/suggestions/dismiss"},
+		{http.MethodPost, "/api/v1/transactions/duplicate-check"},
 	}
 }
 
@@ -111,10 +118,10 @@ func TestTodaRotaDeDadosExigeAutenticacao(t *testing.T) {
 }
 
 // TestContratoTemTodasAsRotas garante que o teste acima não fica devendo
-// nenhuma rota publicada no contrato. 63 rotas /api/v1 (mais health e config).
+// nenhuma rota publicada no contrato. 70 rotas /api/v1 (mais health e config).
 func TestContratoTemTodasAsRotas(t *testing.T) {
-	if n := len(rotasDeDados()); n != 63 {
-		t.Fatalf("esperava 63 rotas de dados, achei %d", n)
+	if n := len(rotasDeDados()); n != 70 {
+		t.Fatalf("esperava 70 rotas de dados, achei %d", n)
 	}
 }
 

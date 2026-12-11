@@ -77,4 +77,13 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX12-08 (frontend) extratos - tela /importar (OFX/CSV, prévia e desfazer)
 - [ ] HX12-09 (frontend) histórico - tela /historico (linha do tempo e insights)
 - [ ] HX12-10 (revisao) gate do épico Extratos OFX/CSV e Histórico (HX12, fila #832)
+## HX2 — Regras de categorização e duplicados
+- [x] HX2-00 (backend) regras e duplicados: contrato OpenAPI + stubs 501 + regras R1-R7
+- [ ] HX2-01 (backend) regras e duplicados: funções puras no domínio
+- [ ] HX2-02 (backend) regras: migration 00016, RLS e queries sqlc
+- [ ] HX2-03 (backend) regras: serviço, aplicação na criação e correções
+- [ ] HX2-04 (backend) regras: handlers HTTP (troca os 501)
+- [ ] HX2-05 (frontend) regras: tela /regras (lista, criar, apagar, sugestões)
+- [ ] HX2-06 (frontend) duplicados: aviso no formulário de transação
+- [ ] HX2-07 (revisao) gate do épico Regras e duplicados (HX2, fila #824)
 

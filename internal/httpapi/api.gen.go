@@ -979,6 +979,53 @@ type CategoryPage struct {
 	Page  *PageMeta  `json:"page,omitempty"`
 }
 
+// CategoryRule Regra "contém": vale para transação que ainda não tem categoria. O
+// `pattern` vem sempre normalizado.
+type CategoryRule struct {
+	CategoryId Uuid      `json:"categoryId"`
+	CreatedAt  Timestamp `json:"createdAt"`
+	Id         Uuid      `json:"id"`
+	Pattern    string    `json:"pattern"`
+}
+
+// CategoryRuleCreate `pattern` precisa ter de 3 a 80 caracteres depois de normalizar
+// (minúsculas, sem acento, espaços colapsados, trim).
+type CategoryRuleCreate struct {
+	CategoryId Uuid   `json:"categoryId"`
+	Pattern    string `json:"pattern"`
+}
+
+// CategoryRuleList defines model for CategoryRuleList.
+type CategoryRuleList struct {
+	Itens []CategoryRule `json:"itens"`
+}
+
+// CategoryRuleSuggestion defines model for CategoryRuleSuggestion.
+type CategoryRuleSuggestion struct {
+	CategoryId  Uuid `json:"categoryId"`
+	Corrections int  `json:"corrections"`
+
+	// Pattern Descrição normalizada, até 80 caracteres.
+	Pattern string `json:"pattern"`
+}
+
+// CategoryRuleSuggestionDismiss defines model for CategoryRuleSuggestionDismiss.
+type CategoryRuleSuggestionDismiss struct {
+	CategoryId Uuid   `json:"categoryId"`
+	Pattern    string `json:"pattern"`
+}
+
+// CategoryRuleSuggestionList defines model for CategoryRuleSuggestionList.
+type CategoryRuleSuggestionList struct {
+	Itens []CategoryRuleSuggestion `json:"itens"`
+}
+
+// CategoryRuleUpdate Ao menos um campo; corpo vazio é 400.
+type CategoryRuleUpdate struct {
+	CategoryId *Uuid   `json:"categoryId,omitempty"`
+	Pattern    *string `json:"pattern,omitempty"`
+}
+
 // CategoryTotal defines model for CategoryTotal.
 type CategoryTotal struct {
 	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
@@ -1901,6 +1948,26 @@ type TransactionCreate struct {
 	TransferAccountId *Uuid              `json:"transferAccountId,omitempty"`
 }
 
+// TransactionDuplicateCandidates defines model for TransactionDuplicateCandidates.
+type TransactionDuplicateCandidates struct {
+	Candidates []Transaction `json:"candidates"`
+}
+
+// TransactionDuplicateCheck Mesmo formato de entrada da criação: exatamente um entre `accountId` e
+// `cardId`.
+type TransactionDuplicateCheck struct {
+	AccountId *Uuid `json:"accountId,omitempty"`
+
+	// Amount Valor em centavos, maior que zero.
+	Amount CentsPositive `json:"amount"`
+	CardId *Uuid         `json:"cardId,omitempty"`
+
+	// Date Data no formato `YYYY-MM-DD`.
+	Date        Data            `json:"date"`
+	Description *string         `json:"description,omitempty"`
+	Kind        TransactionKind `json:"kind"`
+}
+
 // TransactionKind defines model for TransactionKind.
 type TransactionKind string
 
@@ -2156,6 +2223,15 @@ type CreateCategoryJSONRequestBody = CategoryCreate
 // UpdateCategoryJSONRequestBody defines body for UpdateCategory for application/json ContentType.
 type UpdateCategoryJSONRequestBody = CategoryUpdate
 
+// CreateCategoryRuleJSONRequestBody defines body for CreateCategoryRule for application/json ContentType.
+type CreateCategoryRuleJSONRequestBody = CategoryRuleCreate
+
+// DismissCategoryRuleSuggestionJSONRequestBody defines body for DismissCategoryRuleSuggestion for application/json ContentType.
+type DismissCategoryRuleSuggestionJSONRequestBody = CategoryRuleSuggestionDismiss
+
+// UpdateCategoryRuleJSONRequestBody defines body for UpdateCategoryRule for application/json ContentType.
+type UpdateCategoryRuleJSONRequestBody = CategoryRuleUpdate
+
 // CreateGoalJSONRequestBody defines body for CreateGoal for application/json ContentType.
 type CreateGoalJSONRequestBody = GoalCreate
 
@@ -2215,6 +2291,9 @@ type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
 
 // CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
 type CreateTransactionJSONRequestBody = TransactionCreate
+
+// CheckTransactionDuplicateJSONRequestBody defines body for CheckTransactionDuplicate for application/json ContentType.
+type CheckTransactionDuplicateJSONRequestBody = TransactionDuplicateCheck
 
 // UpdateTransactionJSONRequestBody defines body for UpdateTransaction for application/json ContentType.
 type UpdateTransactionJSONRequestBody = TransactionUpdate
@@ -2317,6 +2396,24 @@ type ServerInterface interface {
 	// UpdateCategory Edita uma categoria
 	// (PATCH /api/v1/categories/{id})
 	UpdateCategory(w http.ResponseWriter, r *http.Request, id Id)
+	// ListCategoryRules Lista regras de categorização
+	// (GET /api/v1/category-rules)
+	ListCategoryRules(w http.ResponseWriter, r *http.Request)
+	// CreateCategoryRule Cria regra de categorização
+	// (POST /api/v1/category-rules)
+	CreateCategoryRule(w http.ResponseWriter, r *http.Request)
+	// ListCategoryRuleSuggestions Sugestões de regra a partir de correções repetidas
+	// (GET /api/v1/category-rules/suggestions)
+	ListCategoryRuleSuggestions(w http.ResponseWriter, r *http.Request)
+	// DismissCategoryRuleSuggestion Dispensa uma sugestão de regra
+	// (POST /api/v1/category-rules/suggestions/dismiss)
+	DismissCategoryRuleSuggestion(w http.ResponseWriter, r *http.Request)
+	// DeleteCategoryRule Exclui uma regra de categorização
+	// (DELETE /api/v1/category-rules/{id})
+	DeleteCategoryRule(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateCategoryRule Edita uma regra de categorização
+	// (PATCH /api/v1/category-rules/{id})
+	UpdateCategoryRule(w http.ResponseWriter, r *http.Request, id Id)
 	// GetDashboard Dashboard mensal
 	// (GET /api/v1/dashboard)
 	GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams)
@@ -2437,6 +2534,9 @@ type ServerInterface interface {
 	// CreateTransaction Cria transação
 	// (POST /api/v1/transactions)
 	CreateTransaction(w http.ResponseWriter, r *http.Request)
+	// CheckTransactionDuplicate Procura transações parecidas antes de gravar
+	// (POST /api/v1/transactions/duplicate-check)
+	CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request)
 	// DeleteTransaction Exclui uma transação (soft delete)
 	// (DELETE /api/v1/transactions/{id})
 	DeleteTransaction(w http.ResponseWriter, r *http.Request, id Id)
@@ -3406,6 +3506,114 @@ func (siw *ServerInterfaceWrapper) UpdateCategory(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateCategory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCategoryRules operation middleware
+func (siw *ServerInterfaceWrapper) ListCategoryRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCategoryRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCategoryRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateCategoryRule(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCategoryRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCategoryRuleSuggestions operation middleware
+func (siw *ServerInterfaceWrapper) ListCategoryRuleSuggestions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCategoryRuleSuggestions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissCategoryRuleSuggestion operation middleware
+func (siw *ServerInterfaceWrapper) DismissCategoryRuleSuggestion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissCategoryRuleSuggestion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCategoryRule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCategoryRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCategoryRule(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCategoryRule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCategoryRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCategoryRule(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4593,6 +4801,20 @@ func (siw *ServerInterfaceWrapper) CreateTransaction(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// CheckTransactionDuplicate operation middleware
+func (siw *ServerInterfaceWrapper) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckTransactionDuplicate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteTransaction operation middleware
 func (siw *ServerInterfaceWrapper) DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 
@@ -4866,6 +5088,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/imports/batches/{id}/undo", wrapper.UndoImportBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/history/months", wrapper.GetHistoryTimeline)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/history/months/{competencia}/summary", wrapper.GetMonthSummary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/category-rules", wrapper.ListCategoryRules)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/category-rules", wrapper.CreateCategoryRule)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/category-rules/suggestions", wrapper.ListCategoryRuleSuggestions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/category-rules/suggestions/dismiss", wrapper.DismissCategoryRuleSuggestion)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/category-rules/{id}", wrapper.DeleteCategoryRule)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/category-rules/{id}", wrapper.UpdateCategoryRule)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions/duplicate-check", wrapper.CheckTransactionDuplicate)
 
 	return m
 }

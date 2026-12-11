@@ -116,6 +116,13 @@ func rotasProtegidas() [][2]string {
 		{http.MethodDelete, "/api/v1/bills/11111111-1111-1111-1111-111111111111/schedule"},
 		{http.MethodPut, "/api/v1/bills/11111111-1111-1111-1111-111111111111/charges"},
 		{http.MethodPut, "/api/v1/recurrences/11111111-1111-1111-1111-111111111111/charges"},
+		{http.MethodGet, "/api/v1/category-rules"},
+		{http.MethodPost, "/api/v1/category-rules"},
+		{http.MethodPatch, "/api/v1/category-rules/11111111-1111-1111-1111-111111111111"},
+		{http.MethodDelete, "/api/v1/category-rules/11111111-1111-1111-1111-111111111111"},
+		{http.MethodGet, "/api/v1/category-rules/suggestions"},
+		{http.MethodPost, "/api/v1/category-rules/suggestions/dismiss"},
+		{http.MethodPost, "/api/v1/transactions/duplicate-check"},
 	}
 }
 

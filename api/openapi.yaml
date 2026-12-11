@@ -1513,6 +1513,152 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /api/v1/category-rules:
+    get:
+      operationId: listCategoryRules
+      tags: [category-rules]
+      summary: Lista regras de categorização
+      responses:
+        "200":
+          description: Regras do usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryRuleList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCategoryRule
+      tags: [category-rules]
+      summary: Cria regra de categorização
+      description: |
+        O `pattern` é normalizado (minúsculas, sem acento, espaços colapsados,
+        trim) antes de gravar e de comparar. É único por usuário; padrão que já
+        existe responde 409 `regra_duplicada`, e categoria de outro usuário ou
+        arquivada responde 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRuleCreate"
+      responses:
+        "201":
+          description: Regra criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryRule"
+        "409":
+          description: Já existe regra com este padrão (`regra_duplicada`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/category-rules/suggestions:
+    get:
+      operationId: listCategoryRuleSuggestions
+      tags: [category-rules]
+      summary: Sugestões de regra a partir de correções repetidas
+      description: |
+        Só entra o padrão com 3 ou mais correções iguais para a mesma categoria,
+        sem regra para o padrão e sem dispensa registrada.
+      responses:
+        "200":
+          description: Sugestões do usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryRuleSuggestionList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/category-rules/suggestions/dismiss:
+    post:
+      operationId: dismissCategoryRuleSuggestion
+      tags: [category-rules]
+      summary: Dispensa uma sugestão de regra
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRuleSuggestionDismiss"
+      responses:
+        "204":
+          description: Sugestão dispensada
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/category-rules/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateCategoryRule
+      tags: [category-rules]
+      summary: Edita uma regra de categorização
+      description: Corpo vazio (nem `pattern` nem `categoryId`) responde 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRuleUpdate"
+      responses:
+        "200":
+          description: Regra atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryRule"
+        "409":
+          description: Já existe regra com este padrão (`regra_duplicada`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteCategoryRule
+      tags: [category-rules]
+      summary: Exclui uma regra de categorização
+      responses:
+        "204":
+          description: Regra excluída
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions/duplicate-check:
+    post:
+      operationId: checkTransactionDuplicate
+      tags: [transactions]
+      summary: Procura transações parecidas antes de gravar
+      description: |
+        Só avisa, nunca bloqueia: a resposta é 200 mesmo com candidatas. Mesmo
+        `kind`, `amount` exato, mesma conta ou cartão, data a até 1 dia e
+        descrição normalizada igual ou Jaccard de palavras (3 letras ou mais)
+        de pelo menos 0,5. Devolve no máximo 5 candidatas, das mais parecidas
+        para as menos parecidas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionDuplicateCheck"
+      responses:
+        "200":
+          description: Candidatas encontradas (pode ser lista vazia)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionDuplicateCandidates"
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1591,7 +1737,6 @@ components:
             $ref: "#/components/schemas/Error"
 
   schemas:
-    # ---------- primitivos ----------
     Competencia:
       type: string
       description: Mês de referência no formato `YYYY-MM`.
@@ -3550,3 +3695,131 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HistoryInsight"
+
+    CategoryRule:
+      type: object
+      additionalProperties: false
+      description: |
+        Regra "contém": vale para transação que ainda não tem categoria. O
+        `pattern` vem sempre normalizado.
+      required: [id, pattern, categoryId, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        pattern:
+          type: string
+          minLength: 3
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    CategoryRuleCreate:
+      type: object
+      additionalProperties: false
+      description: |
+        `pattern` precisa ter de 3 a 80 caracteres depois de normalizar
+        (minúsculas, sem acento, espaços colapsados, trim).
+      required: [pattern, categoryId]
+      properties:
+        pattern:
+          type: string
+          minLength: 3
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+
+    CategoryRuleUpdate:
+      type: object
+      additionalProperties: false
+      description: Ao menos um campo; corpo vazio é 400.
+      properties:
+        pattern:
+          type: string
+          minLength: 3
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+
+    CategoryRuleList:
+      type: object
+      additionalProperties: false
+      required: [itens]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryRule"
+
+    CategoryRuleSuggestion:
+      type: object
+      additionalProperties: false
+      required: [pattern, categoryId, corrections]
+      properties:
+        pattern:
+          type: string
+          maxLength: 80
+          description: Descrição normalizada, até 80 caracteres.
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        corrections:
+          type: integer
+          minimum: 3
+          maximum: 9007199254740991
+
+    CategoryRuleSuggestionList:
+      type: object
+      additionalProperties: false
+      required: [itens]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryRuleSuggestion"
+
+    CategoryRuleSuggestionDismiss:
+      type: object
+      additionalProperties: false
+      required: [pattern, categoryId]
+      properties:
+        pattern:
+          type: string
+          minLength: 3
+          maxLength: 80
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+
+    TransactionDuplicateCheck:
+      type: object
+      additionalProperties: false
+      description: |
+        Mesmo formato de entrada da criação: exatamente um entre `accountId` e
+        `cardId`.
+      required: [kind, amount, date]
+      properties:
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+        date:
+          $ref: "#/components/schemas/Data"
+        description:
+          type: string
+          maxLength: 500
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+
+    TransactionDuplicateCandidates:
+      type: object
+      additionalProperties: false
+      required: [candidates]
+      properties:
+        candidates:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/Transaction"
+

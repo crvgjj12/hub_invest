@@ -168,3 +168,34 @@ func (s *Server) GetHistoryTimeline(w http.ResponseWriter, r *http.Request, para
 func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, competencia Competencia) {
 	notImplemented(w)
 }
+
+// HX2 (regras de categorização e duplicados): contrato da HX2-00; comportamento
+// nas HX2-01..04.
+
+func (s *Server) ListCategoryRules(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateCategoryRule(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) ListCategoryRuleSuggestions(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) DismissCategoryRuleSuggestion(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateCategoryRule(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteCategoryRule(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}

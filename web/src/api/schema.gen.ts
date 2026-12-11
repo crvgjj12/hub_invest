@@ -999,6 +999,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/category-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista regras de categorização */
+        get: operations["listCategoryRules"];
+        put?: never;
+        /**
+         * Cria regra de categorização
+         * @description O `pattern` é normalizado (minúsculas, sem acento, espaços colapsados,
+         *     trim) antes de gravar e de comparar. É único por usuário; padrão que já
+         *     existe responde 409 `regra_duplicada`, e categoria de outro usuário ou
+         *     arquivada responde 404.
+         */
+        post: operations["createCategoryRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-rules/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugestões de regra a partir de correções repetidas
+         * @description Só entra o padrão com 3 ou mais correções iguais para a mesma categoria,
+         *     sem regra para o padrão e sem dispensa registrada.
+         */
+        get: operations["listCategoryRuleSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-rules/suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispensa uma sugestão de regra */
+        post: operations["dismissCategoryRuleSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Exclui uma regra de categorização */
+        delete: operations["deleteCategoryRule"];
+        options?: never;
+        head?: never;
+        /**
+         * Edita uma regra de categorização
+         * @description Corpo vazio (nem `pattern` nem `categoryId`) responde 400.
+         */
+        patch: operations["updateCategoryRule"];
+        trace?: never;
+    };
+    "/api/v1/transactions/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Procura transações parecidas antes de gravar
+         * @description Só avisa, nunca bloqueia: a resposta é 200 mesmo com candidatas. Mesmo
+         *     `kind`, `amount` exato, mesma conta ou cartão, data a até 1 dia e
+         *     descrição normalizada igual ou Jaccard de palavras (3 letras ou mais)
+         *     de pelo menos 0,5. Devolve no máximo 5 candidatas, das mais parecidas
+         *     para as menos parecidas.
+         */
+        post: operations["checkTransactionDuplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1839,6 +1948,60 @@ export interface components {
             media3Meses: components["schemas"]["MonthAverage"];
             porCategoria: components["schemas"]["CategoryTotal"][];
             insights: components["schemas"]["HistoryInsight"][];
+        };
+        /**
+         * @description Regra "contém": vale para transação que ainda não tem categoria. O
+         *     `pattern` vem sempre normalizado.
+         */
+        CategoryRule: {
+            id: components["schemas"]["Uuid"];
+            pattern: string;
+            categoryId: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description `pattern` precisa ter de 3 a 80 caracteres depois de normalizar
+         *     (minúsculas, sem acento, espaços colapsados, trim).
+         */
+        CategoryRuleCreate: {
+            pattern: string;
+            categoryId: components["schemas"]["Uuid"];
+        };
+        /** @description Ao menos um campo; corpo vazio é 400. */
+        CategoryRuleUpdate: {
+            pattern?: string;
+            categoryId?: components["schemas"]["Uuid"];
+        };
+        CategoryRuleList: {
+            itens: components["schemas"]["CategoryRule"][];
+        };
+        CategoryRuleSuggestion: {
+            /** @description Descrição normalizada, até 80 caracteres. */
+            pattern: string;
+            categoryId: components["schemas"]["Uuid"];
+            corrections: number;
+        };
+        CategoryRuleSuggestionList: {
+            itens: components["schemas"]["CategoryRuleSuggestion"][];
+        };
+        CategoryRuleSuggestionDismiss: {
+            pattern: string;
+            categoryId: components["schemas"]["Uuid"];
+        };
+        /**
+         * @description Mesmo formato de entrada da criação: exatamente um entre `accountId` e
+         *     `cardId`.
+         */
+        TransactionDuplicateCheck: {
+            kind: components["schemas"]["TransactionKind"];
+            amount: components["schemas"]["CentsPositive"];
+            date: components["schemas"]["Data"];
+            description?: string;
+            accountId?: components["schemas"]["Uuid"];
+            cardId?: components["schemas"]["Uuid"];
+        };
+        TransactionDuplicateCandidates: {
+            candidates: components["schemas"]["Transaction"][];
         };
     };
     responses: {
@@ -3752,6 +3915,187 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthSummary"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCategoryRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Regras do usuário */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRuleList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCategoryRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Regra criada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRule"];
+                };
+            };
+            /** @description Já existe regra com este padrão (`regra_duplicada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCategoryRuleSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugestões do usuário */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRuleSuggestionList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    dismissCategoryRuleSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRuleSuggestionDismiss"];
+            };
+        };
+        responses: {
+            /** @description Sugestão dispensada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCategoryRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Regra excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCategoryRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Regra atualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRule"];
+                };
+            };
+            /** @description Já existe regra com este padrão (`regra_duplicada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkTransactionDuplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionDuplicateCheck"];
+            };
+        };
+        responses: {
+            /** @description Candidatas encontradas (pode ser lista vazia) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionDuplicateCandidates"];
                 };
             };
             default: components["responses"]["Error"];
