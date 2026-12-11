@@ -57,6 +57,12 @@ type Querier interface {
 	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
 	// e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (CreateGoalRow, error)
+	// Extratos OFX/CSV: lotes de importacao e perfis de CSV (HX12).
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`.
+	CreateImportBatch(ctx context.Context, arg CreateImportBatchParams) (AppImportBatch, error)
+	CreateImportProfile(ctx context.Context, arg CreateImportProfileParams) (CreateImportProfileRow, error)
 	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (CreateInstallmentPlanRow, error)
 	// Pagamento de fatura: transfer conta -> cartão, forma (b) do ADR-003.
 	CreateInvoicePayment(ctx context.Context, arg CreateInvoicePaymentParams) (CreateInvoicePaymentRow, error)
@@ -73,6 +79,9 @@ type Querier interface {
 	// queries de ocorrência escrevem `user_id` explícito porque o insert precisa
 	// dele para o índice único (user_id, recurrence_id, competencia).
 	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
+	// Apaga o resultado do lote; a policy de delete do hub_app so aceita item com
+	// batch_id do proprio usuario.
+	DeleteImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
 	// R5: os valores soltos da competencia para o troco virtual no dominio.
 	DespesasPostadasDaCompetencia(ctx context.Context, competencia string) ([]int64, error)
 	// R3: so `expense` `posted` (conta ou cartao), sem transferencia nem estorno.
@@ -96,6 +105,8 @@ type Querier interface {
 	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
 	GetGoal(ctx context.Context, id uuid.UUID) (GetGoalRow, error)
+	GetImportBatch(ctx context.Context, id uuid.UUID) (AppImportBatch, error)
+	GetImportProfile(ctx context.Context, id uuid.UUID) (GetImportProfileRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	// Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
 	// pagamentos simultâneos da mesma fatura (ADR-003).
@@ -116,6 +127,8 @@ type Querier interface {
 	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
 	InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaParams) (int64, error)
 	InsertGoalContribution(ctx context.Context, arg InsertGoalContributionParams) (AppGoalContribution, error)
+	// ON CONFLICT: reimportar o mesmo item nao duplica, so devolve zero linhas.
+	InsertImportedItem(ctx context.Context, arg InsertImportedItemParams) (InsertImportedItemRow, error)
 	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	// Contas e categorias.
@@ -156,6 +169,11 @@ type Querier interface {
 	ListGoalContributions(ctx context.Context, goalID uuid.UUID) ([]AppGoalContribution, error)
 	// Metas ativas. O calculo de progresso e do dominio (R7), nao do banco.
 	ListGoals(ctx context.Context) ([]ListGoalsRow, error)
+	// Historico, mais novo primeiro. `incluir_desfeitos` falso esconde lotes
+	// desfeitos (o historico normal mostra todos).
+	ListImportBatches(ctx context.Context, arg ListImportBatchesParams) ([]AppImportBatch, error)
+	ListImportProfiles(ctx context.Context) ([]ListImportProfilesRow, error)
+	ListImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) ([]ListImportedItemsOfBatchRow, error)
 	// Recorrências: ver recorrencias.sql.
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	// Cursor (competencia, id) descendente; limite e filtro opcional de status.
@@ -221,6 +239,7 @@ type Querier interface {
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
 	SoftDeleteGoal(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteImportProfile(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
@@ -234,6 +253,8 @@ type Querier interface {
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
+	// Desfazer e idempotente: so marca o lote ainda nao desfeito.
+	UndoImportBatch(ctx context.Context, id uuid.UUID) (int64, error)
 	// Idempotente: zera mesmo que já esteja nulo (0 ou 1 linha não é erro).
 	UnscheduleBill(ctx context.Context, id uuid.UUID) (int64, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (UpdateAccountRow, error)
@@ -246,6 +267,8 @@ type Querier interface {
 	// PATCH: narg nulo preserva o campo. account_id e deadline tambem (limpar
 	// continua pelo delete logico).
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (UpdateGoalRow, error)
+	// PATCH: narg nulo preserva o campo.
+	UpdateImportProfile(ctx context.Context, arg UpdateImportProfileParams) (UpdateImportProfileRow, error)
 	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
 	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
 	UpdateSeasonalExpense(ctx context.Context, arg UpdateSeasonalExpenseParams) (UpdateSeasonalExpenseRow, error)

@@ -101,6 +101,41 @@ type AppIdempotencyKey struct {
 	CreatedAt   time.Time          `json:"created_at"`
 }
 
+type AppImportBatch struct {
+	ID            uuid.UUID          `json:"id"`
+	UserID        uuid.UUID          `json:"user_id"`
+	TargetKind    string             `json:"target_kind"`
+	AccountID     pgtype.UUID        `json:"account_id"`
+	CardID        pgtype.UUID        `json:"card_id"`
+	Format        string             `json:"format"`
+	FileName      pgtype.Text        `json:"file_name"`
+	PeriodStart   pgtype.Date        `json:"period_start"`
+	PeriodEnd     pgtype.Date        `json:"period_end"`
+	ImportedCount int32              `json:"imported_count"`
+	SkippedCount  int32              `json:"skipped_count"`
+	UndoneAt      pgtype.Timestamptz `json:"undone_at"`
+	CreatedAt     time.Time          `json:"created_at"`
+}
+
+type AppImportProfile struct {
+	ID         uuid.UUID          `json:"id"`
+	UserID     uuid.UUID          `json:"user_id"`
+	Name       string             `json:"name"`
+	Delimiter  string             `json:"delimiter"`
+	Encoding   string             `json:"encoding"`
+	DateFormat pgtype.Text        `json:"date_format"`
+	DecimalSep string             `json:"decimal_sep"`
+	ColDate    pgtype.Int4        `json:"col_date"`
+	ColDesc    pgtype.Int4        `json:"col_desc"`
+	ColAmount  pgtype.Int4        `json:"col_amount"`
+	ColDebit   pgtype.Int4        `json:"col_debit"`
+	ColCredit  pgtype.Int4        `json:"col_credit"`
+	SkipRows   int32              `json:"skip_rows"`
+	CreatedAt  time.Time          `json:"created_at"`
+	UpdatedAt  time.Time          `json:"updated_at"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AppImportedItem struct {
 	ID            uuid.UUID   `json:"id"`
 	UserID        uuid.UUID   `json:"user_id"`
@@ -108,6 +143,7 @@ type AppImportedItem struct {
 	ItemHash      string      `json:"item_hash"`
 	TransactionID pgtype.UUID `json:"transaction_id"`
 	CreatedAt     time.Time   `json:"created_at"`
+	BatchID       pgtype.UUID `json:"batch_id"`
 }
 
 type AppInstallmentPlan struct {

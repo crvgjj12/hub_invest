@@ -98,8 +98,8 @@ func TestMigration00013UpDownUp(t *testing.T) {
 	}
 	conferir("down", false)
 
-	if _, err := db.ExecContext(ctx, "delete from goose_db_version where version_id in (13, 14)"); err != nil {
-		t.Fatalf("reset das versões 13 e 14: %v", err)
+	if _, err := db.ExecContext(ctx, "delete from goose_db_version where version_id in (13, 14, 15)"); err != nil {
+		t.Fatalf("reset das versões 13 a 15: %v", err)
 	}
 	// A 00014 (HX6-02) também é reaplicada pelo Migrate abaixo: derruba as
 	// tabelas dela para o reapply não bater em "already exists".

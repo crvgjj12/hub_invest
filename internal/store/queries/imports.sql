@@ -1,0 +1,126 @@
+-- Extratos OFX/CSV: lotes de importacao e perfis de CSV (HX12).
+--
+-- Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+-- e a politica de RLS, a partir de `app.user_id`.
+
+-- name: CreateImportBatch :one
+insert into app.import_batches
+       (user_id, target_kind, account_id, card_id, format, file_name,
+        period_start, period_end, imported_count, skipped_count)
+values (sqlc.arg('user_id'),
+        sqlc.arg('target_kind'),
+        sqlc.narg('account_id')::uuid,
+        sqlc.narg('card_id')::uuid,
+        sqlc.arg('format'),
+        sqlc.narg('file_name'),
+        sqlc.narg('period_start')::date,
+        sqlc.narg('period_end')::date,
+        sqlc.arg('imported_count'),
+        sqlc.arg('skipped_count'))
+returning id, user_id, target_kind, account_id, card_id, format, file_name,
+          period_start, period_end, imported_count, skipped_count, undone_at, created_at;
+
+-- name: GetImportBatch :one
+select id, user_id, target_kind, account_id, card_id, format, file_name,
+       period_start, period_end, imported_count, skipped_count, undone_at, created_at
+from app.import_batches
+where id = $1;
+
+-- name: ListImportBatches :many
+-- Historico, mais novo primeiro. `incluir_desfeitos` falso esconde lotes
+-- desfeitos (o historico normal mostra todos).
+select id, user_id, target_kind, account_id, card_id, format, file_name,
+       period_start, period_end, imported_count, skipped_count, undone_at, created_at
+from app.import_batches
+where (sqlc.arg('incluir_desfeitos')::boolean or undone_at is null)
+order by created_at desc, id desc
+limit sqlc.arg('limite');
+
+-- name: UndoImportBatch :execrows
+-- Desfazer e idempotente: so marca o lote ainda nao desfeito.
+update app.import_batches
+set undone_at = now()
+where id = $1 and undone_at is null;
+
+-- name: DeleteImportedItemsOfBatch :execrows
+-- Apaga o resultado do lote; a policy de delete do hub_app so aceita item com
+-- batch_id do proprio usuario.
+delete from app.imported_items
+where batch_id = $1;
+
+-- name: InsertImportedItem :one
+-- ON CONFLICT: reimportar o mesmo item nao duplica, so devolve zero linhas.
+insert into app.imported_items (user_id, origem, item_hash, transaction_id, batch_id)
+values (sqlc.arg('user_id'),
+        sqlc.arg('origem'),
+        sqlc.arg('item_hash'),
+        sqlc.narg('transaction_id')::uuid,
+        sqlc.arg('batch_id'))
+on conflict (user_id, origem, item_hash) do nothing
+returning id, user_id, origem, item_hash, transaction_id, batch_id, created_at;
+
+-- name: ListImportedItemsOfBatch :many
+select id, user_id, origem, item_hash, transaction_id, batch_id, created_at
+from app.imported_items
+where batch_id = $1
+order by created_at, id;
+
+-- name: CreateImportProfile :one
+insert into app.import_profiles
+       (user_id, name, delimiter, encoding, date_format, decimal_sep,
+        col_date, col_desc, col_amount, col_debit, col_credit, skip_rows)
+values (sqlc.arg('user_id'),
+        sqlc.arg('name'),
+        sqlc.arg('delimiter'),
+        sqlc.arg('encoding'),
+        sqlc.narg('date_format'),
+        sqlc.arg('decimal_sep'),
+        sqlc.narg('col_date')::int,
+        sqlc.narg('col_desc')::int,
+        sqlc.narg('col_amount')::int,
+        sqlc.narg('col_debit')::int,
+        sqlc.narg('col_credit')::int,
+        sqlc.arg('skip_rows'))
+returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
+          col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+          created_at, updated_at;
+
+-- name: ListImportProfiles :many
+select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
+       col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+       created_at, updated_at
+from app.import_profiles
+where deleted_at is null
+order by name, id;
+
+-- name: GetImportProfile :one
+select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
+       col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+       created_at, updated_at
+from app.import_profiles
+where id = $1 and deleted_at is null;
+
+-- name: UpdateImportProfile :one
+-- PATCH: narg nulo preserva o campo.
+update app.import_profiles
+set name        = coalesce(sqlc.narg('name'), name),
+    delimiter   = coalesce(sqlc.narg('delimiter'), delimiter),
+    encoding    = coalesce(sqlc.narg('encoding'), encoding),
+    date_format = coalesce(sqlc.narg('date_format'), date_format),
+    decimal_sep = coalesce(sqlc.narg('decimal_sep'), decimal_sep),
+    col_date    = coalesce(sqlc.narg('col_date')::int, col_date),
+    col_desc    = coalesce(sqlc.narg('col_desc')::int, col_desc),
+    col_amount  = coalesce(sqlc.narg('col_amount')::int, col_amount),
+    col_debit   = coalesce(sqlc.narg('col_debit')::int, col_debit),
+    col_credit  = coalesce(sqlc.narg('col_credit')::int, col_credit),
+    skip_rows   = coalesce(sqlc.narg('skip_rows')::int, skip_rows),
+    updated_at  = now()
+where id = sqlc.arg('id') and deleted_at is null
+returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
+          col_date, col_desc, col_amount, col_debit, col_credit, skip_rows,
+          created_at, updated_at;
+
+-- name: SoftDeleteImportProfile :execrows
+update app.import_profiles
+set deleted_at = now(), updated_at = now()
+where id = $1 and deleted_at is null;
