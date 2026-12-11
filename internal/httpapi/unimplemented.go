@@ -199,3 +199,45 @@ func (s *Server) DeleteCategoryRule(w http.ResponseWriter, r *http.Request, id I
 func (s *Server) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request) {
 	notImplemented(w)
 }
+
+// HX1 (lançamentos+): contrato da HX1-00; comportamento nas HX1-01..06.
+
+func (s *Server) ListCostCenters(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateCostCenter(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateCostCenter(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteCostCenter(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) ListTags(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) BatchTransactions(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) ListTransactionAttachments(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) UploadTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) GetTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId) {
+	notImplemented(w)
+}

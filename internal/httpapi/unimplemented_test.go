@@ -72,6 +72,18 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPatch, "/api/v1/category-rules/" + catID, false},
 		{http.MethodDelete, "/api/v1/category-rules/" + catID, false},
 		{http.MethodPost, "/api/v1/transactions/duplicate-check", false},
+		// HX1-00: lançamentos+, centros de custo, tags e anexos (contrato
+		// publicado, implementação nas HX1-01..06).
+		{http.MethodGet, "/api/v1/cost-centers", false},
+		{http.MethodPost, "/api/v1/cost-centers", false},
+		{http.MethodPatch, "/api/v1/cost-centers/" + catID, false},
+		{http.MethodDelete, "/api/v1/cost-centers/" + catID, false},
+		{http.MethodGet, "/api/v1/tags", false},
+		{http.MethodPost, "/api/v1/transactions/batch", false},
+		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments", false},
+		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
+		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
+		{http.MethodDelete, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},

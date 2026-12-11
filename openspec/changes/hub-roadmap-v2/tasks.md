@@ -87,3 +87,15 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX2-06 (frontend) duplicados: aviso no formulário de transação
 - [ ] HX2-07 (revisao) gate do épico Regras e duplicados (HX2, fila #824)
 
+## HX1 — Lançamentos+
+- [x] HX1-00 (backend) lançamentos+ - contrato OpenAPI + stubs 501 + regras R1-R8
+- [ ] HX1-01 (backend) lançamentos+ - regras puras no domínio
+- [ ] HX1-02 (backend) lançamentos+ - migration (tags, divisão, centros, necessidade), RLS e sqlc
+- [ ] HX1-03 (backend) anexos - migration no Postgres (D116), RLS e cota
+- [ ] HX1-04 (backend) lançamentos+ - serviço e API de obs, tags, divisão, centros, necessidade
+- [ ] HX1-05 (backend) lançamentos+ - edição e exclusão em lote atômica
+- [ ] HX1-06 (backend) anexos - enviar, listar, baixar e apagar
+- [ ] HX1-07 (frontend) lançamentos+ - formulário com campos novos e aviso de duplicado
+- [ ] HX1-08 (frontend) lançamentos+ - lista com seleção em lote e anexos
+- [ ] HX1-09 (revisao) gate do épico Lançamentos+ (HX1, fila #823)
+

@@ -96,6 +96,27 @@ func (e AccountUpdateKind) Valid() bool {
 	}
 }
 
+// Defines values for AttachmentContentType.
+const (
+	Applicationpdf AttachmentContentType = "application/pdf"
+	Imagejpeg      AttachmentContentType = "image/jpeg"
+	Imagepng       AttachmentContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the AttachmentContentType enum.
+func (e AttachmentContentType) Valid() bool {
+	switch e {
+	case Applicationpdf:
+		return true
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BillItemOrigem.
 const (
 	BillItemOrigemInvoice     BillItemOrigem = "invoice"
@@ -534,6 +555,42 @@ func (e LegacyImportItemOrigem) Valid() bool {
 	}
 }
 
+// Defines values for Necessity.
+const (
+	Essencial Necessity = "essencial"
+	Superfluo Necessity = "superfluo"
+)
+
+// Valid indicates whether the value is a known member of the Necessity enum.
+func (e Necessity) Valid() bool {
+	switch e {
+	case Essencial:
+		return true
+	case Superfluo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransactionBatchOp.
+const (
+	Delete TransactionBatchOp = "delete"
+	Update TransactionBatchOp = "update"
+)
+
+// Valid indicates whether the value is a known member of the TransactionBatchOp enum.
+func (e TransactionBatchOp) Valid() bool {
+	switch e {
+	case Delete:
+		return true
+	case Update:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TransactionKind.
 const (
 	TransactionKindExpense  TransactionKind = "expense"
@@ -646,6 +703,23 @@ type AccountUpdateKind string
 
 // Ano Ano com quatro dígitos.
 type Ano = int
+
+// Attachment R7 - metadados do anexo; o conteúdo fica no Postgres (bytea).
+type Attachment struct {
+	ContentType AttachmentContentType `json:"contentType"`
+	CreatedAt   Timestamp             `json:"createdAt"`
+	Filename    string                `json:"filename"`
+	Id          Uuid                  `json:"id"`
+	Size        int                   `json:"size"`
+}
+
+// AttachmentContentType defines model for Attachment.ContentType.
+type AttachmentContentType string
+
+// AttachmentList defines model for AttachmentList.
+type AttachmentList struct {
+	Items []Attachment `json:"items"`
+}
 
 // BestPurchaseDay defines model for BestPurchaseDay.
 type BestPurchaseDay struct {
@@ -1080,6 +1154,29 @@ type ConfirmItem struct {
 
 	// OccurredOn Data no formato `YYYY-MM-DD`.
 	OccurredOn Data `json:"occurredOn"`
+}
+
+// CostCenter R4 - centro de custo/projeto do usuário.
+type CostCenter struct {
+	CreatedAt Timestamp `json:"createdAt"`
+	Id        Uuid      `json:"id"`
+	Name      string    `json:"name"`
+	UpdatedAt Timestamp `json:"updatedAt"`
+}
+
+// CostCenterCreate R4 - nome de 1 a 60 caracteres, único por usuário entre os ativos.
+type CostCenterCreate struct {
+	Name string `json:"name"`
+}
+
+// CostCenterList defines model for CostCenterList.
+type CostCenterList struct {
+	Items []CostCenter `json:"items"`
+}
+
+// CostCenterUpdate R4 - corpo vazio é 400; nome segue a mesma regra da criação.
+type CostCenterUpdate struct {
+	Name *string `json:"name,omitempty"`
 }
 
 // Dashboard defines model for Dashboard.
@@ -1715,6 +1812,9 @@ type MonthSummary struct {
 	Sobra Cents `json:"sobra"`
 }
 
+// Necessity R5 - marcador de necessidade do lançamento.
+type Necessity string
+
 // PageMeta defines model for PageMeta.
 type PageMeta struct {
 	HasMore *bool `json:"hasMore,omitempty"`
@@ -1890,6 +1990,18 @@ type SeasonalProvision struct {
 	SeasonalExpenseId Uuid         `json:"seasonalExpenseId"`
 }
 
+// Tag R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
+// colapsados) e tem de 1 a 30 caracteres.
+type Tag struct {
+	Id   Uuid   `json:"id"`
+	Name string `json:"name"`
+}
+
+// TagList defines model for TagList.
+type TagList struct {
+	Items []Tag `json:"items"`
+}
+
 // Timestamp defines model for Timestamp.
 type Timestamp = time.Time
 
@@ -1905,8 +2017,9 @@ type Transaction struct {
 	// Competencia Mês de referência no formato `YYYY-MM`.
 	//
 	// Examples: 2026-03
-	Competencia Competencia `json:"competencia"`
-	CreatedAt   Timestamp   `json:"createdAt"`
+	Competencia  Competencia         `json:"competencia"`
+	CostCenterId *openapi_types.UUID `json:"costCenterId,omitempty"`
+	CreatedAt    Timestamp           `json:"createdAt"`
 
 	// Date Data no formato `YYYY-MM-DD`.
 	Date              Data                `json:"date"`
@@ -1916,16 +2029,62 @@ type Transaction struct {
 	InstallmentPlanId *openapi_types.UUID `json:"installmentPlanId,omitempty"`
 	InvoiceId         *openapi_types.UUID `json:"invoiceId,omitempty"`
 	Kind              TransactionKind     `json:"kind"`
+
+	// Necessity R5 - essencial, superfluo ou nulo (não marcado).
+	Necessity *Necessity `json:"necessity,omitempty"`
+
+	// Notes R1 - observação livre, opcional; a `description` de 500 continua.
+	Notes             *string             `json:"notes,omitempty"`
 	RecurrenceId      *openapi_types.UUID `json:"recurrenceId,omitempty"`
 	RefundOfId        *openapi_types.UUID `json:"refundOfId,omitempty"`
+	Splits            *[]TransactionSplit `json:"splits,omitempty"`
 	Status            TransactionStatus   `json:"status"`
+	Tags              *[]Tag              `json:"tags,omitempty"`
 	TransferAccountId *openapi_types.UUID `json:"transferAccountId,omitempty"`
 	UpdatedAt         Timestamp           `json:"updatedAt"`
+}
+
+// TransactionBatch R6 - 1 a 200 ids, operação atômica. `patch` só vale em `op: update`;
+// em `op: delete` ele é recusado (422).
+type TransactionBatch struct {
+	Ids []Uuid             `json:"ids"`
+	Op  TransactionBatchOp `json:"op"`
+
+	// Patch Campos ausentes não mudam nada. `addTags`/`removeTags` trabalham sobre
+	// os nomes normalizados (R3); ids que não pertencem ao usuário reprovam
+	// o lote inteiro.
+	Patch *TransactionBatchPatch `json:"patch,omitempty"`
+}
+
+// TransactionBatchOp defines model for TransactionBatch.Op.
+type TransactionBatchOp string
+
+// TransactionBatchPatch Campos ausentes não mudam nada. `addTags`/`removeTags` trabalham sobre
+// os nomes normalizados (R3); ids que não pertencem ao usuário reprovam
+// o lote inteiro.
+type TransactionBatchPatch struct {
+	AddTags      *[]string           `json:"addTags,omitempty"`
+	CategoryId   *Uuid               `json:"categoryId,omitempty"`
+	CostCenterId *openapi_types.UUID `json:"costCenterId,omitempty"`
+	Necessity    *Necessity          `json:"necessity,omitempty"`
+	RemoveTags   *[]string           `json:"removeTags,omitempty"`
 }
 
 // TransactionCreate Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
 // exige `accountId` e `transferAccountId` diferentes. O `competencia` é
 // derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+//
+// Campos do lançamentos+:
+//   - R1 `notes`: observação livre, até 2000 caracteres, opcional; a
+//     `description` de 500 continua.
+//   - R2 `splits`: divisão com 2 a 20 partes `{categoryId, amount}`, cada
+//     parte com pelo menos 1 centavo e soma exata do `amount`; categoria
+//     repetida ou soma diferente responde 422 `divisao_soma_diferente`.
+//     Transferência não divide.
+//   - R3 `tags`: até 10 nomes de 1 a 30 caracteres, normalizados (trim,
+//     minúsculas, espaços internos viram um); a mesma tag normalizada é
+//     uma única linha.
+//   - R5 `necessity`: `essencial`, `superfluo` ou nulo.
 type TransactionCreate struct {
 	AccountId *Uuid `json:"accountId,omitempty"`
 
@@ -1937,15 +2096,20 @@ type TransactionCreate struct {
 	// Competencia Mês de referência no formato `YYYY-MM`.
 	//
 	// Examples: 2026-03
-	Competencia *Competencia `json:"competencia,omitempty"`
+	Competencia  *Competencia `json:"competencia,omitempty"`
+	CostCenterId *Uuid        `json:"costCenterId,omitempty"`
 
 	// Date Data no formato `YYYY-MM-DD`.
-	Date              Data               `json:"date"`
-	Description       *string            `json:"description,omitempty"`
-	Kind              TransactionKind    `json:"kind"`
-	RefundOfId        *Uuid              `json:"refundOfId,omitempty"`
-	Status            *TransactionStatus `json:"status,omitempty"`
-	TransferAccountId *Uuid              `json:"transferAccountId,omitempty"`
+	Date              Data                `json:"date"`
+	Description       *string             `json:"description,omitempty"`
+	Kind              TransactionKind     `json:"kind"`
+	Necessity         *Necessity          `json:"necessity,omitempty"`
+	Notes             *string             `json:"notes,omitempty"`
+	RefundOfId        *Uuid               `json:"refundOfId,omitempty"`
+	Splits            *[]TransactionSplit `json:"splits,omitempty"`
+	Status            *TransactionStatus  `json:"status,omitempty"`
+	Tags              *[]string           `json:"tags,omitempty"`
+	TransferAccountId *Uuid               `json:"transferAccountId,omitempty"`
 }
 
 // TransactionDuplicateCandidates defines model for TransactionDuplicateCandidates.
@@ -1977,11 +2141,20 @@ type TransactionPage struct {
 	Page  *PageMeta     `json:"page,omitempty"`
 }
 
+// TransactionSplit R2 - parte da divisão. De 2 a 20 partes por lançamento, cada uma com
+// pelo menos 1 centavo, soma exata igual ao `amount` da transação.
+type TransactionSplit struct {
+	// Amount Valor em centavos, maior que zero.
+	Amount     CentsPositive `json:"amount"`
+	CategoryId Uuid          `json:"categoryId"`
+}
+
 // TransactionStatus defines model for TransactionStatus.
 type TransactionStatus string
 
 // TransactionUpdate DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
-// Idade de campo desconhecido é erro, não é ignorado.
+// Idade de campo desconhecido é erro, não é ignorado. `tags` substitui o
+// conjunto inteiro; `splits` presente substitui a divisão (R2).
 type TransactionUpdate struct {
 	// Amount Valor em centavos, maior que zero.
 	Amount     *CentsPositive      `json:"amount,omitempty"`
@@ -1990,12 +2163,17 @@ type TransactionUpdate struct {
 	// Competencia Mês de referência no formato `YYYY-MM`.
 	//
 	// Examples: 2026-03
-	Competencia *Competencia `json:"competencia,omitempty"`
+	Competencia  *Competencia        `json:"competencia,omitempty"`
+	CostCenterId *openapi_types.UUID `json:"costCenterId,omitempty"`
 
 	// Date Data no formato `YYYY-MM-DD`.
-	Date        *Data              `json:"date,omitempty"`
-	Description *string            `json:"description,omitempty"`
-	Status      *TransactionStatus `json:"status,omitempty"`
+	Date        *Data               `json:"date,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Necessity   *Necessity          `json:"necessity,omitempty"`
+	Notes       *string             `json:"notes,omitempty"`
+	Splits      *[]TransactionSplit `json:"splits,omitempty"`
+	Status      *TransactionStatus  `json:"status,omitempty"`
+	Tags        *[]string           `json:"tags,omitempty"`
 }
 
 // UserDataExport Exportação completa. Contém dado pessoal: é texto aberto e deve ser
@@ -2012,6 +2190,9 @@ type UserDataExport struct {
 
 // Uuid defines model for Uuid.
 type Uuid = openapi_types.UUID
+
+// AttachmentId defines model for AttachmentId.
+type AttachmentId = openapi_types.UUID
 
 // CategoryId defines model for CategoryId.
 type CategoryId = openapi_types.UUID
@@ -2184,6 +2365,11 @@ type ListTransactionsParams struct {
 	Kind        *TransactionKind    `form:"kind,omitempty" json:"kind,omitempty"`
 }
 
+// UploadTransactionAttachmentMultipartBody defines parameters for UploadTransactionAttachment.
+type UploadTransactionAttachmentMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
 // CreateAccountJSONRequestBody defines body for CreateAccount for application/json ContentType.
 type CreateAccountJSONRequestBody = AccountCreate
 
@@ -2231,6 +2417,12 @@ type DismissCategoryRuleSuggestionJSONRequestBody = CategoryRuleSuggestionDismis
 
 // UpdateCategoryRuleJSONRequestBody defines body for UpdateCategoryRule for application/json ContentType.
 type UpdateCategoryRuleJSONRequestBody = CategoryRuleUpdate
+
+// CreateCostCenterJSONRequestBody defines body for CreateCostCenter for application/json ContentType.
+type CreateCostCenterJSONRequestBody = CostCenterCreate
+
+// UpdateCostCenterJSONRequestBody defines body for UpdateCostCenter for application/json ContentType.
+type UpdateCostCenterJSONRequestBody = CostCenterUpdate
 
 // CreateGoalJSONRequestBody defines body for CreateGoal for application/json ContentType.
 type CreateGoalJSONRequestBody = GoalCreate
@@ -2292,11 +2484,17 @@ type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
 // CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
 type CreateTransactionJSONRequestBody = TransactionCreate
 
+// BatchTransactionsJSONRequestBody defines body for BatchTransactions for application/json ContentType.
+type BatchTransactionsJSONRequestBody = TransactionBatch
+
 // CheckTransactionDuplicateJSONRequestBody defines body for CheckTransactionDuplicate for application/json ContentType.
 type CheckTransactionDuplicateJSONRequestBody = TransactionDuplicateCheck
 
 // UpdateTransactionJSONRequestBody defines body for UpdateTransaction for application/json ContentType.
 type UpdateTransactionJSONRequestBody = TransactionUpdate
+
+// UploadTransactionAttachmentMultipartRequestBody defines body for UploadTransactionAttachment for multipart/form-data ContentType.
+type UploadTransactionAttachmentMultipartRequestBody UploadTransactionAttachmentMultipartBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -2414,6 +2612,18 @@ type ServerInterface interface {
 	// UpdateCategoryRule Edita uma regra de categorização
 	// (PATCH /api/v1/category-rules/{id})
 	UpdateCategoryRule(w http.ResponseWriter, r *http.Request, id Id)
+	// ListCostCenters Lista centros de custo
+	// (GET /api/v1/cost-centers)
+	ListCostCenters(w http.ResponseWriter, r *http.Request)
+	// CreateCostCenter Cria centro de custo
+	// (POST /api/v1/cost-centers)
+	CreateCostCenter(w http.ResponseWriter, r *http.Request)
+	// DeleteCostCenter Arquiva centro de custo
+	// (DELETE /api/v1/cost-centers/{id})
+	DeleteCostCenter(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateCostCenter Renomeia centro de custo
+	// (PATCH /api/v1/cost-centers/{id})
+	UpdateCostCenter(w http.ResponseWriter, r *http.Request, id Id)
 	// GetDashboard Dashboard mensal
 	// (GET /api/v1/dashboard)
 	GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams)
@@ -2528,12 +2738,18 @@ type ServerInterface interface {
 	// UpdateSeasonalExpense Edita despesa sazonal
 	// (PATCH /api/v1/seasonal-expenses/{id})
 	UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id)
+	// ListTags Lista as tags do usuário
+	// (GET /api/v1/tags)
+	ListTags(w http.ResponseWriter, r *http.Request)
 	// ListTransactions Lista transações com filtros
 	// (GET /api/v1/transactions)
 	ListTransactions(w http.ResponseWriter, r *http.Request, params ListTransactionsParams)
 	// CreateTransaction Cria transação
 	// (POST /api/v1/transactions)
 	CreateTransaction(w http.ResponseWriter, r *http.Request)
+	// BatchTransactions Edita ou apaga lançamentos em lote
+	// (POST /api/v1/transactions/batch)
+	BatchTransactions(w http.ResponseWriter, r *http.Request)
 	// CheckTransactionDuplicate Procura transações parecidas antes de gravar
 	// (POST /api/v1/transactions/duplicate-check)
 	CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request)
@@ -2546,6 +2762,18 @@ type ServerInterface interface {
 	// UpdateTransaction Edita uma transação
 	// (PATCH /api/v1/transactions/{id})
 	UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id)
+	// ListTransactionAttachments Lista anexos de um lançamento
+	// (GET /api/v1/transactions/{id}/attachments)
+	ListTransactionAttachments(w http.ResponseWriter, r *http.Request, id Id)
+	// UploadTransactionAttachment Anexa um arquivo ao lançamento
+	// (POST /api/v1/transactions/{id}/attachments)
+	UploadTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id)
+	// DeleteTransactionAttachment Apaga o anexo
+	// (DELETE /api/v1/transactions/{id}/attachments/{attId})
+	DeleteTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId)
+	// GetTransactionAttachment Baixa o conteúdo do anexo
+	// (GET /api/v1/transactions/{id}/attachments/{attId})
+	GetTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -3623,6 +3851,86 @@ func (siw *ServerInterfaceWrapper) UpdateCategoryRule(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListCostCenters operation middleware
+func (siw *ServerInterfaceWrapper) ListCostCenters(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCostCenters(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCostCenter operation middleware
+func (siw *ServerInterfaceWrapper) CreateCostCenter(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCostCenter(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCostCenter operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCostCenter(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCostCenter(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCostCenter operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCostCenter(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCostCenter(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDashboard operation middleware
 func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.Request) {
 
@@ -4663,6 +4971,20 @@ func (siw *ServerInterfaceWrapper) UpdateSeasonalExpense(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// ListTags operation middleware
+func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTags(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTransactions operation middleware
 func (siw *ServerInterfaceWrapper) ListTransactions(w http.ResponseWriter, r *http.Request) {
 
@@ -4801,6 +5123,20 @@ func (siw *ServerInterfaceWrapper) CreateTransaction(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// BatchTransactions operation middleware
+func (siw *ServerInterfaceWrapper) BatchTransactions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BatchTransactions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CheckTransactionDuplicate operation middleware
 func (siw *ServerInterfaceWrapper) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request) {
 
@@ -4884,6 +5220,128 @@ func (siw *ServerInterfaceWrapper) UpdateTransaction(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateTransaction(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTransactionAttachments operation middleware
+func (siw *ServerInterfaceWrapper) ListTransactionAttachments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTransactionAttachments(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadTransactionAttachment operation middleware
+func (siw *ServerInterfaceWrapper) UploadTransactionAttachment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadTransactionAttachment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTransactionAttachment operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTransactionAttachment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "attId" -------------
+	var attId AttachmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attId", r.PathValue("attId"), &attId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTransactionAttachment(w, r, id, attId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTransactionAttachment operation middleware
+func (siw *ServerInterfaceWrapper) GetTransactionAttachment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "attId" -------------
+	var attId AttachmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attId", r.PathValue("attId"), &attId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTransactionAttachment(w, r, id, attId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5095,6 +5553,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/category-rules/{id}", wrapper.DeleteCategoryRule)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/category-rules/{id}", wrapper.UpdateCategoryRule)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions/duplicate-check", wrapper.CheckTransactionDuplicate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cost-centers", wrapper.ListCostCenters)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cost-centers", wrapper.CreateCostCenter)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/cost-centers/{id}", wrapper.DeleteCostCenter)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/cost-centers/{id}", wrapper.UpdateCostCenter)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tags", wrapper.ListTags)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions/batch", wrapper.BatchTransactions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments", wrapper.ListTransactionAttachments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments", wrapper.UploadTransactionAttachment)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments/{attId}", wrapper.DeleteTransactionAttachment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments/{attId}", wrapper.GetTransactionAttachment)
 
 	return m
 }

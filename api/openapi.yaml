@@ -40,6 +40,8 @@ tags:
   - name: goals
   - name: imports
   - name: history
+  - name: cost-centers
+  - name: tags
 
 paths:
   /api/health:
@@ -1659,6 +1661,237 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /api/v1/cost-centers:
+    get:
+      operationId: listCostCenters
+      tags: [cost-centers]
+      summary: Lista centros de custo
+      description: |
+        R4: só os centros do próprio usuário, ativos, em ordem de nome.
+      responses:
+        "200":
+          description: Centros de custo ativos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostCenterList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCostCenter
+      tags: [cost-centers]
+      summary: Cria centro de custo
+      description: |
+        R4: nome de 1 a 60 caracteres, único por usuário entre os ativos.
+        Nome repetido responde 409 `centro_duplicado`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CostCenterCreate"
+      responses:
+        "201":
+          description: Centro de custo criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostCenter"
+        "409":
+          description: Já existe centro ativo com este nome (`centro_duplicado`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/cost-centers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateCostCenter
+      tags: [cost-centers]
+      summary: Renomeia centro de custo
+      description: |
+        R4: mesmo nome continua único entre os ativos do usuário (409
+        `centro_duplicado`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CostCenterUpdate"
+      responses:
+        "200":
+          description: Centro de custo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostCenter"
+        "409":
+          description: Já existe centro ativo com este nome (`centro_duplicado`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteCostCenter
+      tags: [cost-centers]
+      summary: Arquiva centro de custo
+      responses:
+        "204":
+          description: Arquivado
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/tags:
+    get:
+      operationId: listTags
+      tags: [tags]
+      summary: Lista as tags do usuário
+      description: |
+        R3: nomes já normalizados (trim, minúsculas, espaços internos viram um);
+        a mesma tag normalizada é sempre uma única linha.
+      responses:
+        "200":
+          description: Tags do usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions/batch:
+    post:
+      operationId: batchTransactions
+      tags: [transactions]
+      summary: Edita ou apaga lançamentos em lote
+      description: |
+        R6: de 1 a 200 ids. `op: update` aplica `patch`; `op: delete` faz soft
+        delete. Atômico: se um id falha (não existe, é de outro usuário ou
+        viola regra), nada muda e a resposta é 404 ou 422. A `message` é fixa
+        (R8); os ids problemáticos vão em `error.fields`, um item por id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionBatch"
+      responses:
+        "204":
+          description: Lote aplicado por inteiro
+        "404":
+          description: Um ou mais ids não existem para este usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Um ou mais ids violam regra (ids em `error.fields`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions/{id}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listTransactionAttachments
+      tags: [transactions]
+      summary: Lista anexos de um lançamento
+      responses:
+        "200":
+          description: Anexos do lançamento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachmentList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: uploadTransactionAttachment
+      tags: [transactions]
+      summary: Anexa um arquivo ao lançamento
+      description: |
+        R7: multipart com o campo `file`. Até 5 MB (5242880 bytes); só PDF,
+        JPEG ou PNG, conferidos pela assinatura dos bytes e não pela extensão;
+        até 3 anexos por lançamento e cota de 50 MB por usuário. Arquivo
+        recusado responde 422 com código fixo (`anexo_tipo_invalido`,
+        `anexo_tamanho_invalido` ou `anexo_limite_atingido`). Só o dono lê.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Anexo gravado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attachment"
+        "422":
+          description: Arquivo recusado por tipo, tamanho ou cota
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/transactions/{id}/attachments/{attId}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - $ref: "#/components/parameters/AttachmentId"
+    get:
+      operationId: getTransactionAttachment
+      tags: [transactions]
+      summary: Baixa o conteúdo do anexo
+      description: |
+        200 com os bytes no tipo gravado. Só o dono lê; outro usuário recebe
+        404, sem revelar que o anexo existe.
+      responses:
+        "200":
+          description: Conteúdo do anexo
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTransactionAttachment
+      tags: [transactions]
+      summary: Apaga o anexo
+      responses:
+        "204":
+          description: Anexo apagado
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1677,6 +1910,13 @@ components:
         format: uuid
     CategoryId:
       name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AttachmentId:
+      name: attId
       in: path
       required: true
       schema:
@@ -2043,6 +2283,28 @@ components:
         description:
           type: string
           maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+          description: R1 - observação livre, opcional; a `description` de 500 continua.
+        necessity:
+          description: R5 - essencial, superfluo ou nulo (não marcado).
+          anyOf:
+            - $ref: "#/components/schemas/Necessity"
+            - type: "null"
+        costCenterId:
+          type: [string, "null"]
+          format: uuid
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/Tag"
+        splits:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TransactionSplit"
         accountId:
           type: [string, "null"]
           format: uuid
@@ -2083,6 +2345,18 @@ components:
         Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
         exige `accountId` e `transferAccountId` diferentes. O `competencia` é
         derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+
+        Campos do lançamentos+:
+        - R1 `notes`: observação livre, até 2000 caracteres, opcional; a
+          `description` de 500 continua.
+        - R2 `splits`: divisão com 2 a 20 partes `{categoryId, amount}`, cada
+          parte com pelo menos 1 centavo e soma exata do `amount`; categoria
+          repetida ou soma diferente responde 422 `divisao_soma_diferente`.
+          Transferência não divide.
+        - R3 `tags`: até 10 nomes de 1 a 30 caracteres, normalizados (trim,
+          minúsculas, espaços internos viram um); a mesma tag normalizada é
+          uma única linha.
+        - R5 `necessity`: `essencial`, `superfluo` ou nulo.
       properties:
         kind:
           $ref: "#/components/schemas/TransactionKind"
@@ -2097,6 +2371,28 @@ components:
         description:
           type: string
           maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+        necessity:
+          anyOf:
+            - $ref: "#/components/schemas/Necessity"
+            - type: "null"
+        costCenterId:
+          $ref: "#/components/schemas/Uuid"
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        splits:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TransactionSplit"
         accountId:
           $ref: "#/components/schemas/Uuid"
         cardId:
@@ -2113,7 +2409,8 @@ components:
       additionalProperties: false
       description: |
         DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
-        Idade de campo desconhecido é erro, não é ignorado.
+        Idade de campo desconhecido é erro, não é ignorado. `tags` substitui o
+        conjunto inteiro; `splits` presente substitui a divisão (R2).
       properties:
         amount:
           $ref: "#/components/schemas/CentsPositive"
@@ -2126,6 +2423,29 @@ components:
         description:
           type: string
           maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+        necessity:
+          anyOf:
+            - $ref: "#/components/schemas/Necessity"
+            - type: "null"
+        costCenterId:
+          type: [string, "null"]
+          format: uuid
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        splits:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TransactionSplit"
         categoryId:
           type: [string, "null"]
           format: uuid
@@ -3822,4 +4142,180 @@ components:
           maxItems: 5
           items:
             $ref: "#/components/schemas/Transaction"
+
+    # ---------- lançamentos+ (HX1) ----------
+    Necessity:
+      type: string
+      description: R5 - marcador de necessidade do lançamento.
+      enum: [essencial, superfluo]
+
+    Tag:
+      type: object
+      additionalProperties: false
+      description: |
+        R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
+        colapsados) e tem de 1 a 30 caracteres.
+      required: [id, name]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+
+    TagList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+
+    CostCenter:
+      type: object
+      additionalProperties: false
+      description: R4 - centro de custo/projeto do usuário.
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    CostCenterCreate:
+      type: object
+      additionalProperties: false
+      description: R4 - nome de 1 a 60 caracteres, único por usuário entre os ativos.
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+
+    CostCenterUpdate:
+      type: object
+      additionalProperties: false
+      description: R4 - corpo vazio é 400; nome segue a mesma regra da criação.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+
+    CostCenterList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CostCenter"
+
+    TransactionSplit:
+      type: object
+      additionalProperties: false
+      description: |
+        R2 - parte da divisão. De 2 a 20 partes por lançamento, cada uma com
+        pelo menos 1 centavo, soma exata igual ao `amount` da transação.
+      required: [categoryId, amount]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/CentsPositive"
+
+    TransactionBatch:
+      type: object
+      additionalProperties: false
+      description: |
+        R6 - 1 a 200 ids, operação atômica. `patch` só vale em `op: update`;
+        em `op: delete` ele é recusado (422).
+      required: [ids, op]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Uuid"
+        op:
+          type: string
+          enum: [update, delete]
+        patch:
+          $ref: "#/components/schemas/TransactionBatchPatch"
+
+    TransactionBatchPatch:
+      type: object
+      additionalProperties: false
+      description: |
+        Campos ausentes não mudam nada. `addTags`/`removeTags` trabalham sobre
+        os nomes normalizados (R3); ids que não pertencem ao usuário reprovam
+        o lote inteiro.
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        costCenterId:
+          type: [string, "null"]
+          format: uuid
+        necessity:
+          anyOf:
+            - $ref: "#/components/schemas/Necessity"
+            - type: "null"
+        addTags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        removeTags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+
+    Attachment:
+      type: object
+      additionalProperties: false
+      description: R7 - metadados do anexo; o conteúdo fica no Postgres (bytea).
+      required: [id, filename, contentType, size, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        filename:
+          type: string
+          minLength: 1
+          maxLength: 255
+        contentType:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png]
+        size:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    AttachmentList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
 

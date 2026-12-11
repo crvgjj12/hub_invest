@@ -1108,6 +1108,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost-centers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista centros de custo
+         * @description R4: só os centros do próprio usuário, ativos, em ordem de nome.
+         */
+        get: operations["listCostCenters"];
+        put?: never;
+        /**
+         * Cria centro de custo
+         * @description R4: nome de 1 a 60 caracteres, único por usuário entre os ativos.
+         *     Nome repetido responde 409 `centro_duplicado`.
+         */
+        post: operations["createCostCenter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost-centers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Arquiva centro de custo */
+        delete: operations["deleteCostCenter"];
+        options?: never;
+        head?: never;
+        /**
+         * Renomeia centro de custo
+         * @description R4: mesmo nome continua único entre os ativos do usuário (409
+         *     `centro_duplicado`).
+         */
+        patch: operations["updateCostCenter"];
+        trace?: never;
+    };
+    "/api/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as tags do usuário
+         * @description R3: nomes já normalizados (trim, minúsculas, espaços internos viram um);
+         *     a mesma tag normalizada é sempre uma única linha.
+         */
+        get: operations["listTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edita ou apaga lançamentos em lote
+         * @description R6: de 1 a 200 ids. `op: update` aplica `patch`; `op: delete` faz soft
+         *     delete. Atômico: se um id falha (não existe, é de outro usuário ou
+         *     viola regra), nada muda e a resposta é 404 ou 422. A `message` é fixa
+         *     (R8); os ids problemáticos vão em `error.fields`, um item por id.
+         */
+        post: operations["batchTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Lista anexos de um lançamento */
+        get: operations["listTransactionAttachments"];
+        put?: never;
+        /**
+         * Anexa um arquivo ao lançamento
+         * @description R7: multipart com o campo `file`. Até 5 MB (5242880 bytes); só PDF,
+         *     JPEG ou PNG, conferidos pela assinatura dos bytes e não pela extensão;
+         *     até 3 anexos por lançamento e cota de 50 MB por usuário. Arquivo
+         *     recusado responde 422 com código fixo (`anexo_tipo_invalido`,
+         *     `anexo_tamanho_invalido` ou `anexo_limite_atingido`). Só o dono lê.
+         */
+        post: operations["uploadTransactionAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{id}/attachments/{attId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                attId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Baixa o conteúdo do anexo
+         * @description 200 com os bytes no tipo gravado. Só o dono lê; outro usuário recebe
+         *     404, sem revelar que o anexo existe.
+         */
+        get: operations["getTransactionAttachment"];
+        put?: never;
+        post?: never;
+        /** Apaga o anexo */
+        delete: operations["deleteTransactionAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1259,6 +1404,14 @@ export interface components {
             competencia: components["schemas"]["Competencia"];
             status: components["schemas"]["TransactionStatus"];
             description?: string;
+            /** @description R1 - observação livre, opcional; a `description` de 500 continua. */
+            notes?: string;
+            /** @description R5 - essencial, superfluo ou nulo (não marcado). */
+            necessity?: components["schemas"]["Necessity"] | null;
+            /** Format: uuid */
+            costCenterId?: string | null;
+            tags?: components["schemas"]["Tag"][];
+            splits?: components["schemas"]["TransactionSplit"][];
             /** Format: uuid */
             accountId?: string | null;
             /** Format: uuid */
@@ -1284,6 +1437,18 @@ export interface components {
          * @description Exatamente um entre `accountId` e `cardId`, exceto em `transfer`, que
          *     exige `accountId` e `transferAccountId` diferentes. O `competencia` é
          *     derivado quando não vier: para cartão, é o mês de vencimento da fatura.
+         *
+         *     Campos do lançamentos+:
+         *     - R1 `notes`: observação livre, até 2000 caracteres, opcional; a
+         *       `description` de 500 continua.
+         *     - R2 `splits`: divisão com 2 a 20 partes `{categoryId, amount}`, cada
+         *       parte com pelo menos 1 centavo e soma exata do `amount`; categoria
+         *       repetida ou soma diferente responde 422 `divisao_soma_diferente`.
+         *       Transferência não divide.
+         *     - R3 `tags`: até 10 nomes de 1 a 30 caracteres, normalizados (trim,
+         *       minúsculas, espaços internos viram um); a mesma tag normalizada é
+         *       uma única linha.
+         *     - R5 `necessity`: `essencial`, `superfluo` ou nulo.
          */
         TransactionCreate: {
             kind: components["schemas"]["TransactionKind"];
@@ -1292,6 +1457,11 @@ export interface components {
             competencia?: components["schemas"]["Competencia"];
             status?: components["schemas"]["TransactionStatus"];
             description?: string;
+            notes?: string;
+            necessity?: components["schemas"]["Necessity"] | null;
+            costCenterId?: components["schemas"]["Uuid"];
+            tags?: string[];
+            splits?: components["schemas"]["TransactionSplit"][];
             accountId?: components["schemas"]["Uuid"];
             cardId?: components["schemas"]["Uuid"];
             categoryId?: components["schemas"]["Uuid"];
@@ -1300,7 +1470,8 @@ export interface components {
         };
         /**
          * @description DTO explícito: `id`, `createdAt` e `user_id` não são aceitos no corpo.
-         *     Idade de campo desconhecido é erro, não é ignorado.
+         *     Idade de campo desconhecido é erro, não é ignorado. `tags` substitui o
+         *     conjunto inteiro; `splits` presente substitui a divisão (R2).
          */
         TransactionUpdate: {
             amount?: components["schemas"]["CentsPositive"];
@@ -1308,6 +1479,12 @@ export interface components {
             competencia?: components["schemas"]["Competencia"];
             status?: components["schemas"]["TransactionStatus"];
             description?: string;
+            notes?: string;
+            necessity?: components["schemas"]["Necessity"] | null;
+            /** Format: uuid */
+            costCenterId?: string | null;
+            tags?: string[];
+            splits?: components["schemas"]["TransactionSplit"][];
             /** Format: uuid */
             categoryId?: string | null;
         };
@@ -2003,6 +2180,83 @@ export interface components {
         TransactionDuplicateCandidates: {
             candidates: components["schemas"]["Transaction"][];
         };
+        /**
+         * @description R5 - marcador de necessidade do lançamento.
+         * @enum {string}
+         */
+        Necessity: "essencial" | "superfluo";
+        /**
+         * @description R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
+         *     colapsados) e tem de 1 a 30 caracteres.
+         */
+        Tag: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+        };
+        TagList: {
+            items: components["schemas"]["Tag"][];
+        };
+        /** @description R4 - centro de custo/projeto do usuário. */
+        CostCenter: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        /** @description R4 - nome de 1 a 60 caracteres, único por usuário entre os ativos. */
+        CostCenterCreate: {
+            name: string;
+        };
+        /** @description R4 - corpo vazio é 400; nome segue a mesma regra da criação. */
+        CostCenterUpdate: {
+            name?: string;
+        };
+        CostCenterList: {
+            items: components["schemas"]["CostCenter"][];
+        };
+        /**
+         * @description R2 - parte da divisão. De 2 a 20 partes por lançamento, cada uma com
+         *     pelo menos 1 centavo, soma exata igual ao `amount` da transação.
+         */
+        TransactionSplit: {
+            categoryId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["CentsPositive"];
+        };
+        /**
+         * @description R6 - 1 a 200 ids, operação atômica. `patch` só vale em `op: update`;
+         *     em `op: delete` ele é recusado (422).
+         */
+        TransactionBatch: {
+            ids: components["schemas"]["Uuid"][];
+            /** @enum {string} */
+            op: "update" | "delete";
+            patch?: components["schemas"]["TransactionBatchPatch"];
+        };
+        /**
+         * @description Campos ausentes não mudam nada. `addTags`/`removeTags` trabalham sobre
+         *     os nomes normalizados (R3); ids que não pertencem ao usuário reprovam
+         *     o lote inteiro.
+         */
+        TransactionBatchPatch: {
+            categoryId?: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            costCenterId?: string | null;
+            necessity?: components["schemas"]["Necessity"] | null;
+            addTags?: string[];
+            removeTags?: string[];
+        };
+        /** @description R7 - metadados do anexo; o conteúdo fica no Postgres (bytea). */
+        Attachment: {
+            id: components["schemas"]["Uuid"];
+            filename: string;
+            /** @enum {string} */
+            contentType: "application/pdf" | "image/jpeg" | "image/png";
+            size: number;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        AttachmentList: {
+            items: components["schemas"]["Attachment"][];
+        };
     };
     responses: {
         /** @description Erro da API, em formato único */
@@ -2045,6 +2299,7 @@ export interface components {
     parameters: {
         Id: string;
         CategoryId: string;
+        AttachmentId: string;
         /** @description Cursor opaco da página anterior. */
         Cursor: string;
         /** @description Itens por página. Máximo 200. */
@@ -4097,6 +4352,290 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TransactionDuplicateCandidates"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCostCenters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Centros de custo ativos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenterList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCostCenter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCenterCreate"];
+            };
+        };
+        responses: {
+            /** @description Centro de custo criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenter"];
+                };
+            };
+            /** @description Já existe centro ativo com este nome (`centro_duplicado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCostCenter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arquivado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCostCenter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCenterUpdate"];
+            };
+        };
+        responses: {
+            /** @description Centro de custo atualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenter"];
+                };
+            };
+            /** @description Já existe centro ativo com este nome (`centro_duplicado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tags do usuário */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    batchTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionBatch"];
+            };
+        };
+        responses: {
+            /** @description Lote aplicado por inteiro */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Um ou mais ids não existem para este usuário */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Um ou mais ids violam regra (ids em `error.fields`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTransactionAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anexos do lançamento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadTransactionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Anexo gravado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            /** @description Arquivo recusado por tipo, tamanho ou cota */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTransactionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                attId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conteúdo do anexo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTransactionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                attId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anexo apagado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
