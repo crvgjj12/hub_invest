@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
+  ListChecks,
   Lock,
   Monitor,
   Moon,
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { to: "/cartoes", label: "Cartões", mobileLabel: "Cartões", icon: CreditCard, end: false },
   { to: "/contas", label: "Contas", mobileLabel: "Contas", icon: Wallet, end: false },
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
+  { to: "/regras", label: "Regras", mobileLabel: "Regras", icon: ListChecks, end: false },
 ] as const;
 
 const AUTOLOCK_OPTIONS = [5, 10, 15, 30, 60] as const;
