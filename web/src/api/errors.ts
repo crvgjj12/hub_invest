@@ -16,11 +16,14 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly fields: FieldError[];
+  /** Mensagem pt-BR que o servidor mandou (sem dado sensível, por contrato). */
+  readonly serverMessage: string | undefined;
 
   constructor(status: number, body?: ErrorBody) {
     super(GENERIC_MESSAGE);
     this.name = "ApiError";
     this.status = status;
+    this.serverMessage = body?.error.message;
     this.code = body?.error.code ?? "erro_desconhecido";
     this.fields = body?.error.fields ?? [];
   }

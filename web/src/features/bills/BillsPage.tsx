@@ -6,7 +6,19 @@ import { Button } from "@/components/ui/Button";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { cn } from "@/lib/cn";
-import { useBills, type BillItem, type BillStatus } from "./api";
+import {
+  usePayBill,
+  useBills,
+  useScheduleBill,
+  useSetBillCharges,
+  useUnscheduleBill,
+  type BillItem,
+  type BillStatus,
+} from "./api";
+import { ChargesDialog, PayDialog, ScheduleDialog } from "./BillDialogs";
+import { mensagemDoErro } from "./charges";
+
+type Acao = "pagar" | "agendar" | "encargos";
 
 const MESES = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -74,8 +86,19 @@ function Total({ label, cents, tone }: { label: string; cents: number; tone?: st
   );
 }
 
-function BillRow({ item }: { item: BillItem }) {
+function BillRow({
+  item,
+  onAcao,
+  onCancelarAgendamento,
+}: {
+  item: BillItem;
+  onAcao: (item: BillItem, acao: Acao) => void;
+  onCancelarAgendamento: (item: BillItem) => void;
+}) {
   const atrasado = item.status === "atrasado";
+  /* Fatura de cartao e' paga em /cartoes; conta paga nao tem acoes. */
+  const comAcoes = item.status !== "pago" && item.origem === "transaction";
+  const verbo = item.tipo === "receber" ? "Receber" : "Pagar";
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
@@ -104,6 +127,40 @@ function BillRow({ item }: { item: BillItem }) {
             Ver fatura em Cartões
           </Link>
         )}
+        {comAcoes && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button size="sm" aria-label={`${verbo} ${item.descricao}`} onClick={() => onAcao(item, "pagar")}>
+              {verbo}
+            </Button>
+            {item.status === "agendado" ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Cancelar agendamento de ${item.descricao}`}
+                onClick={() => onCancelarAgendamento(item)}
+              >
+                Cancelar agendamento
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Agendar ${item.descricao}`}
+                onClick={() => onAcao(item, "agendar")}
+              >
+                Agendar
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Multa e juros de ${item.descricao}`}
+              onClick={() => onAcao(item, "encargos")}
+            >
+              Multa e juros
+            </Button>
+          </div>
+        )}
       </div>
       <div className="shrink-0 text-left sm:text-right">
         <div className="font-semibold">
@@ -122,6 +179,28 @@ function BillRow({ item }: { item: BillItem }) {
 export default function BillsPage() {
   const [competencia, setCompetencia] = useState(competenciaAtual);
   const query = useBills(competencia);
+  const pay = usePayBill();
+  const schedule = useScheduleBill();
+  const unschedule = useUnscheduleBill();
+  const charges = useSetBillCharges();
+  const [aberto, setAberto] = useState<{ item: BillItem; acao: Acao } | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+
+  async function cancelarAgendamento(item: BillItem) {
+    setAviso(null);
+    try {
+      await unschedule.mutateAsync({ id: item.id });
+      setAviso({ tipo: "ok", texto: `Agendamento de ${item.descricao} cancelado.` });
+    } catch (error) {
+      setAviso({ tipo: "erro", texto: mensagemDoErro(error) });
+    }
+  }
+
+  async function concluir(texto: string, acao: () => Promise<unknown>) {
+    await acao();
+    setAberto(null);
+    setAviso({ tipo: "ok", texto });
+  }
 
   const grupos = useMemo(() => {
     const mapa = new Map<string, BillItem[]>();
@@ -198,7 +277,15 @@ export default function BillsPage() {
                   </h3>
                   <ul className="divide-y divide-border">
                     {itens.map((item) => (
-                      <BillRow key={`${item.origem}-${item.id}`} item={item} />
+                      <BillRow
+                        key={`${item.origem}-${item.id}`}
+                        item={item}
+                        onAcao={(it, acao) => {
+                          setAviso(null);
+                          setAberto({ item: it, acao });
+                        }}
+                        onCancelarAgendamento={cancelarAgendamento}
+                      />
                     ))}
                   </ul>
                 </section>
@@ -206,6 +293,53 @@ export default function BillsPage() {
             </div>
           )}
         </>
+      )}
+
+      {aviso && (
+        <p
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+          className={cn("text-sm", aviso.tipo === "erro" ? "text-destructive" : "text-success")}
+        >
+          {aviso.texto}
+        </p>
+      )}
+
+      {aberto?.acao === "pagar" && (
+        <PayDialog
+          item={aberto.item}
+          pending={pay.isPending}
+          onClose={() => setAberto(null)}
+          onSubmit={(body) =>
+            concluir(
+              `${aberto.item.tipo === "receber" ? "Recebimento" : "Pagamento"} de ${aberto.item.descricao} registrado.`,
+              () => pay.mutateAsync({ id: aberto.item.id, body }),
+            )
+          }
+        />
+      )}
+      {aberto?.acao === "agendar" && (
+        <ScheduleDialog
+          item={aberto.item}
+          pending={schedule.isPending}
+          onClose={() => setAberto(null)}
+          onSubmit={(scheduledFor) =>
+            concluir(`${aberto.item.descricao} agendado.`, () =>
+              schedule.mutateAsync({ id: aberto.item.id, scheduledFor }),
+            )
+          }
+        />
+      )}
+      {aberto?.acao === "encargos" && (
+        <ChargesDialog
+          titulo={`Multa e juros: ${aberto.item.descricao}`}
+          pending={charges.isPending}
+          onClose={() => setAberto(null)}
+          onSubmit={(body) =>
+            concluir(`Multa e juros de ${aberto.item.descricao} atualizados.`, () =>
+              charges.mutateAsync({ id: aberto.item.id, body }),
+            )
+          }
+        />
       )}
     </div>
   );
