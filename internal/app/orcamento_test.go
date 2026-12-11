@@ -272,3 +272,77 @@ func TestPrivacidadeExportacaoIncluiOrcamentosESazonais(t *testing.T) {
 		t.Errorf("sazonais exportadas = %+v", exp.Sazonais)
 	}
 }
+
+// linhaDe procura a categoria na visão anual.
+func linhaDe(t *testing.T, a *app.OrcamentoAno, cat uuid.UUID) app.OrcamentoAnoLinha {
+	t.Helper()
+	for _, l := range a.Linhas {
+		if l.CategoriaID == cat {
+			return l
+		}
+	}
+	t.Fatalf("categoria %s não está nas linhas: %+v", cat, a.Linhas)
+	return app.OrcamentoAnoLinha{}
+}
+
+func TestOrcamentoAnoMontaDozeMesesEValidaAno(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := orcamentos(amb)
+
+	conta := criarConta(t, ctx, amb, "Corrente")
+	moradia := novaCategoria(t, ctx, amb, "Moradia", "expense", nil)
+	lazer := novaCategoria(t, ctx, amb, "Lazer", "expense", nil)
+	receita := novaCategoria(t, ctx, amb, "Salário", "income", nil)
+
+	// Preencher grava os 12 meses numa transação só.
+	if err := svc.Preencher(ctx, userA, moradia, 2026, 30000, true); err != nil {
+		t.Fatalf("preencher: %v", err)
+	}
+	var n int
+	if err := amb.super.QueryRow(ctx,
+		"select count(*) from app.budgets where category_id = $1 and competencia like '2026-%' and deleted_at is null",
+		moradia).Scan(&n); err != nil || n != 12 {
+		t.Errorf("meses gravados = %d (%v), quer 12", n, err)
+	}
+
+	lancar(t, ctx, amb, conta, &moradia, "expense", "posted", 12000, "2026-03")
+	lancar(t, ctx, amb, conta, &moradia, "refund", "posted", 2000, "2026-03")
+	lancar(t, ctx, amb, conta, &lazer, "expense", "posted", 5000, "2026-03")
+
+	// Validação: ano fora de 2000..2100 (0 incluso) e categoria de receita.
+	for _, ano := range []int{0, 1999, 2101} {
+		if _, err := svc.Ano(ctx, userA, ano); !errors.Is(err, app.ErrCampoInvalido) {
+			t.Errorf("Ano(%d) = %v, quer ErrCampoInvalido", ano, err)
+		}
+		if err := svc.Preencher(ctx, userA, moradia, ano, 100, false); !errors.Is(err, app.ErrCampoInvalido) {
+			t.Errorf("Preencher ano %d = %v, quer ErrCampoInvalido", ano, err)
+		}
+	}
+	if err := svc.Preencher(ctx, userA, receita, 2026, 100, false); !errors.As(err, new(*app.ErroDeReferencia)) {
+		t.Errorf("preencher receita = %v, quer ErroDeReferencia", err)
+	}
+
+	a, err := svc.Ano(ctx, userA, 2026)
+	if err != nil {
+		t.Fatalf("ano: %v", err)
+	}
+	if a.Ano != 2026 || len(a.Linhas) != 2 { // 2 = só categorias de despesa com orçamento ou gasto
+		t.Fatalf("ano = %+v, quer 2026 com 2 linhas", a)
+	}
+	m := linhaDe(t, a, moradia)
+	if len(m.Meses) != 12 || m.Meses[0].Competencia != "2026-01" || m.Meses[11].Competencia != "2026-12" {
+		t.Fatalf("meses de Moradia = %+v, quer 12 de 2026-01 a 2026-12", m.Meses)
+	}
+	if m.Meses[2].Orcado != 30000 || m.Meses[2].Gasto != 10000 {
+		t.Errorf("Moradia 2026-03 = %+v, quer orçado 30000 e gasto 10000 (12000-2000)", m.Meses[2])
+	}
+	if m.Meses[0].Gasto != 0 {
+		t.Errorf("Moradia 2026-01 gasto = %d, quer 0", m.Meses[0].Gasto)
+	}
+	// Categoria só com gasto, sem orçamento, também aparece.
+	l := linhaDe(t, a, lazer)
+	if len(l.Meses) != 12 || l.Meses[2].Gasto != 5000 || l.Meses[2].Orcado != 0 {
+		t.Errorf("Lazer = %+v, quer 2026-03 gasto 5000 e orçado 0", l.Meses)
+	}
+}

@@ -56,6 +56,22 @@ where b.deleted_at is null
   and t.kind in ('expense', 'refund')
 group by b.category_id, t.competencia;
 
+-- name: GastoAnoPorCategoria :many
+-- Gasto por categoria e competencia no ano, com ou sem orcamento no mes (visao
+-- anual). Mesma conta da R1: despesas menos estornos, so lancadas.
+select t.category_id, c.name as category_name, t.competencia,
+       coalesce(sum(case t.kind when 'expense' then t.amount
+                                when 'refund' then -t.amount
+                                else 0 end), 0)::bigint as gasto
+from app.transactions t
+join app.categories c on c.id = t.category_id and c.user_id = t.user_id
+where t.deleted_at is null
+  and t.status = 'posted'
+  and t.kind in ('expense', 'refund')
+  and t.category_id is not null
+  and t.competencia between sqlc.arg('de')::text and sqlc.arg('ate')::text
+group by t.category_id, c.name, t.competencia;
+
 -- name: RendaDoMes :one
 -- R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
 select coalesce(sum(amount), 0)::bigint as renda

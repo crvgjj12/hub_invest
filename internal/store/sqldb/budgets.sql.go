@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const ackBudget = `-- name: AckBudget :one
@@ -38,6 +39,60 @@ func (q *Queries) AckBudget(ctx context.Context, arg AckBudgetParams) (AckBudget
 	var i AckBudgetRow
 	err := row.Scan(&i.ID, &i.AlertedThreshold)
 	return i, err
+}
+
+const gastoAnoPorCategoria = `-- name: GastoAnoPorCategoria :many
+select t.category_id, c.name as category_name, t.competencia,
+       coalesce(sum(case t.kind when 'expense' then t.amount
+                                when 'refund' then -t.amount
+                                else 0 end), 0)::bigint as gasto
+from app.transactions t
+join app.categories c on c.id = t.category_id and c.user_id = t.user_id
+where t.deleted_at is null
+  and t.status = 'posted'
+  and t.kind in ('expense', 'refund')
+  and t.category_id is not null
+  and t.competencia between $1::text and $2::text
+group by t.category_id, c.name, t.competencia
+`
+
+type GastoAnoPorCategoriaParams struct {
+	De  string `json:"de"`
+	Ate string `json:"ate"`
+}
+
+type GastoAnoPorCategoriaRow struct {
+	CategoryID   pgtype.UUID `json:"category_id"`
+	CategoryName string      `json:"category_name"`
+	Competencia  string      `json:"competencia"`
+	Gasto        int64       `json:"gasto"`
+}
+
+// Gasto por categoria e competencia no ano, com ou sem orcamento no mes (visao
+// anual). Mesma conta da R1: despesas menos estornos, so lancadas.
+func (q *Queries) GastoAnoPorCategoria(ctx context.Context, arg GastoAnoPorCategoriaParams) ([]GastoAnoPorCategoriaRow, error) {
+	rows, err := q.db.Query(ctx, gastoAnoPorCategoria, arg.De, arg.Ate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GastoAnoPorCategoriaRow{}
+	for rows.Next() {
+		var i GastoAnoPorCategoriaRow
+		if err := rows.Scan(
+			&i.CategoryID,
+			&i.CategoryName,
+			&i.Competencia,
+			&i.Gasto,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const gastoPorCategoria = `-- name: GastoPorCategoria :many

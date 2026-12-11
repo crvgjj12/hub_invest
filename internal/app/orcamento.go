@@ -271,6 +271,131 @@ func (s *OrcamentoService) Ack(ctx context.Context, userID, competencia string, 
 	})
 }
 
+// OrcamentoAnoMes é o orçado x gasto de uma competência na visão anual (schema
+// BudgetYearMonth).
+type OrcamentoAnoMes struct {
+	Competencia string
+	Orcado      int64
+	Gasto       int64
+}
+
+// OrcamentoAnoLinha é uma categoria com os 12 meses do ano (schema BudgetYearLine).
+type OrcamentoAnoLinha struct {
+	CategoriaID   uuid.UUID
+	CategoriaNome string
+	Meses         []OrcamentoAnoMes
+}
+
+// OrcamentoAno é a visão anual do orçamento (schema BudgetYear).
+type OrcamentoAno struct {
+	Ano    int
+	Linhas []OrcamentoAnoLinha
+}
+
+func validarAno(ano int) error {
+	if ano < 2000 || ano > 2100 {
+		return fmt.Errorf("%w: ano deve estar entre 2000 e 2100", ErrCampoInvalido)
+	}
+	return nil
+}
+
+// Ano monta a visão anual: uma linha por categoria com orçamento ou gasto no
+// ano, sempre com os 12 meses na ordem do calendário.
+func (s *OrcamentoService) Ano(ctx context.Context, userID string, ano int) (*OrcamentoAno, error) {
+	if err := validarAno(ano); err != nil {
+		return nil, err
+	}
+	de := fmt.Sprintf("%04d-01", ano)
+	ate := fmt.Sprintf("%04d-12", ano)
+
+	out := &OrcamentoAno{Ano: ano, Linhas: []OrcamentoAnoLinha{}}
+	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		orcs, err := q.ListBudgetsRange(ctx, sqldb.ListBudgetsRangeParams{De: de, Ate: ate})
+		if err != nil {
+			return err
+		}
+		gastos, err := q.GastoAnoPorCategoria(ctx, sqldb.GastoAnoPorCategoriaParams{De: de, Ate: ate})
+		if err != nil {
+			return err
+		}
+
+		type chave struct {
+			cat uuid.UUID
+			mes string
+		}
+		nomes := make(map[uuid.UUID]string)
+		orcadoDe := make(map[chave]int64, len(orcs))
+		for _, o := range orcs {
+			nomes[o.CategoryID] = o.CategoryName
+			orcadoDe[chave{o.CategoryID, o.Competencia}] = o.Amount
+		}
+		gastoDe := make(map[chave]int64, len(gastos))
+		for _, g := range gastos {
+			cat := uuid.UUID(g.CategoryID.Bytes)
+			nomes[cat] = g.CategoryName
+			if g.Gasto > 0 { // piso 0 (R1); o contrato não aceita gasto negativo
+				gastoDe[chave{cat, g.Competencia}] = g.Gasto
+			}
+		}
+
+		for cat, nome := range nomes {
+			linha := OrcamentoAnoLinha{CategoriaID: cat, CategoriaNome: nome, Meses: make([]OrcamentoAnoMes, 0, 12)}
+			for mes := 1; mes <= 12; mes++ {
+				c := fmt.Sprintf("%04d-%02d", ano, mes)
+				linha.Meses = append(linha.Meses, OrcamentoAnoMes{
+					Competencia: c,
+					Orcado:      orcadoDe[chave{cat, c}],
+					Gasto:       gastoDe[chave{cat, c}],
+				})
+			}
+			out.Linhas = append(out.Linhas, linha)
+		}
+		sort.Slice(out.Linhas, func(i, j int) bool {
+			if out.Linhas[i].CategoriaNome != out.Linhas[j].CategoriaNome {
+				return out.Linhas[i].CategoriaNome < out.Linhas[j].CategoriaNome
+			}
+			return out.Linhas[i].CategoriaID.String() < out.Linhas[j].CategoriaID.String()
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Preencher grava o mesmo orçamento nos 12 meses do ano, numa transação só.
+func (s *OrcamentoService) Preencher(ctx context.Context, userID string, categoriaID uuid.UUID, ano int, valor int64, rollover bool) error {
+	if err := validarAno(ano); err != nil {
+		return err
+	}
+	if valor < 0 || valor > maxOrcamento {
+		return fmt.Errorf("%w: valor fora de 0..%d", ErrCampoInvalido, maxOrcamento)
+	}
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return fmt.Errorf("%w: user_id", ErrCampoInvalido)
+	}
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		if err := exigirCategoriaDeDespesa(ctx, q, categoriaID); err != nil {
+			return err
+		}
+		for mes := 1; mes <= 12; mes++ {
+			_, err := q.UpsertBudget(ctx, sqldb.UpsertBudgetParams{
+				UserID: uid, CategoryID: categoriaID,
+				Competencia: fmt.Sprintf("%04d-%02d", ano, mes),
+				Amount:      valor, Rollover: rollover,
+			})
+			if err != nil {
+				return classificarErroBanco(err, map[string]string{"category": "categoryId"})
+			}
+		}
+		return nil
+	})
+}
+
 // exigirCategoriaDeDespesa recusa categoria que não serve para orçamento (R2).
 func exigirCategoriaDeDespesa(ctx context.Context, q *sqldb.Queries, id uuid.UUID) error {
 	c, err := q.GetCategory(ctx, id)

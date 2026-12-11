@@ -68,6 +68,9 @@ type Querier interface {
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
 	ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, error)
+	// Gasto por categoria e competencia no ano, com ou sem orcamento no mes (visao
+	// anual). Mesma conta da R1: despesas menos estornos, so lancadas.
+	GastoAnoPorCategoria(ctx context.Context, arg GastoAnoPorCategoriaParams) ([]GastoAnoPorCategoriaRow, error)
 	// R1: gasto = despesas (`expense`) menos estornos (`refund`) lancados (`posted`),
 	// nao excluidos, da competencia, na categoria orcada OU em filha direta dela.
 	// Transferencia e pagamento de fatura (kind `transfer`) nao entram. O piso 0 e
