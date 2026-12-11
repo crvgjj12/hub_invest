@@ -44,7 +44,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 
 ## HX4 — Contas a pagar e receber
 - [x] HX4-00 (backend) contas: contrato OpenAPI /bills + stubs 501 + regras R1-R8 do épico
-- [ ] HX4-01 (backend) contas: status e encargos (juros simples, math/big) no domínio
+- [x] HX4-01 (backend) contas: status e encargos (juros simples, math/big) no domínio
 - [x] HX4-02 (backend) contas: migration 00013 (colunas, sem tabela nova) + queries sqlc
 - [ ] HX4-03 (backend) contas: serviço do calendário do mês
 - [ ] HX4-04 (backend) contas: pagar e receber (vira posted, encargos no amount)
