@@ -80,7 +80,7 @@ func run(addr string) error {
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
 			app.NovoRecorrenciasService(pool),
-		).WithPrivacidade(app.NovoPrivacidadeService(pool)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool))
+		).WithPrivacidade(app.NovoPrivacidadeService(pool)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool))
 	} else {
 		servidor = httpapi.New()
 	}

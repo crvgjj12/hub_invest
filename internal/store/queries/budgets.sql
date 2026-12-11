@@ -90,6 +90,16 @@ where category_id = sqlc.arg('category_id') and competencia = sqlc.arg('competen
   and deleted_at is null
 returning id, alerted_threshold;
 
+-- name: SomaOrcadoPorNatureza :many
+-- R6: orcado do mes por natureza da categoria (fixa/variavel) para o modelo
+-- 50/30/20. So o orcado; gasto nao entra na sugestao.
+select c.nature, coalesce(sum(b.amount), 0)::bigint as total
+from app.budgets b
+join app.categories c on c.id = b.category_id and c.user_id = b.user_id
+where b.deleted_at is null
+  and b.competencia = sqlc.arg('competencia')::text
+group by c.nature;
+
 -- name: ListSeasonalForMonth :many
 -- R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
 select id, name, category_id, amount, inicio, vencimento

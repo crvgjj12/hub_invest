@@ -289,6 +289,42 @@ func (q *Queries) SoftDeleteBudget(ctx context.Context, arg SoftDeleteBudgetPara
 	return result.RowsAffected(), nil
 }
 
+const somaOrcadoPorNatureza = `-- name: SomaOrcadoPorNatureza :many
+select c.nature, coalesce(sum(b.amount), 0)::bigint as total
+from app.budgets b
+join app.categories c on c.id = b.category_id and c.user_id = b.user_id
+where b.deleted_at is null
+  and b.competencia = $1::text
+group by c.nature
+`
+
+type SomaOrcadoPorNaturezaRow struct {
+	Nature string `json:"nature"`
+	Total  int64  `json:"total"`
+}
+
+// R6: orcado do mes por natureza da categoria (fixa/variavel) para o modelo
+// 50/30/20. So o orcado; gasto nao entra na sugestao.
+func (q *Queries) SomaOrcadoPorNatureza(ctx context.Context, competencia string) ([]SomaOrcadoPorNaturezaRow, error) {
+	rows, err := q.db.Query(ctx, somaOrcadoPorNatureza, competencia)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SomaOrcadoPorNaturezaRow{}
+	for rows.Next() {
+		var i SomaOrcadoPorNaturezaRow
+		if err := rows.Scan(&i.Nature, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertBudget = `-- name: UpsertBudget :one
 
 insert into app.budgets (user_id, category_id, competencia, amount, rollover)

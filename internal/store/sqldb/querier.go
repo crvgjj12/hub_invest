@@ -65,6 +65,7 @@ type Querier interface {
 	// O filtro por usuário é do RLS; as FKs compostas garantem que conta, cartão e
 	// categoria pertençam ao mesmo usuário.
 	CreateRecurrence(ctx context.Context, arg CreateRecurrenceParams) (CreateRecurrenceRow, error)
+	CreateSeasonalExpense(ctx context.Context, arg CreateSeasonalExpenseParams) (CreateSeasonalExpenseRow, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (CreateTransactionRow, error)
 	// Recorrências (B07).
 	//
@@ -103,6 +104,7 @@ type Querier interface {
 	// Trava a linha da recorrência durante a geração de ocorrências.
 	GetRecurrenceForUpdate(ctx context.Context, id uuid.UUID) (GetRecurrenceForUpdateRow, error)
 	GetRecurrenceOccurrenceForUpdate(ctx context.Context, arg GetRecurrenceOccurrenceForUpdateParams) (GetRecurrenceOccurrenceForUpdateRow, error)
+	GetSeasonalExpense(ctx context.Context, id uuid.UUID) (GetSeasonalExpenseRow, error)
 	GetTransaction(ctx context.Context, id uuid.UUID) (GetTransactionRow, error)
 	// Le a transacao e trava a linha ate o fim da transacao.
 	//
@@ -164,6 +166,12 @@ type Querier interface {
 	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
 	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
+	// Despesas sazonais (IPTU, IPVA, matricula): HX3-05.
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
+	// Paginacao por cursor (name, id), o mesmo par da ordem. Teto na aplicacao.
+	ListSeasonalExpenses(ctx context.Context, arg ListSeasonalExpensesParams) ([]ListSeasonalExpensesRow, error)
 	// R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
 	ListSeasonalForMonth(ctx context.Context, competencia string) ([]ListSeasonalForMonthRow, error)
 	// Transações.
@@ -214,10 +222,14 @@ type Querier interface {
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
 	SoftDeleteGoal(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
 	// estornos passe do valor original.
 	SomaEstornos(ctx context.Context, refundOfID pgtype.UUID) (int64, error)
+	// R6: orcado do mes por natureza da categoria (fixa/variavel) para o modelo
+	// 50/30/20. So o orcado; gasto nao entra na sugestao.
+	SomaOrcadoPorNatureza(ctx context.Context, competencia string) ([]SomaOrcadoPorNaturezaRow, error)
 	SumByCategoryCompetencia(ctx context.Context, arg SumByCategoryCompetenciaParams) ([]SumByCategoryCompetenciaRow, error)
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
@@ -236,6 +248,7 @@ type Querier interface {
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (UpdateGoalRow, error)
 	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
 	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
+	UpdateSeasonalExpense(ctx context.Context, arg UpdateSeasonalExpenseParams) (UpdateSeasonalExpenseRow, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)
 	// Orcamento mensal por categoria (HX3-03).
 	//

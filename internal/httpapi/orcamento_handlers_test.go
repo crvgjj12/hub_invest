@@ -95,6 +95,18 @@ func (o *orcamentoFalso) Ano(ctx context.Context, userID string, ano int) (*app.
 	}}}, nil
 }
 
+func (o *orcamentoFalso) Modelo503020(ctx context.Context, userID, competencia string) (*app.ModeloOrcamento, error) {
+	o.ultimoUser = userID
+	o.competencia = competencia
+	if o.erro != nil {
+		return nil, o.erro
+	}
+	return &app.ModeloOrcamento{
+		Renda: 100000, Necessidades: 50000, Desejos: 30000, Guardar: 20000,
+		OrcadoFixo: 30000, OrcadoVariavel: 20000,
+	}, nil
+}
+
 func (o *orcamentoFalso) Preencher(ctx context.Context, userID string, categoriaID uuid.UUID, ano int, valor int64, rollover bool) error {
 	o.ultimoUser = userID
 	o.categoriaID = categoriaID

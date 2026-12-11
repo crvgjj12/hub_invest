@@ -26,13 +26,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		// Contas, categorias, transações, recorrências, privacidade e cartões já têm handler; as demais seguem stub.
 		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/installments/preview", false},
-		// HX3-00: orçamento e sazonais (contrato publicado, implementação nas HX3-01..08).
-		// Mês e ack já têm handler (HX3-04); ano, preenchimento e modelo seguem stub.
-		{http.MethodGet, "/api/v1/budgets/2026-03/model-50-30-20", false},
-		{http.MethodGet, "/api/v1/seasonal-expenses", false},
-		{http.MethodPost, "/api/v1/seasonal-expenses", false},
-		{http.MethodPatch, "/api/v1/seasonal-expenses/" + catID, false},
-		{http.MethodDelete, "/api/v1/seasonal-expenses/" + catID, false},
+		// HX3-00: orçamento e sazonais (contrato publicado). Mês, ano,
+		// preenchimento, modelo e sazonais já têm handler (HX3-04/HX3-05).
 		// HX4-00: contas a pagar e receber (contrato publicado, implementação nas HX4-01..09).
 		{http.MethodGet, "/api/v1/bills?competencia=2026-03", false},
 		{http.MethodPost, "/api/v1/bills/" + catID + "/pay", false},

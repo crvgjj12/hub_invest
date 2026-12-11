@@ -143,6 +143,51 @@ func (s *OrcamentoService) Mes(ctx context.Context, userID, competencia string) 
 	return out, nil
 }
 
+// ModeloOrcamento é a sugestão 50/30/20 sobre a renda do mês (schema BudgetModel503020).
+type ModeloOrcamento struct {
+	Renda          int64
+	Necessidades   int64
+	Desejos        int64
+	Guardar        int64
+	OrcadoFixo     int64
+	OrcadoVariavel int64
+}
+
+// Modelo503020 sugere a divisão da renda (R6) e devolve o orçado por natureza.
+// Não grava nada: é só a sugestão.
+func (s *OrcamentoService) Modelo503020(ctx context.Context, userID, competencia string) (*ModeloOrcamento, error) {
+	if err := validarCompetencia(competencia); err != nil {
+		return nil, err
+	}
+	out := &ModeloOrcamento{}
+	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		renda, err := q.RendaDoMes(ctx, competencia)
+		if err != nil {
+			return err
+		}
+		porNatureza, err := q.SomaOrcadoPorNatureza(ctx, competencia)
+		if err != nil {
+			return err
+		}
+		for _, l := range porNatureza {
+			switch l.Nature {
+			case "fixed":
+				out.OrcadoFixo = l.Total
+			case "variable":
+				out.OrcadoVariavel = l.Total
+			}
+		}
+		out.Renda = renda
+		out.Necessidades, out.Desejos, out.Guardar = domain.Modelo503020(renda)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // montarItens aplica envelope e limiar por categoria e devolve só o mês pedido.
 func montarItens(orcs []sqldb.ListBudgetsRangeRow, gastos []sqldb.GastoPorCategoriaRow, competencia string) ([]OrcamentoItem, int64, error) {
 	type chave struct {

@@ -37,7 +37,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX3-02 (backend) migration 00012, RLS e exclusão LGPD
 - [x] HX3-03 (backend) queries sqlc + serviço do mês
 - [x] HX3-04 (backend) API do mês, ano e preenchimento
-- [ ] HX3-05 (backend) sazonais e modelo 50/30/20 na API
+- [x] HX3-05 (backend) sazonais e modelo 50/30/20 na API
 - [ ] HX3-06 (frontend) tela do mês (envelopes e alertas)
 - [ ] HX3-07 (frontend) visão anual, 50/30/20 e sazonais na tela
 - [ ] HX3-08 (revisao) gate do épico Orçamento (HX3, fila #820)

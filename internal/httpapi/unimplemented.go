@@ -33,27 +33,8 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 }
 
 // HX3 (orçamento e sazonais): contrato da HX3-00; comportamento nas HX3-01..08.
-// Mês e ano gravados viram handler em orcamento_handlers.go (HX3-04).
-
-func (s *Server) GetBudgetModel503020(w http.ResponseWriter, r *http.Request, competencia Competencia) {
-	notImplemented(w)
-}
-
-func (s *Server) ListSeasonalExpenses(w http.ResponseWriter, r *http.Request, params ListSeasonalExpensesParams) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateSeasonalExpense(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
+// Mês, ano, modelo e sazonais têm handler em orcamento_handlers.go e
+// sazonais_handlers.go (HX3-04/HX3-05).
 
 // HX4 (contas a pagar e receber): contrato da HX4-00; comportamento nas HX4-01..09.
 

@@ -29,6 +29,7 @@ type Server struct {
 	cartoes      ServicoDeCartoes
 	faturas      ServicoDeFaturas
 	orcamento    ServicoDeOrcamento
+	sazonais     ServicoDeSazonais
 }
 
 // ServicoDeOrcamento é o contrato do serviço de orçamento (HX3-03/HX3-04).
@@ -39,6 +40,16 @@ type ServicoDeOrcamento interface {
 	Ack(ctx context.Context, userID, competencia string, categoriaID uuid.UUID, limiar int) error
 	Ano(ctx context.Context, userID string, ano int) (*app.OrcamentoAno, error)
 	Preencher(ctx context.Context, userID string, categoriaID uuid.UUID, ano int, valor int64, rollover bool) error
+	Modelo503020(ctx context.Context, userID, competencia string) (*app.ModeloOrcamento, error)
+}
+
+// ServicoDeSazonais é o contrato do CRUD de despesas sazonais (HX3-05).
+type ServicoDeSazonais interface {
+	ListarSazonais(ctx context.Context, userID string, pagina app.Pagina) ([]app.DespesaSazonal, *app.ProximoCursor, error)
+	ObterSazonal(ctx context.Context, userID string, id uuid.UUID) (*app.DespesaSazonal, error)
+	CriarSazonal(ctx context.Context, userID string, in app.DespesaSazonalEntrada) (*app.DespesaSazonal, error)
+	EditarSazonal(ctx context.Context, userID string, id uuid.UUID, in app.DespesaSazonalEdicao) (*app.DespesaSazonal, error)
+	ExcluirSazonal(ctx context.Context, userID string, id uuid.UUID) error
 }
 
 // ServicoDeCartoes é o contrato do serviço de cartões (B08).
@@ -147,6 +158,13 @@ func (s *Server) ComFaturas(faturas ServicoDeFaturas) *Server {
 // orçamento respondem 501.
 func (s *Server) ComOrcamento(orcamento ServicoDeOrcamento) *Server {
 	s.orcamento = orcamento
+	return s
+}
+
+// ComSazonais anexa o serviço de despesas sazonais (HX3-05). Sem ele, as
+// rotas de sazonais respondem 501.
+func (s *Server) ComSazonais(sazonais ServicoDeSazonais) *Server {
+	s.sazonais = sazonais
 	return s
 }
 
