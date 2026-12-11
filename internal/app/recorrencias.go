@@ -355,6 +355,28 @@ func (s *RecorrenciasService) GerarOcorrencias(ctx context.Context, userID strin
 	return criadas, err
 }
 
+// DefinirEncargos (recorrência) grava multa e juros que as ocorrências geradas
+// DEPOIS da mudança herdam (R7). As já geradas não mudam.
+func (s *RecorrenciasService) DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error {
+	if err := validarEncargos(lateFeeBp, interestMonthBp); err != nil {
+		return err
+	}
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		n, err := sqldb.New(tx).SetRecurrenceCharges(ctx, sqldb.SetRecurrenceChargesParams{
+			LateFeeBp:       int32(lateFeeBp),
+			InterestMonthBp: int32(interestMonthBp),
+			ID:              id,
+		})
+		if err != nil {
+			return classificarErroBanco(err, camposDeRecorrencia())
+		}
+		if n == 0 {
+			return ErrNaoEncontrado
+		}
+		return nil
+	})
+}
+
 // gerar cria as ocorrências faltantes. Precisa rodar com a recorrência travada
 // (FOR UPDATE) na mesma transação.
 func (s *RecorrenciasService) gerar(ctx context.Context, q *sqldb.Queries, linha sqldb.AppRecurrence, hoje domain.Calendar) (int, error) {
@@ -398,6 +420,10 @@ func (s *RecorrenciasService) gerar(ctx context.Context, q *sqldb.Queries, linha
 			Description:  linha.Description,
 			OccurredOn:   time.Date(c.Year, c.Month, dia, 0, 0, 0, 0, time.UTC),
 			Competencia:  c.String(),
+			// R7: a ocorrência herda os encargos configurados agora na
+			// recorrência; as já geradas ficam com os seus.
+			LateFeeBp:       linha.LateFeeBp,
+			InterestMonthBp: linha.InterestMonthBp,
 		})
 		if err != nil {
 			return criadas, classificarErroBanco(err, camposDeRecorrencia())

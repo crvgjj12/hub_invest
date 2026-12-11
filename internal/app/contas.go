@@ -590,6 +590,115 @@ func (s *ContasService) Pagar(ctx context.Context, userID string, id uuid.UUID, 
 	return saida, nil
 }
 
+// Agendar marca a data de pagamento de uma conta futura (R7): só conta
+// `planned` sem cartão, e a data não pode estar no passado.
+func (s *ContasService) Agendar(ctx context.Context, userID string, id uuid.UUID, scheduledFor time.Time) error {
+	alvo := diaCivil(scheduledFor)
+	if alvo.Before(diaCivil(s.agora().In(fusoDasContas))) {
+		return fmt.Errorf("%w: scheduledFor não pode estar no passado", ErrCampoInvalido)
+	}
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		conta, err := q.GetBill(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNaoEncontrado
+		}
+		if err != nil {
+			return err
+		}
+		if err := exigirContaPlanejadaSemCartao(conta); err != nil {
+			return err
+		}
+		n, err := q.ScheduleBill(ctx, sqldb.ScheduleBillParams{
+			ScheduledFor: pgtype.Date{Time: alvo, Valid: true},
+			ID:           id,
+		})
+		if err != nil {
+			return classificarErroBanco(err, camposDeConta())
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: conta não é agendável", ErrConflito)
+		}
+		return nil
+	})
+}
+
+// Desagendar zera a data agendada. Idempotente: conta sem agendamento
+// continua 204.
+func (s *ContasService) Desagendar(ctx context.Context, userID string, id uuid.UUID) error {
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		if _, err := q.GetBill(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNaoEncontrado
+		} else if err != nil {
+			return err
+		}
+		_, err := q.UnscheduleBill(ctx, id)
+		return err
+	})
+}
+
+// DefinirEncargos (conta) grava multa e juros (R8). Só conta `planned` muda:
+// conta paga mantém os encargos que foram cobrados.
+func (s *ContasService) DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error {
+	if err := validarEncargos(lateFeeBp, interestMonthBp); err != nil {
+		return err
+	}
+	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		conta, err := q.GetBill(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNaoEncontrado
+		}
+		if err != nil {
+			return err
+		}
+		if err := exigirContaPlanejadaSemCartao(conta); err != nil {
+			return err
+		}
+		n, err := q.SetBillCharges(ctx, sqldb.SetBillChargesParams{
+			LateFeeBp:       int32(lateFeeBp),
+			InterestMonthBp: int32(interestMonthBp),
+			ID:              id,
+		})
+		if err != nil {
+			return classificarErroBanco(err, camposDeConta())
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: conta já paga não aceita encargos", ErrConflito)
+		}
+		return nil
+	})
+}
+
+// validarEncargos aplica os limites de R8: 0..20% de multa e 0..10% de juros
+// ao mês.
+func validarEncargos(lateFeeBp, interestMonthBp int) error {
+	if lateFeeBp < 0 || lateFeeBp > 2000 {
+		return fmt.Errorf("%w: lateFeeBp deve estar entre 0 e 2000", ErrCampoInvalido)
+	}
+	if interestMonthBp < 0 || interestMonthBp > 1000 {
+		return fmt.Errorf("%w: interestMonthBp deve estar entre 0 e 1000", ErrCampoInvalido)
+	}
+	return nil
+}
+
+// exigirContaPlanejadaSemCartao centraliza a regra de R6/R7: só transação
+// `income`/`expense`, planejada e sem cartão.
+func exigirContaPlanejadaSemCartao(conta sqldb.GetBillRow) error {
+	naoEhConta := conta.Kind != string(domain.KindIncome) && conta.Kind != string(domain.KindExpense)
+	if conta.Status != "planned" || conta.CardID.Valid || naoEhConta {
+		return fmt.Errorf("%w: só conta planejada e sem cartão", ErrConflito)
+	}
+	return nil
+}
+
+// diaCivil devolve o dia (meia-noite UTC) com os componentes de data de t,
+// sem converter fuso: entrada e "hoje" já vêm no fuso certo.
+func diaCivil(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 // somarSeguro soma valores de contas dentro do teto seguro de JS.
 func somarSeguro(a, b int64) (int64, error) {
 	if b > 0 && a > limiarJSSeguro-b {

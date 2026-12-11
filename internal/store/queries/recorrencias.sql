@@ -110,8 +110,9 @@ where t.recurrence_id = sqlc.arg('recurrence_id')
 -- é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
 insert into app.transactions
   (user_id, account_id, card_id, category_id, recurrence_id,
-   kind, status, amount, description, occurred_on, competencia)
-values ($1, $2, $3, $4, $5, $6, 'planned', $7, $8, $9, $10)
+   kind, status, amount, description, occurred_on, competencia,
+   late_fee_bp, interest_month_bp)
+values ($1, $2, $3, $4, $5, $6, 'planned', $7, $8, $9, $10, $11, $12)
 on conflict (user_id, recurrence_id, competencia) where recurrence_id is not null
 do nothing;
 

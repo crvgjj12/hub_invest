@@ -310,23 +310,26 @@ func (q *Queries) ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, 
 const inserirOcorrencia = `-- name: InserirOcorrencia :execrows
 insert into app.transactions
   (user_id, account_id, card_id, category_id, recurrence_id,
-   kind, status, amount, description, occurred_on, competencia)
-values ($1, $2, $3, $4, $5, $6, 'planned', $7, $8, $9, $10)
+   kind, status, amount, description, occurred_on, competencia,
+   late_fee_bp, interest_month_bp)
+values ($1, $2, $3, $4, $5, $6, 'planned', $7, $8, $9, $10, $11, $12)
 on conflict (user_id, recurrence_id, competencia) where recurrence_id is not null
 do nothing
 `
 
 type InserirOcorrenciaParams struct {
-	UserID       uuid.UUID   `json:"user_id"`
-	AccountID    pgtype.UUID `json:"account_id"`
-	CardID       pgtype.UUID `json:"card_id"`
-	CategoryID   pgtype.UUID `json:"category_id"`
-	RecurrenceID pgtype.UUID `json:"recurrence_id"`
-	Kind         string      `json:"kind"`
-	Amount       int64       `json:"amount"`
-	Description  pgtype.Text `json:"description"`
-	OccurredOn   time.Time   `json:"occurred_on"`
-	Competencia  string      `json:"competencia"`
+	UserID          uuid.UUID   `json:"user_id"`
+	AccountID       pgtype.UUID `json:"account_id"`
+	CardID          pgtype.UUID `json:"card_id"`
+	CategoryID      pgtype.UUID `json:"category_id"`
+	RecurrenceID    pgtype.UUID `json:"recurrence_id"`
+	Kind            string      `json:"kind"`
+	Amount          int64       `json:"amount"`
+	Description     pgtype.Text `json:"description"`
+	OccurredOn      time.Time   `json:"occurred_on"`
+	Competencia     string      `json:"competencia"`
+	LateFeeBp       int32       `json:"late_fee_bp"`
+	InterestMonthBp int32       `json:"interest_month_bp"`
 }
 
 // Geração idempotente: o índice único (user_id, recurrence_id, competencia)
@@ -343,6 +346,8 @@ func (q *Queries) InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaPa
 		arg.Description,
 		arg.OccurredOn,
 		arg.Competencia,
+		arg.LateFeeBp,
+		arg.InterestMonthBp,
 	)
 	if err != nil {
 		return 0, err
