@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/crvgjj12/hub_invest/internal/domain"
 	"github.com/crvgjj12/hub_invest/internal/store"
 	"github.com/crvgjj12/hub_invest/internal/store/sqldb"
 )
@@ -34,13 +36,22 @@ var (
 const limiarJSSeguro int64 = 9007199254740991
 
 // ContasService implementa os casos de uso de contas.
+//
+// Também é o serviço do calendário de contas a pagar/receber (HX4): o nome da
+// tabela é o mesmo (`contas`), e a aula da HX4-03 fixa este tipo.
 type ContasService struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	agora func() time.Time
 }
 
 // NovoContasService cria o serviço com o pool do banco.
 func NovoContasService(pool *pgxpool.Pool) *ContasService {
-	return &ContasService{pool: pool}
+	return &ContasService{pool: pool, agora: time.Now}
+}
+
+// NovoContasServiceComRelogio permite fixar "hoje" (testes).
+func NovoContasServiceComRelogio(pool *pgxpool.Pool, agora func() time.Time) *ContasService {
+	return &ContasService{pool: pool, agora: agora}
 }
 
 // Conta é a visão de conta usada pela API.
@@ -325,6 +336,213 @@ func tipoDeContaValido(t string) bool {
 		return true
 	}
 	return false
+}
+
+// --- Calendário de contas a pagar/receber (HX4) ---
+
+// Origens e tipos do BillItem, como no contrato (HX4-00).
+const (
+	BillOrigemTransacao = "transaction"
+	BillOrigemFatura    = "invoice"
+	BillTipoPagar       = "pagar"
+	BillTipoReceber     = "receber"
+)
+
+// BillMonth é o calendário de uma competência (contrato BillMonth).
+type BillMonth struct {
+	Competencia string
+	APagar      int64
+	AReceber    int64
+	Atrasado    int64
+	Itens       []BillItem
+}
+
+// BillItem é uma conta ou fatura do mês (contrato BillItem).
+type BillItem struct {
+	Origem       string
+	ID           uuid.UUID
+	Descricao    string
+	Tipo         string
+	Valor        int64
+	Vencimento   time.Time
+	Status       string
+	AgendadoPara *time.Time
+	PagoEm       *time.Time
+	DiasAtraso   int
+	Multa        int64
+	Juros        int64
+	TotalDevido  int64
+	CategoryID   *uuid.UUID
+	CardID       *uuid.UUID
+	RecurrenceID *uuid.UUID
+}
+
+// fusoDasContas é o fuso de "hoje" (R4). Sem tzdata, o Brasil sem horário de
+// verão desde 2019 fica em -03.
+var fusoDasContas = func() *time.Location {
+	if loc, err := time.LoadLocation("America/Sao_Paulo"); err == nil {
+		return loc
+	}
+	return time.FixedZone("America/Sao_Paulo", -3*60*60)
+}()
+
+// Mes devolve o calendário da competência: contas e faturas com status,
+// encargos e totais (R3–R5).
+func (s *ContasService) Mes(ctx context.Context, userID, competencia string) (*BillMonth, error) {
+	cal, err := parseCompetencia(competencia)
+	if err != nil {
+		return nil, err
+	}
+	hoje := s.agora().In(fusoDasContas)
+
+	var saida *BillMonth
+	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		contas, err := q.ListBillsByMonth(ctx, cal.String())
+		if err != nil {
+			return err
+		}
+		faturas, err := q.ListInvoicesDueInMonth(ctx, cal.String())
+		if err != nil {
+			return err
+		}
+
+		itens := make([]BillItem, 0, len(contas)+len(faturas))
+		for _, l := range contas {
+			item, err := itemDeConta(l, hoje)
+			if err != nil {
+				return err
+			}
+			itens = append(itens, item)
+		}
+		for _, l := range faturas {
+			itens = append(itens, itemDeFatura(l, hoje))
+		}
+		sort.SliceStable(itens, func(i, j int) bool {
+			if !itens[i].Vencimento.Equal(itens[j].Vencimento) {
+				return itens[i].Vencimento.Before(itens[j].Vencimento)
+			}
+			return itens[i].Descricao < itens[j].Descricao
+		})
+
+		m := &BillMonth{Competencia: cal.String(), Itens: itens}
+		for _, it := range itens {
+			if it.Status == domain.BillAtrasado {
+				if m.Atrasado, err = somarSeguro(m.Atrasado, it.TotalDevido); err != nil {
+					return err
+				}
+			}
+			if it.Status == domain.BillPago {
+				continue
+			}
+			if it.Tipo == BillTipoPagar {
+				m.APagar, err = somarSeguro(m.APagar, it.TotalDevido)
+			} else {
+				m.AReceber, err = somarSeguro(m.AReceber, it.TotalDevido)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		saida = m
+		return nil
+	})
+	return saida, err
+}
+
+// itemDeConta monta uma conta (transação sem cartão) com status e encargos.
+func itemDeConta(l sqldb.ListBillsByMonthRow, hoje time.Time) (BillItem, error) {
+	// R6: quando paga, `amount` já é valor + encargos e `late_charges` guarda os
+	// encargos; a base é a diferença.
+	valor := l.Amount
+	if l.PaidOn.Valid {
+		valor -= l.LateCharges
+	}
+	referencia := hoje
+	if l.PaidOn.Valid {
+		referencia = l.PaidOn.Time
+	}
+	agendado := dataParaPtr(l.ScheduledFor)
+	status := domain.BillStatus(l.Status == "posted", l.OccurredOn, agendado, hoje)
+	dias := domain.DiasAtraso(l.OccurredOn, referencia)
+	multa, juros, total, err := domain.Encargos(
+		domain.Cents(valor), int(l.LateFeeBp), int(l.InterestMonthBp), dias)
+	if err != nil {
+		return BillItem{}, err
+	}
+	tipo := BillTipoPagar
+	if l.Kind == string(domain.KindIncome) {
+		tipo = BillTipoReceber
+	}
+	return BillItem{
+		Origem:       BillOrigemTransacao,
+		ID:           l.ID,
+		Descricao:    descricaoDe(l.Description),
+		Tipo:         tipo,
+		Valor:        valor,
+		Vencimento:   l.OccurredOn,
+		Status:       status,
+		AgendadoPara: agendado,
+		PagoEm:       dataParaPtr(l.PaidOn),
+		DiasAtraso:   dias,
+		Multa:        int64(multa),
+		Juros:        int64(juros),
+		TotalDevido:  int64(total),
+		CategoryID:   ptrUUID(l.CategoryID),
+		RecurrenceID: ptrUUID(l.RecurrenceID),
+	}, nil
+}
+
+// itemDeFatura monta uma fatura pelo saldo (R2). Fatura não tem multa/juros.
+func itemDeFatura(l sqldb.ListInvoicesDueInMonthRow, hoje time.Time) BillItem {
+	saldo := l.Total - l.Pago
+	if saldo < 0 {
+		saldo = 0
+	}
+	pago := l.Status == "paid" || saldo == 0
+	dias := 0
+	if !pago {
+		dias = domain.DiasAtraso(l.DueDate, hoje)
+	}
+	cartaoID := l.CardID
+	return BillItem{
+		Origem:      BillOrigemFatura,
+		ID:          l.ID,
+		Descricao:   "Fatura " + l.Competencia,
+		Tipo:        BillTipoPagar,
+		Valor:       saldo,
+		Vencimento:  l.DueDate,
+		Status:      domain.BillStatus(pago, l.DueDate, nil, hoje),
+		DiasAtraso:  dias,
+		TotalDevido: saldo,
+		CardID:      &cartaoID,
+	}
+}
+
+// somarSeguro soma valores de contas dentro do teto seguro de JS.
+func somarSeguro(a, b int64) (int64, error) {
+	if b > 0 && a > limiarJSSeguro-b {
+		return 0, domain.ErrOverflow
+	}
+	if b < 0 && a < -limiarJSSeguro-b {
+		return 0, domain.ErrOverflow
+	}
+	return a + b, nil
+}
+
+func dataParaPtr(d pgtype.Date) *time.Time {
+	if !d.Valid {
+		return nil
+	}
+	v := d.Time
+	return &v
+}
+
+func descricaoDe(t pgtype.Text) string {
+	if v := textoParaPtr(t); v != nil {
+		return *v
+	}
+	return ""
 }
 
 func textoParaPtr(t pgtype.Text) *string {

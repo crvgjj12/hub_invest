@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -258,5 +259,126 @@ func TestContaDeOutroUsuarioNaoEhAcessivel(t *testing.T) {
 	// A conta continua intacta para A.
 	if _, err := svc.ObterConta(ctx, userA, criada.ID); err != nil {
 		t.Fatalf("conta de A sumiu: %v", err)
+	}
+}
+
+// relogioDoCalendario fixa "hoje" em 2027-03-15 (cenário da HX4-03).
+func relogioDoCalendario() time.Time { return time.Date(2027, 3, 15, 12, 0, 0, 0, time.UTC) }
+
+// TestContasMes prova o calendário do mês no cenário fixo da HX4-03: aluguel
+// vencido (2% + 1% a.m.), receita prevista, fatura de cartão e dois itens que
+// NÃO podem aparecer (café já posted sem recorrência, conta de fevereiro).
+func TestContasMes(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoContasServiceComRelogio(amb.app, relogioDoCalendario)
+
+	conta := criarConta(t, ctx, amb, "Corrente")
+	cartao, _ := criarCartao(t, ctx, amb, "Nubank")
+	const userB = "22222222-2222-2222-2222-222222222222"
+
+	sql := func(consulta string, args ...any) {
+		if _, err := amb.super.Exec(ctx, consulta, args...); err != nil {
+			t.Fatalf("preparar cenário: %v", err)
+		}
+	}
+
+	// Conta de B no mesmo mês: o isolamento de RLS precisa esconder.
+	var contaB string
+	if err := amb.super.QueryRow(ctx,
+		`insert into app.accounts (user_id, name, kind) values ($1, 'Da B', 'checking') returning id::text`,
+		userB).Scan(&contaB); err != nil {
+		t.Fatalf("conta de B: %v", err)
+	}
+
+	// 1. Recorrência de aluguel vencida dia 10, com 2% de multa e 1% a.m.
+	var aluguelRec string
+	if err := amb.super.QueryRow(ctx, `
+		insert into app.recurrences (user_id, account_id, kind, amount, description, day_of_month, start_comp)
+		values ($1, $2, 'expense', 100000, 'Aluguel', 10, '2027-01') returning id::text`,
+		userA, conta).Scan(&aluguelRec); err != nil {
+		t.Fatalf("recorrência de aluguel: %v", err)
+	}
+	sql(`insert into app.transactions
+		(user_id, account_id, recurrence_id, kind, status, amount, description, occurred_on, competencia,
+		 late_fee_bp, interest_month_bp)
+		values ($1, $2, $3, 'expense', 'planned', 100000, 'Aluguel', '2027-03-10', '2027-03', 200, 100)`,
+		userA, conta, aluguelRec)
+
+	// 2. Receita prevista dia 20.
+	sql(`insert into app.transactions
+		(user_id, account_id, kind, status, amount, description, occurred_on, competencia)
+		values ($1, $2, 'income', 'planned', 50000, 'Freela', '2027-03-20', '2027-03')`,
+		userA, conta)
+
+	// 3. Fatura do cartão: compra na competência 2027-03, vence dia 12.
+	sql(`insert into app.transactions
+		(user_id, card_id, kind, status, amount, description, occurred_on, competencia)
+		values ($1, $2, 'expense', 'posted', 30000, 'Mercado', '2027-02-15', '2027-03')`,
+		userA, cartao)
+	sql(`insert into app.invoices
+		(user_id, card_id, competencia, status, closing_date, due_date)
+		values ($1, $2, '2027-03', 'open', '2027-03-05', '2027-03-12')`,
+		userA, cartao)
+
+	// 4. Café já posted sem recorrência: NÃO é conta (R1).
+	sql(`insert into app.transactions
+		(user_id, account_id, kind, status, amount, description, occurred_on, competencia)
+		values ($1, $2, 'expense', 'posted', 1500, 'Café', '2027-03-05', '2027-03')`,
+		userA, conta)
+	// 5. Conta de fevereiro: fora da competência (R3).
+	sql(`insert into app.transactions
+		(user_id, account_id, kind, status, amount, description, occurred_on, competencia)
+		values ($1, $2, 'expense', 'planned', 7000, 'Internet fev', '2027-02-25', '2027-02')`,
+		userA, conta)
+	// 6. Conta de B no mês: invisível para A.
+	sql(`insert into app.transactions
+		(user_id, account_id, kind, status, amount, description, occurred_on, competencia)
+		values ($1, $2, 'expense', 'planned', 99000, 'De B', '2027-03-14', '2027-03')`,
+		userB, contaB)
+
+	mes, err := svc.Mes(ctx, userA, "2027-03")
+	if err != nil {
+		t.Fatalf("mes: %v", err)
+	}
+	if len(mes.Itens) != 3 {
+		t.Fatalf("itens = %d, quer 3 (café posted e fevereiro não entram): %+v", len(mes.Itens), mes.Itens)
+	}
+
+	// Ordem por vencimento: aluguel (10), fatura (12), receita (20).
+	if got := mes.Itens[0].Vencimento.Format("2006-01-02"); got != "2027-03-10" {
+		t.Fatalf("primeiro item vence %s, quer 2027-03-10", got)
+	}
+	aluguel := mes.Itens[0]
+	if aluguel.Origem != app.BillOrigemTransacao || aluguel.Tipo != app.BillTipoPagar ||
+		aluguel.Status != "atrasado" || aluguel.DiasAtraso != 5 {
+		t.Fatalf("aluguel = %+v, quer transação pagar atrasado com 5 dias", aluguel)
+	}
+	// 100000 × 200/10000 = 2000; 100000 × 100 × 5/300000 = 166 (truncado).
+	if aluguel.Valor != 100000 || aluguel.Multa != 2000 || aluguel.Juros != 166 || aluguel.TotalDevido != 102166 {
+		t.Fatalf("encargos do aluguel = %+v, quer 100000/2000/166/102166", aluguel)
+	}
+
+	fatura := mes.Itens[1]
+	if fatura.Origem != app.BillOrigemFatura || fatura.Status != "atrasado" || fatura.TotalDevido != 30000 {
+		t.Fatalf("fatura = %+v, quer 30000 em atraso", fatura)
+	}
+	receita := mes.Itens[2]
+	if receita.Tipo != app.BillTipoReceber || receita.Status != "pendente" || receita.Valor != 50000 {
+		t.Fatalf("receita = %+v, quer 50000 pendente", receita)
+	}
+
+	if mes.APagar != 132166 || mes.AReceber != 50000 || mes.Atrasado != 132166 {
+		t.Fatalf("totais = aPagar %d, aReceber %d, atrasado %d; quer 132166/50000/132166",
+			mes.APagar, mes.AReceber, mes.Atrasado)
+	}
+
+	// Usuário B não vê nada de A (e A não vê B, provado acima pelos 3 itens).
+	mesB, err := svc.Mes(ctx, userB, "2027-03")
+	if err != nil {
+		t.Fatalf("mes de B: %v", err)
+	}
+	if len(mesB.Itens) != 1 || mesB.Itens[0].Descricao != "De B" {
+		t.Fatalf("mes de B = %+v, quer só a conta de B", mesB.Itens)
 	}
 }
