@@ -39,6 +39,7 @@ type Server struct {
 	lotesImportacao  ServicoDeLotesImportacao
 	parcelamentos    ServicoDeParcelamentos
 	historico        ServicoDeHistorico
+	dashboard        ServicoDeDashboard
 }
 
 // ServicoDeParcelamentos é o contrato do serviço de parcelamentos (B09).
@@ -62,6 +63,11 @@ type ServicoDeLotesImportacao interface {
 	Confirmar(ctx context.Context, userID string, in app.EntradaConfirmacao) (*app.LoteImportacao, error)
 	ListarLotes(ctx context.Context, userID string, pagina app.Pagina) ([]app.LoteImportacao, *app.ProximoCursor, error)
 	DesfazerLote(ctx context.Context, userID string, id uuid.UUID) (*app.LoteImportacao, error)
+}
+
+// ServicoDeDashboard é o contrato do resumo do mês (B10).
+type ServicoDeDashboard interface {
+	Resumo(ctx context.Context, userID, competencia string) (*app.ResumoDashboard, error)
 }
 
 // ServicoDeMetas é o contrato do serviço de metas (HX6-03/HX6-04).
@@ -304,6 +310,13 @@ type ServicoDeHistorico interface {
 // ComHistorico liga a linha do tempo e o resumo do mes. Sem ele, 501.
 func (s *Server) ComHistorico(historico ServicoDeHistorico) *Server {
 	s.historico = historico
+	return s
+}
+
+// ComDashboard anexa o serviço de resumo do mês (B10). Sem ele, a rota do
+// dashboard responde 501.
+func (s *Server) ComDashboard(dashboard ServicoDeDashboard) *Server {
+	s.dashboard = dashboard
 	return s
 }
 

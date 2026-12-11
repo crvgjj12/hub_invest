@@ -23,9 +23,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		path   string
 		temKey bool
 	}{
-		// Contas, categorias, transações, recorrências, privacidade, cartões e parcelamentos já têm handler; as demais seguem stub.
-		{http.MethodGet, "/api/v1/dashboard?competencia=2026-03", false},
-		// Parcelamentos (B09) já têm handler: ver parcelamentos_handlers_test.go.
+		// Contas, categorias, transações, recorrências, privacidade, cartões,
+		// parcelamentos e dashboard já têm handler; as demais seguem stub.
 		// HX3-00: orçamento e sazonais (contrato publicado). Mês, ano,
 		// preenchimento, modelo e sazonais já têm handler (HX3-04/HX3-05).
 		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação

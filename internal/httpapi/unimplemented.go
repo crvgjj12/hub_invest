@@ -8,10 +8,6 @@ import "net/http"
 // tipos e montar mocks, e o comportamento chega nas tarefas B05–B13.
 // O middleware de autenticação responde 401 antes disso, até a B02.
 
-func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request, params GetDashboardParams) {
-	notImplemented(w)
-}
-
 func (s *Server) PreviewLegacyImport(w http.ResponseWriter, r *http.Request, params PreviewLegacyImportParams) {
 	notImplemented(w)
 }

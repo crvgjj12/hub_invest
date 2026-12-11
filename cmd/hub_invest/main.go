@@ -85,7 +85,7 @@ func run(addr string) error {
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
 			app.NovoRecorrenciasService(pool),
-		).WithPrivacidade(app.NovoPrivacidadeService(pool).ComRemovedorDeLogin(removedor)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool)).ComLotesImportacao(app.NovoImportacaoLotesService(pool)).ComCentros(app.NovoCentrosService(pool)).ComAnexos(httpapi.NovoPostgresAnexoStore(pool)).ComParcelamentos(app.NovoParcelamentosService(pool)).ComHistorico(app.NovoHistoricoService(pool))
+		).WithPrivacidade(app.NovoPrivacidadeService(pool).ComRemovedorDeLogin(removedor)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool)).ComLotesImportacao(app.NovoImportacaoLotesService(pool)).ComCentros(app.NovoCentrosService(pool)).ComAnexos(httpapi.NovoPostgresAnexoStore(pool)).ComParcelamentos(app.NovoParcelamentosService(pool)).ComHistorico(app.NovoHistoricoService(pool)).ComDashboard(app.NovoDashboardService(pool))
 		servidor.ComRemocaoDeLogin(removedor != nil)
 	} else {
 		servidor = httpapi.New()

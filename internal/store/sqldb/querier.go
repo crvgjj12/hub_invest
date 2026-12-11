@@ -89,6 +89,20 @@ type Querier interface {
 	// queries de ocorrência escrevem `user_id` explícito porque o insert precisa
 	// dele para o índice único (user_id, recurrence_id, competencia).
 	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
+	DashboardCartoes(ctx context.Context) ([]DashboardCartoesRow, error)
+	// Total de despesas por categoria no mês, com nome e cor para a tela.
+	DashboardCategorias(ctx context.Context, arg DashboardCategoriasParams) ([]DashboardCategoriasRow, error)
+	// Faturas da competência dos titulares. A linha nasce sob demanda (B08);
+	// aqui só se lê o que já existe. Adicional não tem fatura própria (R6).
+	DashboardFaturas(ctx context.Context, competencia string) ([]AppInvoice, error)
+	// Dashboard (B10): leituras agregadas do mês.
+	//
+	// Toda consulta aqui já agrega no banco. O serviço nunca busca uma linha por
+	// conta, cartão ou categoria: o custo não cresce com o volume de dados.
+	// Saldo de cada conta numa consulta só: inicial mais o efeito das transações
+	// efetivadas. Mesma regra de domain.AccountBalance (transferência sai da
+	// origem e entra no destino).
+	DashboardSaldoPorConta(ctx context.Context) ([]DashboardSaldoPorContaRow, error)
 	DeleteCategoryRule(ctx context.Context, id uuid.UUID) (int64, error)
 	// Apaga o resultado do lote; a policy de delete do hub_app so aceita item com
 	// batch_id do proprio usuario.

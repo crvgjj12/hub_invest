@@ -1,0 +1,232 @@
+package app_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/crvgjj12/hub_invest/internal/app"
+)
+
+// TestDashboardSeparaRealizadoDePrevisto e isola dois usuários no Postgres real.
+func TestDashboardSeparaRealizadoDePrevisto(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoDashboardService(amb.app).ComRelogio(func() time.Time {
+		return time.Date(2026, time.March, 25, 12, 0, 0, 0, time.UTC)
+	})
+	contasSvc := amb.servico()
+	transSvc := amb.transacoes()
+
+	contaA, err := contasSvc.CriarConta(ctx, userA, app.ContaEntrada{Nome: "Corrente", Tipo: "checking", SaldoInicial: 10000})
+	if err != nil {
+		t.Fatalf("criar conta A: %v", err)
+	}
+	contaB, err := contasSvc.CriarConta(ctx, userA, app.ContaEntrada{Nome: "Poupança", Tipo: "savings"})
+	if err != nil {
+		t.Fatalf("criar conta B: %v", err)
+	}
+	categoria, err := amb.categorias().CriarCategoria(ctx, userA, app.CategoriaEntrada{
+		Nome: "Mercado", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("criar categoria: %v", err)
+	}
+	cartao := cartaoComLimite(t, ctx, amb, userA, "Cartão do mês", 100000)
+
+	// Realizado: salário, despesa na conta, estorno e transferência (que não
+	// entra no resultado).
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "income", Valor: 500000, Data: "2026-03-05", Competencia: "2026-03",
+		ContaID: &contaA.ID, Descricao: strRef("Salário"),
+	}); err != nil {
+		t.Fatalf("receita: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 120000, Data: "2026-03-08", Competencia: "2026-03",
+		ContaID: &contaA.ID, CategoriaID: &categoria.ID,
+	}); err != nil {
+		t.Fatalf("despesa: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "refund", Valor: 20000, Data: "2026-03-09", Competencia: "2026-03",
+		ContaID: &contaA.ID,
+	}); err != nil {
+		t.Fatalf("estorno: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "transfer", Valor: 50000, Data: "2026-03-10", Competencia: "2026-03",
+		ContaID: &contaA.ID, ContaDestinoID: &contaB.ID,
+	}); err != nil {
+		t.Fatalf("transferência: %v", err)
+	}
+	// Compra paga no cartão (40.000) e prevista (9.000).
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 40000, Data: "2026-03-06", Competencia: "2026-03",
+		CartaoID: &cartao, CategoriaID: &categoria.ID,
+	}); err != nil {
+		t.Fatalf("compra no cartão: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 9000, Data: "2026-03-07", Competencia: "2026-03", Status: "planned",
+		CartaoID: &cartao,
+	}); err != nil {
+		t.Fatalf("compra prevista: %v", err)
+	}
+	// Previsto: despesa na conta e receita extra.
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 30000, Data: "2026-03-15", Competencia: "2026-03", Status: "planned",
+		ContaID: &contaA.ID,
+	}); err != nil {
+		t.Fatalf("despesa prevista: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "income", Valor: 10000, Data: "2026-03-20", Competencia: "2026-03", Status: "planned",
+		ContaID: &contaA.ID,
+	}); err != nil {
+		t.Fatalf("receita prevista: %v", err)
+	}
+
+	resumo, err := svc.Resumo(ctx, userA, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo: %v", err)
+	}
+
+	// Realizado não mistura planned; transferência não entra.
+	querR := app.TotaisResumo{Income: 500000, Expense: 160000, Refund: 20000, Net: 360000}
+	if resumo.Realizado != querR {
+		t.Fatalf("realizado = %+v, quer %+v", resumo.Realizado, querR)
+	}
+	querP := app.TotaisResumo{Income: 10000, Expense: 39000, Net: -29000}
+	if resumo.Previsto != querP {
+		t.Fatalf("previsto = %+v, quer %+v", resumo.Previsto, querP)
+	}
+	if resumo.Salario != 510000 {
+		t.Fatalf("salário = %d, quer 510000", resumo.Salario)
+	}
+	if resumo.PercentualComprometido == nil || *resumo.PercentualComprometido <= 0 {
+		t.Fatalf("percentual comprometido = %v", resumo.PercentualComprometido)
+	}
+
+	if len(resumo.Categorias) != 1 || resumo.Categorias[0].Amount != 160000 {
+		t.Fatalf("categorias = %+v, quer só a de 160000", resumo.Categorias)
+	}
+	if len(resumo.Cartoes) != 1 || resumo.Cartoes[0].Limite != 100000 || resumo.Cartoes[0].Disponivel != 60000 {
+		t.Fatalf("cartões = %+v, quer limite 100000 e disponível 60000", resumo.Cartoes)
+	}
+	if len(resumo.Faturas) != 1 || resumo.Faturas[0].Total != 40000 || resumo.Faturas[0].EmAberto != 40000 {
+		t.Fatalf("faturas = %+v, quer total/em aberto 40000", resumo.Faturas)
+	}
+	if resumo.Faturas[0].ID == uuid.Nil {
+		t.Fatal("fatura sem id real: a linha precisa nascer sob demanda")
+	}
+	if resumo.Faturas[0].Status != "closed" {
+		t.Fatalf("status da fatura = %q, quer closed", resumo.Faturas[0].Status)
+	}
+	if len(resumo.Contas) != 2 {
+		t.Fatalf("contas = %+v, quer 2", resumo.Contas)
+	}
+	for _, c := range resumo.Contas {
+		switch c.ContaID {
+		case contaA.ID:
+			if c.Saldo != 360000 {
+				t.Fatalf("saldo da conta A = %d, quer 360000", c.Saldo)
+			}
+		case contaB.ID:
+			if c.Saldo != 50000 {
+				t.Fatalf("saldo da conta B = %d, quer 50000", c.Saldo)
+			}
+		default:
+			t.Fatalf("conta inesperada: %+v", c)
+		}
+	}
+
+	// RLS: o resumo de B não vê nada de A.
+	resumoB, err := svc.Resumo(ctx, userB, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo B: %v", err)
+	}
+	if resumoB.Realizado != (app.TotaisResumo{}) || len(resumoB.Contas) != 0 ||
+		len(resumoB.Cartoes) != 0 || len(resumoB.Faturas) != 0 || len(resumoB.Categorias) != 0 {
+		t.Fatalf("resumo de B vazou: %+v", resumoB)
+	}
+}
+
+func TestDashboardRecusaCompetenciaInvalida(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoDashboardService(amb.app)
+
+	if _, err := svc.Resumo(ctx, userA, "2026-3"); err == nil {
+		t.Fatal("competência fora de YYYY-MM deveria falhar")
+	}
+}
+
+// TestDashboardFaturaDoAdicionalVaiParaOTitular: R6 — a compra no adicional
+// entra consolidada na fatura do titular e não cria fatura para o adicional.
+func TestDashboardFaturaDoAdicionalVaiParaOTitular(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoDashboardService(amb.app).ComRelogio(func() time.Time {
+		return time.Date(2026, time.March, 25, 12, 0, 0, 0, time.UTC)
+	})
+	titular := cartaoComLimite(t, ctx, amb, userA, "Titular", 100000)
+	var adicional string
+	if err := amb.super.QueryRow(ctx, `
+		insert into app.cards (user_id, name, parent_card_id, credit_limit, closing_day, due_day)
+		values ($1, $2, $3, 50000, 20, 10) returning id::text`, userA, "Adicional", titular).Scan(&adicional); err != nil {
+		t.Fatalf("criar adicional: %v", err)
+	}
+	adicionalID := parseUUID(t, adicional)
+	if _, err := amb.transacoes().CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 30000, Data: "2026-03-06", Competencia: "2026-03",
+		CartaoID: &adicionalID,
+	}); err != nil {
+		t.Fatalf("compra no adicional: %v", err)
+	}
+
+	resumo, err := svc.Resumo(ctx, userA, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo: %v", err)
+	}
+	if len(resumo.Faturas) != 1 || resumo.Faturas[0].CartaoID != titular {
+		t.Fatalf("faturas = %+v, quer só a do titular", resumo.Faturas)
+	}
+	if resumo.Faturas[0].Total != 30000 || resumo.Faturas[0].TotalAdicionais != 30000 {
+		t.Fatalf("fatura = %+v, quer total/adicionais 30000", resumo.Faturas[0])
+	}
+	if resumo.Faturas[0].ID == uuid.Nil {
+		t.Fatal("fatura sem id real")
+	}
+	var faturasAdicional int
+	if err := amb.super.QueryRow(ctx,
+		`select count(*) from app.invoices where card_id = $1`, adicionalID).Scan(&faturasAdicional); err != nil {
+		t.Fatalf("contar faturas do adicional: %v", err)
+	}
+	if faturasAdicional != 0 {
+		t.Fatalf("faturas do adicional = %d, quer 0", faturasAdicional)
+	}
+
+	disponiveis := make(map[uuid.UUID]int64, len(resumo.Cartoes))
+	for _, c := range resumo.Cartoes {
+		disponiveis[c.CartaoID] = c.Disponivel
+	}
+	if disponiveis[titular] != 70000 || disponiveis[adicionalID] != 20000 {
+		t.Fatalf("disponíveis = %v, quer titular 70000 e adicional 20000", disponiveis)
+	}
+}
+
+// cartaoComLimite cria um cartão com limite conhecido para o dashboard.
+func cartaoComLimite(t *testing.T, ctx context.Context, amb *ambiente, userID string, nome string, limite int64) uuid.UUID {
+	t.Helper()
+	var id string
+	err := amb.super.QueryRow(ctx, `
+		insert into app.cards (user_id, name, credit_limit, closing_day, due_day)
+		values ($1, $2, $3, 20, 10) returning id::text`, userID, nome, limite).Scan(&id)
+	if err != nil {
+		t.Fatalf("criar cartão %q: %v", nome, err)
+	}
+	return parseUUID(t, id)
+}
