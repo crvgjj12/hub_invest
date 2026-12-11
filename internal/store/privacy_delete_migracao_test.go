@@ -79,10 +79,14 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 		t.Fatalf("grant hub_privacy_owner to hub_migrator (passo admin): %v", err)
 	}
 
-	// Desfaz a 00009, 00010 e 00011 aplicadas pelo superusuário e reaplica como hub_migrator.
+	// Desfaz a 00009 a 00012 aplicadas pelo superusuário e reaplica como hub_migrator.
 	// (A 00011 entra aqui: se ficar aplicada, o goose recusa 9 e 10 como fora de ordem.)
-	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10, 11)"); err != nil {
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10, 11, 12)"); err != nil {
 		t.Fatalf("reset das versões 9 e 10: %v", err)
+	}
+	// A 00012 (HX3-02) criou tabelas que o reapply recria: derruba para valer a ordem.
+	if _, err := amb.pool.Exec(ctx, "drop table if exists app.seasonal_expenses, app.budgets"); err != nil {
+		t.Fatalf("drop tabelas 00012: %v", err)
 	}
 	if _, err := amb.pool.Exec(ctx, "drop function if exists app.privacy_delete_my_account() cascade"); err != nil {
 		t.Fatalf("drop função: %v", err)

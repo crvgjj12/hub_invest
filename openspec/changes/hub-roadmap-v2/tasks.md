@@ -34,7 +34,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 ## HX3 — Orçamento por categoria
 - [x] HX3-00 (backend) contrato OpenAPI + stubs 501 + regras R1-R8 do épico
 - [x] HX3-01 (backend) regras puras no domínio
-- [ ] HX3-02 (backend) migration 00012, RLS e exclusão LGPD
+- [x] HX3-02 (backend) migration 00012, RLS e exclusão LGPD
 - [ ] HX3-03 (backend) queries sqlc + serviço do mês
 - [ ] HX3-04 (backend) API do mês, ano e preenchimento
 - [ ] HX3-05 (backend) sazonais e modelo 50/30/20 na API
