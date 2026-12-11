@@ -21,16 +21,17 @@ var Version = "dev"
 type Server struct {
 	// Serviços. Nil significa "ainda não ligado": as rotas respondem 501 em
 	// vez de fingir sucesso.
-	contas       ServicoDeContas
-	categorias   ServicoDeCategorias
-	transacoes   ServicoDeTransacoes
-	recorrencias ServicoDeRecorrencias
-	privacidade  ServicoDePrivacidade
-	cartoes      ServicoDeCartoes
-	faturas      ServicoDeFaturas
-	orcamento    ServicoDeOrcamento
-	sazonais     ServicoDeSazonais
-	metas        ServicoDeMetas
+	contas          ServicoDeContas
+	categorias      ServicoDeCategorias
+	transacoes      ServicoDeTransacoes
+	recorrencias    ServicoDeRecorrencias
+	privacidade     ServicoDePrivacidade
+	cartoes         ServicoDeCartoes
+	faturas         ServicoDeFaturas
+	orcamento       ServicoDeOrcamento
+	sazonais        ServicoDeSazonais
+	metas           ServicoDeMetas
+	regrasCategoria ServicoDeRegrasCategoria
 }
 
 // ServicoDeMetas é o contrato do serviço de metas (HX6-03/HX6-04).
@@ -186,6 +187,24 @@ func (s *Server) ComOrcamento(orcamento ServicoDeOrcamento) *Server {
 // rotas de sazonais respondem 501.
 func (s *Server) ComSazonais(sazonais ServicoDeSazonais) *Server {
 	s.sazonais = sazonais
+	return s
+}
+
+// ServicoDeRegrasCategoria é o contrato das regras de categorização (HX2).
+type ServicoDeRegrasCategoria interface {
+	Listar(ctx context.Context, userID string) ([]app.RegraCategoria, error)
+	Criar(ctx context.Context, userID string, in app.RegraEntrada) (*app.RegraCategoria, error)
+	Editar(ctx context.Context, userID string, id uuid.UUID, in app.RegraEdicao) (*app.RegraCategoria, error)
+	Apagar(ctx context.Context, userID string, id uuid.UUID) error
+	Sugestoes(ctx context.Context, userID string) ([]app.SugestaoRegra, error)
+	Dispensar(ctx context.Context, userID, padrao string, categoriaID uuid.UUID) error
+	VerificarDuplicadas(ctx context.Context, userID string, cand app.CandidatoDuplicado) ([]app.Transacao, error)
+}
+
+// ComRegrasCategoria anexa o serviço de regras (HX2). Sem ele, as rotas de
+// regra respondem 501.
+func (s *Server) ComRegrasCategoria(regras ServicoDeRegrasCategoria) *Server {
+	s.regrasCategoria = regras
 	return s
 }
 

@@ -104,36 +104,8 @@ func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, compete
 	notImplemented(w)
 }
 
-// HX2 (regras de categorização e duplicados): contrato da HX2-00; comportamento
-// nas HX2-01..04.
-
-func (s *Server) ListCategoryRules(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateCategoryRule(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) ListCategoryRuleSuggestions(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) DismissCategoryRuleSuggestion(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateCategoryRule(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteCategoryRule(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
+// HX2 (regras de categorização e duplicados): implementadas em
+// regras_categoria_handlers.go (HX2-04).
 
 // HX1 (lançamentos+): contrato da HX1-00; comportamento nas HX1-01..06.
 

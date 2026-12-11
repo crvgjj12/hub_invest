@@ -82,9 +82,9 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX2-01 (backend) regras e duplicados: funções puras no domínio
 - [ ] HX2-02 (backend) regras: migration 00016, RLS e queries sqlc
 - [x] HX2-03 (backend) regras: serviço, aplicação na criação e correções
-- [ ] HX2-04 (backend) regras: handlers HTTP (troca os 501)
+- [x] HX2-04 (backend) regras: handlers HTTP (troca os 501)
 - [x] HX2-05 (frontend) regras: tela /regras (lista, criar, apagar, sugestoes)
-- [x] HX2-06 (frontend) duplicados: aviso no formulario de transacao
+- [ ] HX2-06 (frontend) duplicados: aviso no formulario de transacao
 - [ ] HX2-07 (revisao) gate do épico Regras e duplicados (HX2, fila #824)
 
 ## HX1 — Lançamentos+
