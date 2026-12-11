@@ -14,6 +14,8 @@ import {
   type TransactionKind,
   type TransactionStatus,
 } from "./api";
+import { AttachmentsPanel } from "./AttachmentsPanel";
+import { BatchActions } from "./BatchActions";
 import { TransactionForm } from "./TransactionForm";
 import { TRANSACTION_KIND_LABELS, TRANSACTION_STATUS_LABELS } from "./labels";
 
@@ -25,6 +27,7 @@ export default function TransactionsPage() {
   const [kind, setKind] = useState<TransactionKind | "">("");
   const [status, setStatus] = useState<TransactionStatus | "">("");
   const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const competenciaRef = useRef<HTMLInputElement>(null);
 
   const query = useTransactionsQuery({ competencia, kind, status });
@@ -32,6 +35,26 @@ export default function TransactionsPage() {
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
   );
+
+  const allSelected = transactions.length > 0 && transactions.every((t) => selected.has(t.id));
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) transactions.forEach((t) => next.delete(t.id));
+      else transactions.forEach((t) => next.add(t.id));
+      return next;
+    });
+  }
 
   const hasFilters = Boolean(competencia || kind || status);
 
@@ -162,12 +185,29 @@ export default function TransactionsPage() {
           )}
 
           {transactions.length > 0 && (
+            <label className="flex items-center gap-2 text-sm text-fg">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={togglePage}
+                className="h-4 w-4"
+              />
+              Selecionar página
+            </label>
+          )}
+
+          {transactions.length > 0 && (
             <ul
               aria-label="Lista de transações"
               className="divide-y divide-border rounded-lg border border-border"
             >
               {transactions.map((tx) => (
-                <TransactionRow key={tx.id} transaction={tx} />
+                <TransactionRow
+                  key={tx.id}
+                  transaction={tx}
+                  selected={selected.has(tx.id)}
+                  onToggle={() => toggleOne(tx.id)}
+                />
               ))}
             </ul>
           )}
@@ -186,38 +226,72 @@ export default function TransactionsPage() {
           )}
         </CardContent>
       </Card>
+      {selected.size > 0 && (
+        <BatchActions selectedIds={[...selected]} onClear={() => setSelected(new Set())} />
+      )}
     </div>
   );
 }
 
-function TransactionRow({ transaction }: { transaction: Transaction }) {
+function TransactionRow({
+  transaction,
+  selected,
+  onToggle,
+}: {
+  transaction: Transaction;
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  const [showAttachments, setShowAttachments] = useState(false);
   const isPositive = transaction.kind === "income" || transaction.kind === "refund";
   const label = transaction.description?.trim() || TRANSACTION_KIND_LABELS[transaction.kind];
 
   return (
-    <li className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium text-fg">{label}</p>
-          <span className="rounded bg-surface-elevated px-2 py-0.5 text-xs text-muted">
-            {TRANSACTION_KIND_LABELS[transaction.kind]}
-          </span>
-          <span className="rounded bg-surface-elevated px-2 py-0.5 text-xs text-muted">
-            {TRANSACTION_STATUS_LABELS[transaction.status]}
-          </span>
+    <li className="space-y-3 p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggle}
+            aria-label={`Selecionar ${label}`}
+            className="mt-1 h-4 w-4"
+          />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium text-fg">{label}</p>
+              <span className="rounded bg-surface-elevated px-2 py-0.5 text-xs text-muted">
+                {TRANSACTION_KIND_LABELS[transaction.kind]}
+              </span>
+              <span className="rounded bg-surface-elevated px-2 py-0.5 text-xs text-muted">
+                {TRANSACTION_STATUS_LABELS[transaction.status]}
+              </span>
+            </div>
+            <p className="text-xs text-muted">
+              Data: {transaction.date} · Competência: {transaction.competencia}
+            </p>
+          </div>
         </div>
-        <p className="text-xs text-muted">
-          Data: {transaction.date} · Competência: {transaction.competencia}
-        </p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showAttachments}
+            onClick={() => setShowAttachments((v) => !v)}
+          >
+            Anexos<span className="sr-only"> de {label}</span>
+          </Button>
+          <div
+            className={cn(
+              "text-sm font-semibold tabular-nums sm:text-right",
+              isPositive ? "text-success" : "text-fg",
+            )}
+          >
+            <MoneyValue cents={transaction.amount} />
+          </div>
+        </div>
       </div>
-      <div
-        className={cn(
-          "text-sm font-semibold tabular-nums sm:text-right",
-          isPositive ? "text-success" : "text-fg",
-        )}
-      >
-        <MoneyValue cents={transaction.amount} />
-      </div>
+      {showAttachments && <AttachmentsPanel transactionId={transaction.id} />}
     </li>
   );
 }
