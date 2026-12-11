@@ -56,7 +56,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 
 ## HX6 — Metas e reserva de emergência
 - [x] HX6-00 (backend) metas e reserva - contrato OpenAPI + stubs 501 + regras R1-R8
-- [ ] HX6-01 (backend) metas - regras puras no domínio
+- [x] HX6-01 (backend) metas - regras puras no domínio
 - [ ] HX6-02 (backend) metas - migration 00014, RLS e queries sqlc
 - [ ] HX6-03 (backend) metas - serviço CRUD e contribuições atômicas
 - [ ] HX6-04 (backend) metas - reserva 6m, arredondamento e sugestões
