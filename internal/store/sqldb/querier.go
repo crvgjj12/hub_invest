@@ -16,6 +16,8 @@ type Querier interface {
 	// subtrai, estorno soma; transferencia sai da origem e entra no destino.
 	// Nunca gravado em coluna: saldo em coluna vira duas verdades.
 	AccountBalance(ctx context.Context, accountID pgtype.UUID) (int64, error)
+	// O limiar avisado so sobe: `greatest` ignora um valor menor que o gravado.
+	AckBudget(ctx context.Context, arg AckBudgetParams) (AckBudgetRow, error)
 	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
 	// mês da competência (28/29 em fevereiro, 30 em abril).
 	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
@@ -66,6 +68,11 @@ type Querier interface {
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
 	ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, error)
+	// R1: gasto = despesas (`expense`) menos estornos (`refund`) lancados (`posted`),
+	// nao excluidos, da competencia, na categoria orcada OU em filha direta dela.
+	// Transferencia e pagamento de fatura (kind `transfer`) nao entram. O piso 0 e
+	// aplicado no Go. So devolve pares (categoria orcada, competencia) com orcamento.
+	GastoPorCategoria(ctx context.Context, arg GastoPorCategoriaParams) ([]GastoPorCategoriaRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
@@ -99,6 +106,9 @@ type Querier interface {
 	// item da página anterior; `limite` nunca passa de 200 (validado na aplicação
 	// e refletido no contrato).
 	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error)
+	// Orcamentos vivos entre duas competencias (inclusive), com o nome da categoria.
+	// Texto YYYY-MM ordena igual ao calendario.
+	ListBudgetsRange(ctx context.Context, arg ListBudgetsRangeParams) ([]ListBudgetsRangeRow, error)
 	// Lançamentos não excluídos dos cartões informados, inclusive os pagamentos de
 	// fatura (transfer com card_id). Base do total, do pago e do limite.
 	ListCardTransactions(ctx context.Context, cardIds []uuid.UUID) ([]ListCardTransactionsRow, error)
@@ -119,6 +129,8 @@ type Querier interface {
 	ListInvoicesByCard(ctx context.Context, arg ListInvoicesByCardParams) ([]AppInvoice, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
 	ListRecurrences(ctx context.Context, arg ListRecurrencesParams) ([]ListRecurrencesRow, error)
+	// R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
+	ListSeasonalForMonth(ctx context.Context, competencia string) ([]ListSeasonalForMonthRow, error)
 	// Transações.
 	//
 	// O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
@@ -141,10 +153,14 @@ type Querier interface {
 	// e tentam criar as mesmas ocorrências (o índice único barra, mas o erro subiria
 	// como 500 em vez de idempotência).
 	ObterRecorrenciaParaAtualizar(ctx context.Context, id uuid.UUID) (AppRecurrence, error)
+	// R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
+	RendaDoMes(ctx context.Context, competencia string) (int64, error)
 	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
 	// continua ocupando o teto da série e não pode ser recriada.
 	ResumoOcorrencias(ctx context.Context, recurrenceID pgtype.UUID) (ResumoOcorrenciasRow, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
+	// Exclusao logica (R8): hub_app nao tem DELETE.
+	SoftDeleteBudget(ctx context.Context, arg SoftDeleteBudgetParams) (int64, error)
 	SoftDeleteCard(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
@@ -167,6 +183,13 @@ type Querier interface {
 	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
 	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)
+	// Orcamento mensal por categoria (HX3-03).
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
+	// Um orcamento por (usuario, categoria, competencia) vivo (R2). Regravar o mes
+	// troca valor e rollover e preserva o `alerted_threshold` ja avisado.
+	UpsertBudget(ctx context.Context, arg UpsertBudgetParams) (UpsertBudgetRow, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 

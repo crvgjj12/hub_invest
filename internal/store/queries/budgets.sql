@@ -1,0 +1,84 @@
+-- Orcamento mensal por categoria (HX3-03).
+--
+-- Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+-- e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
+
+-- name: UpsertBudget :one
+-- Um orcamento por (usuario, categoria, competencia) vivo (R2). Regravar o mes
+-- troca valor e rollover e preserva o `alerted_threshold` ja avisado.
+insert into app.budgets (user_id, category_id, competencia, amount, rollover)
+values ($1, $2, $3, $4, $5)
+on conflict (user_id, category_id, competencia) where deleted_at is null
+do update set amount = excluded.amount,
+              rollover = excluded.rollover,
+              updated_at = now()
+returning id, user_id, category_id, competencia, amount, rollover, alerted_threshold,
+          created_at, updated_at;
+
+-- name: SoftDeleteBudget :execrows
+-- Exclusao logica (R8): hub_app nao tem DELETE.
+update app.budgets
+set deleted_at = now(), updated_at = now()
+where category_id = $1 and competencia = $2 and deleted_at is null;
+
+-- name: ListBudgetsRange :many
+-- Orcamentos vivos entre duas competencias (inclusive), com o nome da categoria.
+-- Texto YYYY-MM ordena igual ao calendario.
+select b.id, b.category_id, c.name as category_name, b.competencia, b.amount,
+       b.rollover, b.alerted_threshold
+from app.budgets b
+join app.categories c on c.id = b.category_id and c.user_id = b.user_id
+where b.deleted_at is null
+  and b.competencia between sqlc.arg('de')::text and sqlc.arg('ate')::text
+order by b.competencia, c.name, b.id;
+
+-- name: GastoPorCategoria :many
+-- R1: gasto = despesas (`expense`) menos estornos (`refund`) lancados (`posted`),
+-- nao excluidos, da competencia, na categoria orcada OU em filha direta dela.
+-- Transferencia e pagamento de fatura (kind `transfer`) nao entram. O piso 0 e
+-- aplicado no Go. So devolve pares (categoria orcada, competencia) com orcamento.
+select b.category_id, t.competencia,
+       coalesce(sum(case t.kind when 'expense' then t.amount
+                                when 'refund' then -t.amount
+                                else 0 end), 0)::bigint as gasto
+from app.budgets b
+join app.categories c
+  on c.user_id = b.user_id
+ and (c.id = b.category_id or c.parent_id = b.category_id)
+join app.transactions t
+  on t.user_id = b.user_id
+ and t.category_id = c.id
+ and t.competencia = b.competencia
+where b.deleted_at is null
+  and b.competencia between sqlc.arg('de')::text and sqlc.arg('ate')::text
+  and t.deleted_at is null
+  and t.status = 'posted'
+  and t.kind in ('expense', 'refund')
+group by b.category_id, t.competencia;
+
+-- name: RendaDoMes :one
+-- R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
+select coalesce(sum(amount), 0)::bigint as renda
+from app.transactions
+where kind = 'income'
+  and status in ('posted', 'planned')
+  and deleted_at is null
+  and competencia = $1;
+
+-- name: AckBudget :one
+-- O limiar avisado so sobe: `greatest` ignora um valor menor que o gravado.
+update app.budgets
+set alerted_threshold = greatest(alerted_threshold, sqlc.arg('limiar')::int),
+    updated_at = now()
+where category_id = sqlc.arg('category_id') and competencia = sqlc.arg('competencia')
+  and deleted_at is null
+returning id, alerted_threshold;
+
+-- name: ListSeasonalForMonth :many
+-- R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
+select id, name, category_id, amount, inicio, vencimento
+from app.seasonal_expenses
+where deleted_at is null
+  and inicio <= sqlc.arg('competencia')::text
+  and vencimento >= sqlc.arg('competencia')::text
+order by name, id;

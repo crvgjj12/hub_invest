@@ -24,6 +24,19 @@ type AppAccount struct {
 	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppBudget struct {
+	ID               uuid.UUID          `json:"id"`
+	UserID           uuid.UUID          `json:"user_id"`
+	CategoryID       uuid.UUID          `json:"category_id"`
+	Competencia      string             `json:"competencia"`
+	Amount           int64              `json:"amount"`
+	Rollover         bool               `json:"rollover"`
+	AlertedThreshold int32              `json:"alerted_threshold"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AppCard struct {
 	ID               uuid.UUID          `json:"id"`
 	UserID           uuid.UUID          `json:"user_id"`
@@ -112,6 +125,19 @@ type AppRecurrence struct {
 	CreatedAt   time.Time          `json:"created_at"`
 	UpdatedAt   time.Time          `json:"updated_at"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type AppSeasonalExpense struct {
+	ID         uuid.UUID          `json:"id"`
+	UserID     uuid.UUID          `json:"user_id"`
+	CategoryID uuid.UUID          `json:"category_id"`
+	Name       string             `json:"name"`
+	Amount     int64              `json:"amount"`
+	Inicio     string             `json:"inicio"`
+	Vencimento string             `json:"vencimento"`
+	CreatedAt  time.Time          `json:"created_at"`
+	UpdatedAt  time.Time          `json:"updated_at"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type AppTransaction struct {

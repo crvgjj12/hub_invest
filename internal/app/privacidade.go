@@ -50,6 +50,30 @@ type RecorrenciaExport struct {
 	ExcluidaEm        *time.Time
 }
 
+// OrcamentoExport representa um orçamento mensal para exportação LGPD.
+type OrcamentoExport struct {
+	ID            uuid.UUID
+	CategoriaID   uuid.UUID
+	Competencia   string
+	Valor         int64
+	Rollover      bool
+	LimiarAvisado int
+	CriadoEm      time.Time
+	AtualizadoEm  time.Time
+}
+
+// SazonalExport representa uma despesa sazonal para exportação LGPD.
+type SazonalExport struct {
+	ID           uuid.UUID
+	Nome         string
+	CategoriaID  uuid.UUID
+	Valor        int64
+	Inicio       string
+	Vencimento   string
+	CriadaEm     time.Time
+	AtualizadaEm time.Time
+}
+
 // ExportacaoDados reúne todos os dados do usuário no schema app.
 type ExportacaoDados struct {
 	Versao       string
@@ -59,6 +83,8 @@ type ExportacaoDados struct {
 	Transacoes   []Transacao
 	Cartoes      []Cartao
 	Recorrencias []RecorrenciaExport
+	Orcamentos   []OrcamentoExport
+	Sazonais     []SazonalExport
 }
 
 // PrivacidadeService implementa exportação e exclusão LGPD.
@@ -81,6 +107,8 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		Transacoes:   make([]Transacao, 0),
 		Cartoes:      make([]Cartao, 0),
 		Recorrencias: make([]RecorrenciaExport, 0),
+		Orcamentos:   make([]OrcamentoExport, 0),
+		Sazonais:     make([]SazonalExport, 0),
 	}
 
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -98,6 +126,12 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.Recorrencias, err = listarRecorrenciasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Orcamentos, err = listarOrcamentosExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Sazonais, err = listarSazonaisExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil
@@ -170,10 +204,10 @@ func listarTransacoesExport(ctx context.Context, tx pgx.Tx) ([]Transacao, error)
 	rows, err := tx.Query(ctx, `
 		select id, account_id, card_id, category_id, transfer_account_id, invoice_id,
 		       refund_of_id, recurrence_id, installment_plan_id,
-		       kind, status, amount, date, competencia, description, created_at, updated_at
+		       kind, status, amount, occurred_on, competencia, description, created_at, updated_at
 		from app.transactions
 		where deleted_at is null
-		order by date, id
+		order by occurred_on, id
 	`)
 	if err != nil {
 		return nil, err
@@ -245,6 +279,54 @@ func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]RecorrenciaExpo
 			return nil, err
 		}
 		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+func listarOrcamentosExport(ctx context.Context, tx pgx.Tx) ([]OrcamentoExport, error) {
+	rows, err := tx.Query(ctx, `
+		select id, category_id, competencia, amount, rollover, alerted_threshold, created_at, updated_at
+		from app.budgets
+		where deleted_at is null
+		order by competencia, created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]OrcamentoExport, 0)
+	for rows.Next() {
+		var o OrcamentoExport
+		if err := rows.Scan(&o.ID, &o.CategoriaID, &o.Competencia, &o.Valor, &o.Rollover,
+			&o.LimiarAvisado, &o.CriadoEm, &o.AtualizadoEm); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+func listarSazonaisExport(ctx context.Context, tx pgx.Tx) ([]SazonalExport, error) {
+	rows, err := tx.Query(ctx, `
+		select id, name, category_id, amount, inicio, vencimento, created_at, updated_at
+		from app.seasonal_expenses
+		where deleted_at is null
+		order by created_at, id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]SazonalExport, 0)
+	for rows.Next() {
+		var z SazonalExport
+		if err := rows.Scan(&z.ID, &z.Nome, &z.CategoriaID, &z.Valor, &z.Inicio, &z.Vencimento,
+			&z.CriadaEm, &z.AtualizadaEm); err != nil {
+			return nil, err
+		}
+		out = append(out, z)
 	}
 	return out, rows.Err()
 }
