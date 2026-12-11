@@ -59,6 +59,17 @@ func rotasDeDados() [][2]string {
 		{http.MethodPost, "/api/v1/import/legacy/commit"},
 		{http.MethodGet, "/api/v1/privacy/export"},
 		{http.MethodDelete, "/api/v1/privacy/account"},
+		{http.MethodGet, "/api/v1/budgets?competencia=2026-03"},
+		{http.MethodGet, "/api/v1/budgets/year?ano=2026"},
+		{http.MethodPost, "/api/v1/budgets/fill"},
+		{http.MethodGet, "/api/v1/budgets/2026-03/model-50-30-20"},
+		{http.MethodPut, "/api/v1/budgets/2026-03/11111111-1111-1111-1111-111111111111"},
+		{http.MethodDelete, "/api/v1/budgets/2026-03/11111111-1111-1111-1111-111111111111"},
+		{http.MethodPost, "/api/v1/budgets/2026-03/11111111-1111-1111-1111-111111111111/ack"},
+		{http.MethodGet, "/api/v1/seasonal-expenses"},
+		{http.MethodPost, "/api/v1/seasonal-expenses"},
+		{http.MethodPatch, "/api/v1/seasonal-expenses/11111111-1111-1111-1111-111111111111"},
+		{http.MethodDelete, "/api/v1/seasonal-expenses/11111111-1111-1111-1111-111111111111"},
 	}
 }
 
@@ -85,10 +96,10 @@ func TestTodaRotaDeDadosExigeAutenticacao(t *testing.T) {
 }
 
 // TestContratoTemTodasAsRotas garante que o teste acima não fica devendo
-// nenhuma rota publicada no contrato. 37 rotas /api/v1 (mais health e config).
+// nenhuma rota publicada no contrato. 48 rotas /api/v1 (mais health e config).
 func TestContratoTemTodasAsRotas(t *testing.T) {
-	if n := len(rotasDeDados()); n != 37 {
-		t.Fatalf("esperava 37 rotas de dados, achei %d", n)
+	if n := len(rotasDeDados()); n != 48 {
+		t.Fatalf("esperava 48 rotas de dados, achei %d", n)
 	}
 }
 
