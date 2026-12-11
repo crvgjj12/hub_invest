@@ -381,6 +381,63 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for HistoryInsightTipo.
+const (
+	Negativo HistoryInsightTipo = "negativo"
+	Neutro   HistoryInsightTipo = "neutro"
+	Positivo HistoryInsightTipo = "positivo"
+)
+
+// Valid indicates whether the value is a known member of the HistoryInsightTipo enum.
+func (e HistoryInsightTipo) Valid() bool {
+	switch e {
+	case Negativo:
+		return true
+	case Neutro:
+		return true
+	case Positivo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportFormat.
+const (
+	Csv ImportFormat = "csv"
+	Ofx ImportFormat = "ofx"
+)
+
+// Valid indicates whether the value is a known member of the ImportFormat enum.
+func (e ImportFormat) Valid() bool {
+	switch e {
+	case Csv:
+		return true
+	case Ofx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTargetKind.
+const (
+	ImportTargetKindAccount ImportTargetKind = "account"
+	ImportTargetKindCard    ImportTargetKind = "card"
+)
+
+// Valid indicates whether the value is a known member of the ImportTargetKind enum.
+func (e ImportTargetKind) Valid() bool {
+	switch e {
+	case ImportTargetKindAccount:
+		return true
+	case ImportTargetKindCard:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvoiceStatus.
 const (
 	Closed InvoiceStatus = "closed"
@@ -964,6 +1021,20 @@ type ChargesInput struct {
 // Examples: 2026-03
 type Competencia = string
 
+// ConfirmItem defines model for ConfirmItem.
+type ConfirmItem struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount      Cents            `json:"amount"`
+	CategoryId  *Uuid            `json:"categoryId,omitempty"`
+	Description string           `json:"description"`
+	Fitid       *string          `json:"fitid,omitempty"`
+	Kind        *TransactionKind `json:"kind,omitempty"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn Data `json:"occurredOn"`
+}
+
 // Dashboard defines model for Dashboard.
 type Dashboard struct {
 	Accounts       []AccountSummary `json:"accounts"`
@@ -1216,6 +1287,152 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// HistoryInsight defines model for HistoryInsight.
+type HistoryInsight struct {
+	// Code Código estável da regra local que gerou a frase.
+	Code  string              `json:"code"`
+	Texto string              `json:"texto"`
+	Tipo  *HistoryInsightTipo `json:"tipo,omitempty"`
+}
+
+// HistoryInsightTipo defines model for HistoryInsight.Tipo.
+type HistoryInsightTipo string
+
+// HistoryMonth defines model for HistoryMonth.
+type HistoryMonth struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// Despesas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Despesas Cents `json:"despesas"`
+
+	// Receitas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Receitas Cents `json:"receitas"`
+
+	// Saldo Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Saldo         Cents           `json:"saldo"`
+	TopCategorias []CategoryTotal `json:"topCategorias"`
+}
+
+// HistoryTimeline defines model for HistoryTimeline.
+type HistoryTimeline struct {
+	Months []HistoryMonth `json:"months"`
+}
+
+// ImportBatch defines model for ImportBatch.
+type ImportBatch struct {
+	CreatedAt      Timestamp        `json:"createdAt"`
+	DuplicateCount *int             `json:"duplicateCount,omitempty"`
+	FileName       string           `json:"fileName"`
+	Format         ImportFormat     `json:"format"`
+	Id             Uuid             `json:"id"`
+	ItemCount      int              `json:"itemCount"`
+	ProfileId      *Uuid            `json:"profileId,omitempty"`
+	TargetId       Uuid             `json:"targetId"`
+	TargetKind     ImportTargetKind `json:"targetKind"`
+	UndoneAt       *Timestamp       `json:"undoneAt,omitempty"`
+}
+
+// ImportBatchPage defines model for ImportBatchPage.
+type ImportBatchPage struct {
+	Items []ImportBatch `json:"items"`
+	Page  *PageMeta     `json:"page,omitempty"`
+}
+
+// ImportConfirmInput defines model for ImportConfirmInput.
+type ImportConfirmInput struct {
+	FileName   string           `json:"fileName"`
+	Format     ImportFormat     `json:"format"`
+	Itens      []ConfirmItem    `json:"itens"`
+	ProfileId  *Uuid            `json:"profileId,omitempty"`
+	TargetId   Uuid             `json:"targetId"`
+	TargetKind ImportTargetKind `json:"targetKind"`
+}
+
+// ImportFormat defines model for ImportFormat.
+type ImportFormat string
+
+// ImportPreview defines model for ImportPreview.
+type ImportPreview struct {
+	// FileHash SHA-256 do arquivo enviado, sem guardar o conteúdo.
+	FileHash string               `json:"fileHash"`
+	Format   ImportFormat         `json:"format"`
+	Linhas   []PreviewLine        `json:"linhas"`
+	Resumo   ImportPreviewSummary `json:"resumo"`
+}
+
+// ImportPreviewInput defines model for ImportPreviewInput.
+type ImportPreviewInput struct {
+	ContentText string           `json:"contentText"`
+	FileName    string           `json:"fileName"`
+	Format      ImportFormat     `json:"format"`
+	ProfileId   *Uuid            `json:"profileId,omitempty"`
+	TargetId    Uuid             `json:"targetId"`
+	TargetKind  ImportTargetKind `json:"targetKind"`
+}
+
+// ImportPreviewSummary defines model for ImportPreviewSummary.
+type ImportPreviewSummary struct {
+	AvisosManuais int `json:"avisosManuais"`
+	Duplicadas    int `json:"duplicadas"`
+	Novas         int `json:"novas"`
+}
+
+// ImportProfile defines model for ImportProfile.
+type ImportProfile struct {
+	AmountColumn *string   `json:"amountColumn,omitempty"`
+	CreatedAt    Timestamp `json:"createdAt"`
+	DateColumn   *string   `json:"dateColumn,omitempty"`
+
+	// Delimiter Separador de colunas do CSV (padrão `;`).
+	Delimiter         *string      `json:"delimiter,omitempty"`
+	DescriptionColumn *string      `json:"descriptionColumn,omitempty"`
+	FitidColumn       *string      `json:"fitidColumn,omitempty"`
+	Format            ImportFormat `json:"format"`
+	Id                Uuid         `json:"id"`
+	KindColumn        *string      `json:"kindColumn,omitempty"`
+	Name              string       `json:"name"`
+	SkipRows          *int         `json:"skipRows,omitempty"`
+}
+
+// ImportProfileCreate defines model for ImportProfileCreate.
+type ImportProfileCreate struct {
+	AmountColumn      *string      `json:"amountColumn,omitempty"`
+	DateColumn        *string      `json:"dateColumn,omitempty"`
+	Delimiter         *string      `json:"delimiter,omitempty"`
+	DescriptionColumn *string      `json:"descriptionColumn,omitempty"`
+	FitidColumn       *string      `json:"fitidColumn,omitempty"`
+	Format            ImportFormat `json:"format"`
+	KindColumn        *string      `json:"kindColumn,omitempty"`
+	Name              string       `json:"name"`
+	SkipRows          *int         `json:"skipRows,omitempty"`
+}
+
+// ImportProfileList defines model for ImportProfileList.
+type ImportProfileList struct {
+	Itens []ImportProfile `json:"itens"`
+}
+
+// ImportProfileUpdate defines model for ImportProfileUpdate.
+type ImportProfileUpdate struct {
+	AmountColumn      *string `json:"amountColumn,omitempty"`
+	DateColumn        *string `json:"dateColumn,omitempty"`
+	Delimiter         *string `json:"delimiter,omitempty"`
+	DescriptionColumn *string `json:"descriptionColumn,omitempty"`
+	FitidColumn       *string `json:"fitidColumn,omitempty"`
+	KindColumn        *string `json:"kindColumn,omitempty"`
+	Name              *string `json:"name,omitempty"`
+	SkipRows          *int    `json:"skipRows,omitempty"`
+}
+
+// ImportTargetKind defines model for ImportTargetKind.
+type ImportTargetKind string
+
 // InstallmentCreate Gera N transações em faturas consecutivas. `startNumber` permite
 // registrar de k/N em diante.
 type InstallmentCreate struct {
@@ -1406,12 +1623,75 @@ type LegacyImportTotal struct {
 	Problema int    `json:"problema"`
 }
 
+// MonthAverage defines model for MonthAverage.
+type MonthAverage struct {
+	// Despesas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Despesas Cents `json:"despesas"`
+
+	// Receitas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Receitas Cents `json:"receitas"`
+}
+
+// MonthComparison defines model for MonthComparison.
+type MonthComparison struct {
+	// DespesasBp Variação de despesas vs mês anterior, em basis points.
+	DespesasBp int `json:"despesasBp"`
+
+	// ReceitasBp Variação de receitas vs mês anterior, em basis points.
+	ReceitasBp int `json:"receitasBp"`
+}
+
+// MonthSummary defines model for MonthSummary.
+type MonthSummary struct {
+	ComparacaoMesAnterior MonthComparison `json:"comparacaoMesAnterior"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// Despesas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Despesas     Cents            `json:"despesas"`
+	Insights     []HistoryInsight `json:"insights"`
+	Media3Meses  MonthAverage     `json:"media3Meses"`
+	PorCategoria []CategoryTotal  `json:"porCategoria"`
+
+	// Receitas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Receitas Cents `json:"receitas"`
+
+	// Sobra Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Sobra Cents `json:"sobra"`
+}
+
 // PageMeta defines model for PageMeta.
 type PageMeta struct {
 	HasMore *bool `json:"hasMore,omitempty"`
 
 	// NextCursor Cursor da próxima página; ausente na última.
 	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// PreviewLine defines model for PreviewLine.
+type PreviewLine struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount        Cents            `json:"amount"`
+	CategoryId    *Uuid            `json:"categoryId,omitempty"`
+	Description   string           `json:"description"`
+	Duplicate     bool             `json:"duplicate"`
+	Fitid         *string          `json:"fitid,omitempty"`
+	Kind          *TransactionKind `json:"kind,omitempty"`
+	LineNumber    int              `json:"lineNumber"`
+	ManualWarning bool             `json:"manualWarning"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn          Data  `json:"occurredOn"`
+	SuggestedCategoryId *Uuid `json:"suggestedCategoryId,omitempty"`
 }
 
 // PublicConfig defines model for PublicConfig.
@@ -1757,6 +2037,14 @@ type GetGoalSuggestionsParams struct {
 	Competencia Competencia `form:"competencia" json:"competencia"`
 }
 
+// GetHistoryTimelineParams defines parameters for GetHistoryTimeline.
+type GetHistoryTimelineParams struct {
+	From      Competencia `form:"from" json:"from"`
+	To        Competencia `form:"to" json:"to"`
+	AccountId *Uuid       `form:"accountId,omitempty" json:"accountId,omitempty"`
+	CardId    *Uuid       `form:"cardId,omitempty" json:"cardId,omitempty"`
+}
+
 // PreviewLegacyImportParams defines parameters for PreviewLegacyImport.
 type PreviewLegacyImportParams struct {
 	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
@@ -1769,6 +2057,15 @@ type CommitLegacyImportParams struct {
 	// IdempotencyKey Chave única por operação. Repetir a chamada com a mesma chave não
 	// repete o efeito.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListImportBatchesParams defines parameters for ListImportBatches.
+type ListImportBatchesParams struct {
+	// Cursor Cursor opaco da página anterior.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Itens por página. Máximo 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // DeleteUserDataParams defines parameters for DeleteUserData.
@@ -1876,6 +2173,18 @@ type PreviewLegacyImportJSONRequestBody = LegacyImportRequest
 
 // CommitLegacyImportJSONRequestBody defines body for CommitLegacyImport for application/json ContentType.
 type CommitLegacyImportJSONRequestBody = LegacyImportRequest
+
+// ConfirmImportJSONRequestBody defines body for ConfirmImport for application/json ContentType.
+type ConfirmImportJSONRequestBody = ImportConfirmInput
+
+// PreviewImportJSONRequestBody defines body for PreviewImport for application/json ContentType.
+type PreviewImportJSONRequestBody = ImportPreviewInput
+
+// CreateImportProfileJSONRequestBody defines body for CreateImportProfile for application/json ContentType.
+type CreateImportProfileJSONRequestBody = ImportProfileCreate
+
+// UpdateImportProfileJSONRequestBody defines body for UpdateImportProfile for application/json ContentType.
+type UpdateImportProfileJSONRequestBody = ImportProfileUpdate
 
 // CreateInstallmentsJSONRequestBody defines body for CreateInstallments for application/json ContentType.
 type CreateInstallmentsJSONRequestBody = InstallmentCreate
@@ -2038,12 +2347,42 @@ type ServerInterface interface {
 	// CreateGoalContribution Registra aporte, resgate ou arredondamento em uma meta
 	// (POST /api/v1/goals/{id}/contributions)
 	CreateGoalContribution(w http.ResponseWriter, r *http.Request, id Id)
+	// GetHistoryTimeline Linha do tempo mensal consolidada
+	// (GET /api/v1/history/months)
+	GetHistoryTimeline(w http.ResponseWriter, r *http.Request, params GetHistoryTimelineParams)
+	// GetMonthSummary Resumo e insights locais de um mês
+	// (GET /api/v1/history/months/{competencia}/summary)
+	GetMonthSummary(w http.ResponseWriter, r *http.Request, competencia Competencia)
 	// PreviewLegacyImport Pré-visualização da importação do HTML antigo
 	// (POST /api/v1/import/legacy)
 	PreviewLegacyImport(w http.ResponseWriter, r *http.Request, params PreviewLegacyImportParams)
 	// CommitLegacyImport Grava a importação do HTML antigo
 	// (POST /api/v1/import/legacy/commit)
 	CommitLegacyImport(w http.ResponseWriter, r *http.Request, params CommitLegacyImportParams)
+	// ListImportBatches Lista os lotes de importação
+	// (GET /api/v1/imports/batches)
+	ListImportBatches(w http.ResponseWriter, r *http.Request, params ListImportBatchesParams)
+	// UndoImportBatch Desfaz um lote importado
+	// (POST /api/v1/imports/batches/{id}/undo)
+	UndoImportBatch(w http.ResponseWriter, r *http.Request, id Id)
+	// ConfirmImport Confirma o lote importado
+	// (POST /api/v1/imports/confirm)
+	ConfirmImport(w http.ResponseWriter, r *http.Request)
+	// PreviewImport Prévia de um extrato OFX/CSV sem gravar nada
+	// (POST /api/v1/imports/preview)
+	PreviewImport(w http.ResponseWriter, r *http.Request)
+	// ListImportProfiles Lista perfis de colunas CSV salvos
+	// (GET /api/v1/imports/profiles)
+	ListImportProfiles(w http.ResponseWriter, r *http.Request)
+	// CreateImportProfile Salva um perfil de colunas CSV
+	// (POST /api/v1/imports/profiles)
+	CreateImportProfile(w http.ResponseWriter, r *http.Request)
+	// DeleteImportProfile Apaga um perfil de colunas CSV
+	// (DELETE /api/v1/imports/profiles/{id})
+	DeleteImportProfile(w http.ResponseWriter, r *http.Request, id Id)
+	// UpdateImportProfile Edita um perfil de colunas CSV
+	// (PATCH /api/v1/imports/profiles/{id})
+	UpdateImportProfile(w http.ResponseWriter, r *http.Request, id Id)
 	// CreateInstallments Cria compra parcelada
 	// (POST /api/v1/installments)
 	CreateInstallments(w http.ResponseWriter, r *http.Request)
@@ -3302,6 +3641,104 @@ func (siw *ServerInterfaceWrapper) CreateGoalContribution(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// GetHistoryTimeline operation middleware
+func (siw *ServerInterfaceWrapper) GetHistoryTimeline(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHistoryTimelineParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "accountId", r.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "accountId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cardId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cardId", r.URL.Query(), &params.CardId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cardId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cardId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHistoryTimeline(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMonthSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetMonthSummary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "competencia" -------------
+	var competencia Competencia
+
+	err = runtime.BindStyledParameterWithOptions("simple", "competencia", r.PathValue("competencia"), &competencia, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMonthSummary(w, r, competencia)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewLegacyImport operation middleware
 func (siw *ServerInterfaceWrapper) PreviewLegacyImport(w http.ResponseWriter, r *http.Request) {
 
@@ -3383,6 +3820,186 @@ func (siw *ServerInterfaceWrapper) CommitLegacyImport(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CommitLegacyImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListImportBatches operation middleware
+func (siw *ServerInterfaceWrapper) ListImportBatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListImportBatchesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListImportBatches(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoImportBatch operation middleware
+func (siw *ServerInterfaceWrapper) UndoImportBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoImportBatch(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmImport operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmImport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmImport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewImport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewImport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListImportProfiles operation middleware
+func (siw *ServerInterfaceWrapper) ListImportProfiles(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListImportProfiles(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateImportProfile operation middleware
+func (siw *ServerInterfaceWrapper) CreateImportProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateImportProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteImportProfile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteImportProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteImportProfile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateImportProfile operation middleware
+func (siw *ServerInterfaceWrapper) UpdateImportProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateImportProfile(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4239,6 +4856,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/goals/{id}", wrapper.UpdateGoal)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/goals/{id}/contributions", wrapper.ListGoalContributions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/goals/{id}/contributions", wrapper.CreateGoalContribution)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/imports/profiles", wrapper.ListImportProfiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/imports/profiles", wrapper.CreateImportProfile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/imports/profiles/{id}", wrapper.DeleteImportProfile)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/imports/profiles/{id}", wrapper.UpdateImportProfile)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/imports/preview", wrapper.PreviewImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/imports/confirm", wrapper.ConfirmImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/imports/batches", wrapper.ListImportBatches)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/imports/batches/{id}/undo", wrapper.UndoImportBatch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/history/months", wrapper.GetHistoryTimeline)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/history/months/{competencia}/summary", wrapper.GetMonthSummary)
 
 	return m
 }

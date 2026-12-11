@@ -64,3 +64,17 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX6-06 (frontend) metas - tela /metas (lista, cofrinhos e marcos)
 - [ ] HX6-07 (frontend) metas - reserva, arredondamento e formulários na tela
 - [ ] HX6-08 (revisao) gate do épico Metas e reserva (HX6, fila #822)
+
+## HX12 — Importar extratos e Histórico
+- [x] HX12-00 (backend) extratos e histórico - contrato OpenAPI + stubs 501 + regras R1-R8
+- [ ] HX12-01 (backend) extratos - migration 00015, RLS e queries sqlc
+- [ ] HX12-02 (backend) extratos - parser OFX (SGML e XML) em Go puro
+- [ ] HX12-03 (backend) extratos - parser CSV e CRUD de perfis salvos
+- [ ] HX12-04 (backend) extratos - prévia, dedupe, confirmação e undo de lote
+- [ ] HX12-05 (backend) extratos - cartão na fatura certa e parcelas
+- [ ] HX12-06 (backend) extratos - categorização automática via regras HX2
+- [ ] HX12-07 (backend) histórico - resumo do mês e insights estatísticos locais
+- [ ] HX12-08 (frontend) extratos - tela /importar (OFX/CSV, prévia e desfazer)
+- [ ] HX12-09 (frontend) histórico - tela /historico (linha do tempo e insights)
+- [ ] HX12-10 (revisao) gate do épico Extratos OFX/CSV e Histórico (HX12, fila #832)
+

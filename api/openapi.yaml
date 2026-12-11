@@ -38,6 +38,8 @@ tags:
   - name: budgets
   - name: bills
   - name: goals
+  - name: imports
+  - name: history
 
 paths:
   /api/health:
@@ -1302,6 +1304,212 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GoalSummary"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------- HX12: perfis CSV, importação OFX/CSV e histórico ----------
+  /api/v1/imports/profiles:
+    get:
+      operationId: listImportProfiles
+      tags: [imports]
+      summary: Lista perfis de colunas CSV salvos
+      responses:
+        "200":
+          description: Perfis de importação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportProfileList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createImportProfile
+      tags: [imports]
+      summary: Salva um perfil de colunas CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportProfileCreate"
+      responses:
+        "201":
+          description: Perfil criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportProfile"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/imports/profiles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateImportProfile
+      tags: [imports]
+      summary: Edita um perfil de colunas CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportProfileUpdate"
+      responses:
+        "200":
+          description: Perfil atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportProfile"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteImportProfile
+      tags: [imports]
+      summary: Apaga um perfil de colunas CSV
+      responses:
+        "204":
+          description: Perfil apagado
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/imports/preview:
+    post:
+      operationId: previewImport
+      tags: [imports]
+      summary: Prévia de um extrato OFX/CSV sem gravar nada
+      description: |
+        Processa o texto enviado e devolve as linhas com deduplicação por
+        FITID (OFX) ou hash (CSV) e avisos de lançamento manual parecido.
+        O arquivo original não é guardado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportPreviewInput"
+      responses:
+        "200":
+          description: Prévia do extrato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/imports/confirm:
+    post:
+      operationId: confirmImport
+      tags: [imports]
+      summary: Confirma o lote importado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportConfirmInput"
+      responses:
+        "201":
+          description: Lote criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatch"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/imports/batches:
+    get:
+      operationId: listImportBatches
+      tags: [imports]
+      summary: Lista os lotes de importação
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Lotes de importação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatchPage"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/imports/batches/{id}/undo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: undoImportBatch
+      tags: [imports]
+      summary: Desfaz um lote importado
+      description: Soft-delete apenas das transações criadas pelo lote.
+      responses:
+        "200":
+          description: Lote desfeito
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBatch"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/history/months:
+    get:
+      operationId: getHistoryTimeline
+      tags: [history]
+      summary: Linha do tempo mensal consolidada
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Competencia"
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - name: cardId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Uuid"
+      responses:
+        "200":
+          description: Linha do tempo mensal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryTimeline"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/history/months/{competencia}/summary:
+    parameters:
+      - name: competencia
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Competencia"
+    get:
+      operationId: getMonthSummary
+      tags: [history]
+      summary: Resumo e insights locais de um mês
+      responses:
+        "200":
+          description: Resumo do mês
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthSummary"
         default:
           $ref: "#/components/responses/Error"
 
@@ -2966,3 +3174,379 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/GoalAllocation"
+
+    # ---------- HX12: perfis CSV, importação OFX/CSV e histórico ----------
+    ImportTargetKind:
+      type: string
+      enum: [account, card]
+
+    ImportFormat:
+      type: string
+      enum: [ofx, csv]
+
+    ImportProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, format, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 80
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        delimiter:
+          type: string
+          maxLength: 1
+          description: Separador de colunas do CSV (padrão `;`).
+        dateColumn:
+          type: string
+          maxLength: 40
+        amountColumn:
+          type: string
+          maxLength: 40
+        descriptionColumn:
+          type: string
+          maxLength: 40
+        kindColumn:
+          type: string
+          maxLength: 40
+        fitidColumn:
+          type: string
+          maxLength: 40
+        skipRows:
+          type: integer
+          minimum: 0
+          maximum: 20
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ImportProfileCreate:
+      type: object
+      additionalProperties: false
+      required: [name, format]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        delimiter:
+          type: string
+          maxLength: 1
+        dateColumn:
+          type: string
+          maxLength: 40
+        amountColumn:
+          type: string
+          maxLength: 40
+        descriptionColumn:
+          type: string
+          maxLength: 40
+        kindColumn:
+          type: string
+          maxLength: 40
+        fitidColumn:
+          type: string
+          maxLength: 40
+        skipRows:
+          type: integer
+          minimum: 0
+          maximum: 20
+
+    ImportProfileUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        delimiter:
+          type: string
+          maxLength: 1
+        dateColumn:
+          type: string
+          maxLength: 40
+        amountColumn:
+          type: string
+          maxLength: 40
+        descriptionColumn:
+          type: string
+          maxLength: 40
+        kindColumn:
+          type: string
+          maxLength: 40
+        fitidColumn:
+          type: string
+          maxLength: 40
+        skipRows:
+          type: integer
+          minimum: 0
+          maximum: 20
+
+    ImportProfileList:
+      type: object
+      additionalProperties: false
+      required: [itens]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportProfile"
+
+    PreviewLine:
+      type: object
+      additionalProperties: false
+      required: [lineNumber, occurredOn, amount, description, duplicate, manualWarning]
+      properties:
+        lineNumber:
+          type: integer
+          minimum: 1
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        amount:
+          $ref: "#/components/schemas/Cents"
+        description:
+          type: string
+          maxLength: 240
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        suggestedCategoryId:
+          $ref: "#/components/schemas/Uuid"
+        duplicate:
+          type: boolean
+        manualWarning:
+          type: boolean
+        fitid:
+          type: string
+          maxLength: 80
+
+    ImportPreviewSummary:
+      type: object
+      additionalProperties: false
+      required: [novas, duplicadas, avisosManuais]
+      properties:
+        novas:
+          type: integer
+          minimum: 0
+        duplicadas:
+          type: integer
+          minimum: 0
+        avisosManuais:
+          type: integer
+          minimum: 0
+
+    ImportPreviewInput:
+      type: object
+      additionalProperties: false
+      required: [targetKind, targetId, format, fileName, contentText]
+      properties:
+        targetKind:
+          $ref: "#/components/schemas/ImportTargetKind"
+        targetId:
+          $ref: "#/components/schemas/Uuid"
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        fileName:
+          type: string
+          maxLength: 200
+        contentText:
+          type: string
+          maxLength: 5000000
+        profileId:
+          $ref: "#/components/schemas/Uuid"
+
+    ImportPreview:
+      type: object
+      additionalProperties: false
+      required: [fileHash, format, linhas, resumo]
+      properties:
+        fileHash:
+          type: string
+          description: SHA-256 do arquivo enviado, sem guardar o conteúdo.
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        linhas:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreviewLine"
+        resumo:
+          $ref: "#/components/schemas/ImportPreviewSummary"
+
+    ConfirmItem:
+      type: object
+      additionalProperties: false
+      required: [occurredOn, amount, description]
+      properties:
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        amount:
+          $ref: "#/components/schemas/Cents"
+        description:
+          type: string
+          maxLength: 240
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        fitid:
+          type: string
+          maxLength: 80
+
+    ImportConfirmInput:
+      type: object
+      additionalProperties: false
+      required: [targetKind, targetId, format, fileName, itens]
+      properties:
+        targetKind:
+          $ref: "#/components/schemas/ImportTargetKind"
+        targetId:
+          $ref: "#/components/schemas/Uuid"
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        fileName:
+          type: string
+          maxLength: 200
+        profileId:
+          $ref: "#/components/schemas/Uuid"
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmItem"
+
+    ImportBatch:
+      type: object
+      additionalProperties: false
+      required: [id, targetKind, targetId, format, fileName, itemCount, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        targetKind:
+          $ref: "#/components/schemas/ImportTargetKind"
+        targetId:
+          $ref: "#/components/schemas/Uuid"
+        format:
+          $ref: "#/components/schemas/ImportFormat"
+        fileName:
+          type: string
+          maxLength: 200
+        profileId:
+          $ref: "#/components/schemas/Uuid"
+        itemCount:
+          type: integer
+          minimum: 0
+        duplicateCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        undoneAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ImportBatchPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportBatch"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+
+    HistoryMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, receitas, despesas, saldo, topCategorias]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        receitas:
+          $ref: "#/components/schemas/Cents"
+        despesas:
+          $ref: "#/components/schemas/Cents"
+        saldo:
+          $ref: "#/components/schemas/Cents"
+        topCategorias:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+
+    HistoryTimeline:
+      type: object
+      additionalProperties: false
+      required: [months]
+      properties:
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryMonth"
+
+    MonthComparison:
+      type: object
+      additionalProperties: false
+      required: [receitasBp, despesasBp]
+      properties:
+        receitasBp:
+          type: integer
+          description: Variação de receitas vs mês anterior, em basis points.
+        despesasBp:
+          type: integer
+          description: Variação de despesas vs mês anterior, em basis points.
+
+    MonthAverage:
+      type: object
+      additionalProperties: false
+      required: [receitas, despesas]
+      properties:
+        receitas:
+          $ref: "#/components/schemas/Cents"
+        despesas:
+          $ref: "#/components/schemas/Cents"
+
+    HistoryInsight:
+      type: object
+      additionalProperties: false
+      required: [code, texto]
+      properties:
+        code:
+          type: string
+          description: Código estável da regra local que gerou a frase.
+        texto:
+          type: string
+          maxLength: 240
+        tipo:
+          type: string
+          enum: [positivo, negativo, neutro]
+
+    MonthSummary:
+      type: object
+      additionalProperties: false
+      required: [competencia, receitas, despesas, sobra, comparacaoMesAnterior, media3Meses, porCategoria, insights]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        receitas:
+          $ref: "#/components/schemas/Cents"
+        despesas:
+          $ref: "#/components/schemas/Cents"
+        sobra:
+          $ref: "#/components/schemas/Cents"
+        comparacaoMesAnterior:
+          $ref: "#/components/schemas/MonthComparison"
+        media3Meses:
+          $ref: "#/components/schemas/MonthAverage"
+        porCategoria:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryInsight"

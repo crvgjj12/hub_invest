@@ -141,3 +141,45 @@ func (s *Server) ListGoalContributions(w http.ResponseWriter, r *http.Request, i
 func (s *Server) CreateGoalContribution(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
+
+// HX12 (extratos OFX/CSV e histórico): contrato da HX12-00; comportamento nas HX12-01..09.
+
+func (s *Server) ListImportProfiles(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) CreateImportProfile(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) UpdateImportProfile(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteImportProfile(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) PreviewImport(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) ConfirmImport(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) ListImportBatches(w http.ResponseWriter, r *http.Request, params ListImportBatchesParams) {
+	notImplemented(w)
+}
+
+func (s *Server) UndoImportBatch(w http.ResponseWriter, r *http.Request, id Id) {
+	notImplemented(w)
+}
+
+func (s *Server) GetHistoryTimeline(w http.ResponseWriter, r *http.Request, params GetHistoryTimelineParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, competencia Competencia) {
+	notImplemented(w)
+}

@@ -847,6 +847,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista perfis de colunas CSV salvos */
+        get: operations["listImportProfiles"];
+        put?: never;
+        /** Salva um perfil de colunas CSV */
+        post: operations["createImportProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apaga um perfil de colunas CSV */
+        delete: operations["deleteImportProfile"];
+        options?: never;
+        head?: never;
+        /** Edita um perfil de colunas CSV */
+        patch: operations["updateImportProfile"];
+        trace?: never;
+    };
+    "/api/v1/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prévia de um extrato OFX/CSV sem gravar nada
+         * @description Processa o texto enviado e devolve as linhas com deduplicação por
+         *     FITID (OFX) ou hash (CSV) e avisos de lançamento manual parecido.
+         *     O arquivo original não é guardado.
+         */
+        post: operations["previewImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma o lote importado */
+        post: operations["confirmImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os lotes de importação */
+        get: operations["listImportBatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desfaz um lote importado
+         * @description Soft-delete apenas das transações criadas pelo lote.
+         */
+        post: operations["undoImportBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/history/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Linha do tempo mensal consolidada */
+        get: operations["getHistoryTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/history/months/{competencia}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        /** Resumo e insights locais de um mês */
+        get: operations["getMonthSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1544,6 +1696,149 @@ export interface components {
             roundingPerGoal: components["schemas"]["Cents"];
             availableSurplus: components["schemas"]["Cents"];
             allocations: components["schemas"]["GoalAllocation"][];
+        };
+        /** @enum {string} */
+        ImportTargetKind: "account" | "card";
+        /** @enum {string} */
+        ImportFormat: "ofx" | "csv";
+        ImportProfile: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            format: components["schemas"]["ImportFormat"];
+            /** @description Separador de colunas do CSV (padrão `;`). */
+            delimiter?: string;
+            dateColumn?: string;
+            amountColumn?: string;
+            descriptionColumn?: string;
+            kindColumn?: string;
+            fitidColumn?: string;
+            skipRows?: number;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ImportProfileCreate: {
+            name: string;
+            format: components["schemas"]["ImportFormat"];
+            delimiter?: string;
+            dateColumn?: string;
+            amountColumn?: string;
+            descriptionColumn?: string;
+            kindColumn?: string;
+            fitidColumn?: string;
+            skipRows?: number;
+        };
+        ImportProfileUpdate: {
+            name?: string;
+            delimiter?: string;
+            dateColumn?: string;
+            amountColumn?: string;
+            descriptionColumn?: string;
+            kindColumn?: string;
+            fitidColumn?: string;
+            skipRows?: number;
+        };
+        ImportProfileList: {
+            itens: components["schemas"]["ImportProfile"][];
+        };
+        PreviewLine: {
+            lineNumber: number;
+            occurredOn: components["schemas"]["Data"];
+            amount: components["schemas"]["Cents"];
+            description: string;
+            kind?: components["schemas"]["TransactionKind"];
+            categoryId?: components["schemas"]["Uuid"];
+            suggestedCategoryId?: components["schemas"]["Uuid"];
+            duplicate: boolean;
+            manualWarning: boolean;
+            fitid?: string;
+        };
+        ImportPreviewSummary: {
+            novas: number;
+            duplicadas: number;
+            avisosManuais: number;
+        };
+        ImportPreviewInput: {
+            targetKind: components["schemas"]["ImportTargetKind"];
+            targetId: components["schemas"]["Uuid"];
+            format: components["schemas"]["ImportFormat"];
+            fileName: string;
+            contentText: string;
+            profileId?: components["schemas"]["Uuid"];
+        };
+        ImportPreview: {
+            /** @description SHA-256 do arquivo enviado, sem guardar o conteúdo. */
+            fileHash: string;
+            format: components["schemas"]["ImportFormat"];
+            linhas: components["schemas"]["PreviewLine"][];
+            resumo: components["schemas"]["ImportPreviewSummary"];
+        };
+        ConfirmItem: {
+            occurredOn: components["schemas"]["Data"];
+            amount: components["schemas"]["Cents"];
+            description: string;
+            kind?: components["schemas"]["TransactionKind"];
+            categoryId?: components["schemas"]["Uuid"];
+            fitid?: string;
+        };
+        ImportConfirmInput: {
+            targetKind: components["schemas"]["ImportTargetKind"];
+            targetId: components["schemas"]["Uuid"];
+            format: components["schemas"]["ImportFormat"];
+            fileName: string;
+            profileId?: components["schemas"]["Uuid"];
+            itens: components["schemas"]["ConfirmItem"][];
+        };
+        ImportBatch: {
+            id: components["schemas"]["Uuid"];
+            targetKind: components["schemas"]["ImportTargetKind"];
+            targetId: components["schemas"]["Uuid"];
+            format: components["schemas"]["ImportFormat"];
+            fileName: string;
+            profileId?: components["schemas"]["Uuid"];
+            itemCount: number;
+            duplicateCount?: number;
+            createdAt: components["schemas"]["Timestamp"];
+            undoneAt?: components["schemas"]["Timestamp"];
+        };
+        ImportBatchPage: {
+            items: components["schemas"]["ImportBatch"][];
+            page?: components["schemas"]["PageMeta"];
+        };
+        HistoryMonth: {
+            competencia: components["schemas"]["Competencia"];
+            receitas: components["schemas"]["Cents"];
+            despesas: components["schemas"]["Cents"];
+            saldo: components["schemas"]["Cents"];
+            topCategorias: components["schemas"]["CategoryTotal"][];
+        };
+        HistoryTimeline: {
+            months: components["schemas"]["HistoryMonth"][];
+        };
+        MonthComparison: {
+            /** @description Variação de receitas vs mês anterior, em basis points. */
+            receitasBp: number;
+            /** @description Variação de despesas vs mês anterior, em basis points. */
+            despesasBp: number;
+        };
+        MonthAverage: {
+            receitas: components["schemas"]["Cents"];
+            despesas: components["schemas"]["Cents"];
+        };
+        HistoryInsight: {
+            /** @description Código estável da regra local que gerou a frase. */
+            code: string;
+            texto: string;
+            /** @enum {string} */
+            tipo?: "positivo" | "negativo" | "neutro";
+        };
+        MonthSummary: {
+            competencia: components["schemas"]["Competencia"];
+            receitas: components["schemas"]["Cents"];
+            despesas: components["schemas"]["Cents"];
+            sobra: components["schemas"]["Cents"];
+            comparacaoMesAnterior: components["schemas"]["MonthComparison"];
+            media3Meses: components["schemas"]["MonthAverage"];
+            porCategoria: components["schemas"]["CategoryTotal"][];
+            insights: components["schemas"]["HistoryInsight"][];
         };
     };
     responses: {
@@ -3215,6 +3510,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalSummary"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listImportProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfis de importação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportProfileList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createImportProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Perfil criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportProfile"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteImportProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil apagado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateImportProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Perfil atualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportProfile"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Prévia do extrato */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description Lote criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatch"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listImportBatches: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco da página anterior. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Itens por página. Máximo 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lotes de importação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    undoImportBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lote desfeito */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatch"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getHistoryTimeline: {
+        parameters: {
+            query: {
+                from: components["schemas"]["Competencia"];
+                to: components["schemas"]["Competencia"];
+                accountId?: components["schemas"]["Uuid"];
+                cardId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linha do tempo mensal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryTimeline"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMonthSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competencia: components["schemas"]["Competencia"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumo do mês */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthSummary"];
                 };
             };
             default: components["responses"]["Error"];

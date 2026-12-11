@@ -55,6 +55,17 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodDelete, "/api/v1/goals/" + catID, false},
 		{http.MethodGet, "/api/v1/goals/" + catID + "/contributions", false},
 		{http.MethodPost, "/api/v1/goals/" + catID + "/contributions", false},
+		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação nas HX12-01..09).
+		{http.MethodGet, "/api/v1/imports/profiles", false},
+		{http.MethodPost, "/api/v1/imports/profiles", false},
+		{http.MethodPatch, "/api/v1/imports/profiles/" + catID, false},
+		{http.MethodDelete, "/api/v1/imports/profiles/" + catID, false},
+		{http.MethodPost, "/api/v1/imports/preview", false},
+		{http.MethodPost, "/api/v1/imports/confirm", false},
+		{http.MethodGet, "/api/v1/imports/batches", false},
+		{http.MethodPost, "/api/v1/imports/batches/" + catID + "/undo", false},
+		{http.MethodGet, "/api/v1/history/months?from=2026-01&to=2026-03", false},
+		{http.MethodGet, "/api/v1/history/months/2026-03/summary", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},
