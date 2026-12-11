@@ -19,6 +19,7 @@ const RecurrencesPage = lazy(() => import("@/features/recurrences/RecurrencesPag
 const CardsPage = lazy(() => import("@/features/cards/CardsPage"));
 const BudgetsPage = lazy(() => import("@/features/budgets/BudgetsPage"));
 const GoalsPage = lazy(() => import("@/features/goals/GoalsPage"));
+const BillsPage = lazy(() => import("@/features/bills/BillsPage"));
 const AccountsPage = lazy(() => import("@/features/accounts/AccountsPage"));
 const ImportPage = lazy(() => import("@/features/import/ImportPage"));
 const CategoryRulesPage = lazy(() => import("@/features/category-rules/CategoryRulesPage"));
@@ -38,6 +39,7 @@ export function AppRoutes() {
             <Route path="/cartoes" element={<CardsPage />} />
             <Route path="/orcamento" element={<BudgetsPage />} />
             <Route path="/metas" element={<GoalsPage />} />
+            <Route path="/vencimentos" element={<BillsPage />} />
             <Route path="/contas" element={<AccountsPage />} />
             <Route path="/importar" element={<ImportPage />} />
             <Route path="/regras" element={<CategoryRulesPage />} />

@@ -1,6 +1,7 @@
 ﻿import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
+  CalendarDays,
   CreditCard,
   Eye,
   EyeOff,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { to: "/recorrencias", label: "Recorrências", mobileLabel: "Fixos", icon: Repeat, end: false },
   { to: "/cartoes", label: "Cartões", mobileLabel: "Cartões", icon: CreditCard, end: false },
   { to: "/metas", label: "Metas", mobileLabel: "Metas", icon: Target, end: false },
+  { to: "/vencimentos", label: "Vencimentos", mobileLabel: "Vencim.", icon: CalendarDays, end: false },
   { to: "/contas", label: "Contas", mobileLabel: "Contas", icon: Wallet, end: false },
   { to: "/orcamento", label: "Orçamento", mobileLabel: "Orçam.", icon: PiggyBank, end: false },
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
