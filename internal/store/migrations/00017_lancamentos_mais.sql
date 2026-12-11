@@ -171,7 +171,13 @@ declare
     'goals',
     'budgets',
     'seasonal_expenses',
+    -- Regras (HX2-02): antes de categories, senao a FK bloqueia (00016).
+    'category_corrections',
+    'category_rules',
+    -- Extratos (HX12-01): itens antes do lote (00015).
     'imported_items',
+    'import_profiles',
+    'import_batches',
     'idempotency_keys',
     'installment_plans',
     'invoices',
