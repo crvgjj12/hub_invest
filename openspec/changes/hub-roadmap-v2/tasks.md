@@ -60,8 +60,8 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX6-02 (backend) metas - migration 00014, RLS e queries sqlc
 - [x] HX6-03 (backend) metas - serviço CRUD e contribuições atômicas
 - [x] HX6-04 (backend) metas - reserva 6m, arredondamento e sugestões
-- [ ] HX6-05 (backend) metas - handlers HTTP (troca os 501)
-- [ ] HX6-06 (frontend) metas - tela /metas (lista, cofrinhos e marcos)
+- [x] HX6-05 (backend) metas - handlers HTTP (troca os 501)
+- [x] HX6-06 (frontend) metas - tela /metas (lista, cofrinhos e marcos)
 - [ ] HX6-07 (frontend) metas - reserva, arredondamento e formulários na tela
 - [ ] HX6-08 (revisao) gate do épico Metas e reserva (HX6, fila #822)
 

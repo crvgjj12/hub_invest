@@ -12,6 +12,7 @@ import {
   PiggyBank,
   Repeat,
   Sun,
+  Target,
   Upload,
   Wallet,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { to: "/transacoes", label: "Transações", mobileLabel: "Gastos", icon: ArrowLeftRight, end: false },
   { to: "/recorrencias", label: "Recorrências", mobileLabel: "Fixos", icon: Repeat, end: false },
   { to: "/cartoes", label: "Cartões", mobileLabel: "Cartões", icon: CreditCard, end: false },
+  { to: "/metas", label: "Metas", mobileLabel: "Metas", icon: Target, end: false },
   { to: "/contas", label: "Contas", mobileLabel: "Contas", icon: Wallet, end: false },
   { to: "/orcamento", label: "Orçamento", mobileLabel: "Orçam.", icon: PiggyBank, end: false },
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
