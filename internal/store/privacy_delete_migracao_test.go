@@ -79,15 +79,16 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 		t.Fatalf("grant hub_privacy_owner to hub_migrator (passo admin): %v", err)
 	}
 
-	// Desfaz a 00009 a 00013 aplicadas pelo superusuário e reaplica como hub_migrator.
+	// Desfaz a 00009 a 00014 aplicadas pelo superusuário e reaplica como hub_migrator.
 	// (A 00011 entra aqui: se ficar aplicada, o goose recusa 9 e 10 como fora de ordem.
-	// O mesmo vale para as 00012 e 00013.)
-	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10, 11, 12, 13)"); err != nil {
-		t.Fatalf("reset das versões 9 a 13: %v", err)
+	// O mesmo vale para as 00012, 00013 e 00014.)
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10, 11, 12, 13, 14)"); err != nil {
+		t.Fatalf("reset das versões 9 a 14: %v", err)
 	}
-	// A 00012 (HX3-02) criou tabelas que o reapply recria: derruba para valer a ordem.
-	if _, err := amb.pool.Exec(ctx, "drop table if exists app.seasonal_expenses, app.budgets"); err != nil {
-		t.Fatalf("drop tabelas 00012: %v", err)
+	// A 00012 (HX3-02) e a 00014 (HX6-02) criaram tabelas que o reapply recria:
+	// derruba para valer a ordem.
+	if _, err := amb.pool.Exec(ctx, "drop table if exists app.goal_contributions, app.goals, app.seasonal_expenses, app.budgets"); err != nil {
+		t.Fatalf("drop tabelas 00012/00014: %v", err)
 	}
 	// A 00013 (HX4-02) criou colunas e índice que o reapply recria.
 	down13, errDown := store.LerDownDaMigration("migrations/00013_contas_pagar_receber.sql")

@@ -85,6 +85,14 @@ func semearContaCompleta(t *testing.T, ctx context.Context, amb *ambiente, userI
 	     values (gen_random_uuid(), $1,
 	             (select id from app.categories where user_id = $1 limit 1),
 	             'IPVA', 120000, '2026-01', '2026-03')`, userID)
+	set(`insert into app.goals (id, user_id, account_id, kind, name, target_amount)
+	     values (gen_random_uuid(), $1,
+	             (select id from app.accounts where user_id = $1 limit 1),
+	             'goal', 'Viagem', 500000)`, userID)
+	set(`insert into app.goal_contributions (id, user_id, goal_id, kind, amount, occurred_on)
+	     values (gen_random_uuid(), $1,
+	             (select id from app.goals where user_id = $1 limit 1),
+	             'deposit', 5000, current_date)`, userID)
 	set(`insert into app.idempotency_keys (id, user_id, chave, operacao)
 	     values (gen_random_uuid(), $1, md5(random()::text || $1::uuid::text), '/x')`, userID)
 }
@@ -157,6 +165,7 @@ var tabelasDoUsuario = []string{
 	"invoices", "recurrences", "installment_plans",
 	"imported_items", "idempotency_keys",
 	"budgets", "seasonal_expenses",
+	"goals", "goal_contributions",
 }
 
 // TestPrivacyDeleteApagaTudoDoUsuarioEDoOutroNao é o teste de aceite central:

@@ -18,6 +18,9 @@ type Querier interface {
 	AccountBalance(ctx context.Context, accountID pgtype.UUID) (int64, error)
 	// O limiar avisado so sobe: `greatest` ignora um valor menor que o gravado.
 	AckBudget(ctx context.Context, arg AckBudgetParams) (AckBudgetRow, error)
+	// R4: delta positivo = aporte, negativo = resgate. O BETWEEN barra saldo
+	// negativo e estouro do teto no proprio banco.
+	AddGoalAmount(ctx context.Context, arg AddGoalAmountParams) (int64, error)
 	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
 	// mês da competência (28/29 em fevereiro, 30 em abril).
 	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
@@ -49,6 +52,11 @@ type Querier interface {
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (CreateAccountRow, error)
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
+	// Metas, cofrinhos e reserva de emergencia (HX6).
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
+	CreateGoal(ctx context.Context, arg CreateGoalParams) (CreateGoalRow, error)
 	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (CreateInstallmentPlanRow, error)
 	// Pagamento de fatura: transfer conta -> cartão, forma (b) do ADR-003.
 	CreateInvoicePayment(ctx context.Context, arg CreateInvoicePaymentParams) (CreateInvoicePaymentRow, error)
@@ -64,6 +72,11 @@ type Querier interface {
 	// queries de ocorrência escrevem `user_id` explícito porque o insert precisa
 	// dele para o índice único (user_id, recurrence_id, competencia).
 	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
+	// R5: os valores soltos da competencia para o troco virtual no dominio.
+	DespesasPostadasDaCompetencia(ctx context.Context, competencia string) ([]int64, error)
+	// R3: so `expense` `posted` (conta ou cartao), sem transferencia nem estorno.
+	// Uma linha por mes com dado; a service conta as linhas para monthsWithData.
+	DespesasPostadasPorMes(ctx context.Context, arg DespesasPostadasPorMesParams) ([]DespesasPostadasPorMesRow, error)
 	// Exclusão da recorrência: as `planned` a partir da competência informada somem
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
@@ -77,8 +90,11 @@ type Querier interface {
 	// aplicado no Go. So devolve pares (categoria orcada, competencia) com orcamento.
 	GastoPorCategoria(ctx context.Context, arg GastoPorCategoriaParams) ([]GastoPorCategoriaRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
+	// R1: no maximo uma reserva ativa (indice unico parcial).
+	GetActiveEmergencyFund(ctx context.Context) (GetActiveEmergencyFundRow, error)
 	GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 	GetCategory(ctx context.Context, id uuid.UUID) (GetCategoryRow, error)
+	GetGoal(ctx context.Context, id uuid.UUID) (GetGoalRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	// Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
 	// pagamentos simultâneos da mesma fatura (ADR-003).
@@ -97,6 +113,7 @@ type Querier interface {
 	// Geração idempotente: o índice único (user_id, recurrence_id, competencia)
 	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
 	InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaParams) (int64, error)
+	InsertGoalContribution(ctx context.Context, arg InsertGoalContributionParams) (AppGoalContribution, error)
 	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	// Contas e categorias.
@@ -134,6 +151,9 @@ type Querier interface {
 	// anterior. Ordena por nome e usa id como desempate, para a ordem ser estável
 	// mesmo com nomes repetidos.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	ListGoalContributions(ctx context.Context, goalID uuid.UUID) ([]AppGoalContribution, error)
+	// Metas ativas. O calculo de progresso e do dominio (R7), nao do banco.
+	ListGoals(ctx context.Context) ([]ListGoalsRow, error)
 	// Recorrências: ver recorrencias.sql.
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
 	// Cursor (competencia, id) descendente; limite e filtro opcional de status.
@@ -157,6 +177,8 @@ type Querier interface {
 	// Paginação por cursor com ordem estável: (created_at desc, id desc). O id
 	// desempata recorrências criadas no mesmo instante.
 	ListarRecorrencias(ctx context.Context, arg ListarRecorrenciasParams) ([]AppRecurrence, error)
+	// R4: o aporte bloqueia a meta para ler e somar current_amount sem corrida.
+	LockGoal(ctx context.Context, id uuid.UUID) (LockGoalRow, error)
 	// Última competência já gerada para esta recorrência.
 	// Não filtra deleted_at: se uma ocorrência foi excluída logicamente, a retomada
 	// continua depois dela sem regredir.
@@ -176,6 +198,9 @@ type Querier interface {
 	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
 	// continua ocupando o teto da série e não pode ser recriada.
 	ResumoOcorrencias(ctx context.Context, recurrenceID pgtype.UUID) (ResumoOcorrenciasRow, error)
+	// R6: receitas `posted` menos despesas `posted`. Transferencia e estorno
+	// ficam de fora; o piso 0 e aplicado na service.
+	SaldoDaCompetencia(ctx context.Context, competencia string) (int64, error)
 	// R7: só conta `planned` sem cartão. 0 linhas = não é agendável.
 	ScheduleBill(ctx context.Context, arg ScheduleBillParams) (int64, error)
 	// R8: configurar encargos só tem efeito em conta ainda `planned`.
@@ -187,6 +212,7 @@ type Querier interface {
 	SoftDeleteCard(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
+	SoftDeleteGoal(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
@@ -205,6 +231,9 @@ type Querier interface {
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)
+	// PATCH: narg nulo preserva o campo. account_id e deadline tambem (limpar
+	// continua pelo delete logico).
+	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (UpdateGoalRow, error)
 	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
 	UpdateRecurrence(ctx context.Context, arg UpdateRecurrenceParams) (UpdateRecurrenceRow, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error)

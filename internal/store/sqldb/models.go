@@ -64,6 +64,33 @@ type AppCategory struct {
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppGoal struct {
+	ID                uuid.UUID          `json:"id"`
+	UserID            uuid.UUID          `json:"user_id"`
+	AccountID         pgtype.UUID        `json:"account_id"`
+	Kind              string             `json:"kind"`
+	Name              string             `json:"name"`
+	TargetAmount      int64              `json:"target_amount"`
+	CurrentAmount     int64              `json:"current_amount"`
+	Deadline          pgtype.Date        `json:"deadline"`
+	EmergencyMonths   pgtype.Int4        `json:"emergency_months"`
+	RoundingStepCents int32              `json:"rounding_step_cents"`
+	CreatedAt         time.Time          `json:"created_at"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type AppGoalContribution struct {
+	ID         uuid.UUID   `json:"id"`
+	UserID     uuid.UUID   `json:"user_id"`
+	GoalID     uuid.UUID   `json:"goal_id"`
+	Kind       string      `json:"kind"`
+	Amount     int64       `json:"amount"`
+	OccurredOn time.Time   `json:"occurred_on"`
+	Note       pgtype.Text `json:"note"`
+	CreatedAt  time.Time   `json:"created_at"`
+}
+
 type AppIdempotencyKey struct {
 	ID          uuid.UUID          `json:"id"`
 	UserID      uuid.UUID          `json:"user_id"`

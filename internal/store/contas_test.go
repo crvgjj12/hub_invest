@@ -98,8 +98,18 @@ func TestMigration00013UpDownUp(t *testing.T) {
 	}
 	conferir("down", false)
 
-	if _, err := db.ExecContext(ctx, "delete from goose_db_version where version_id = 13"); err != nil {
-		t.Fatalf("reset da versão 13: %v", err)
+	if _, err := db.ExecContext(ctx, "delete from goose_db_version where version_id in (13, 14)"); err != nil {
+		t.Fatalf("reset das versões 13 e 14: %v", err)
+	}
+	// A 00014 (HX6-02) também é reaplicada pelo Migrate abaixo: derruba as
+	// tabelas dela para o reapply não bater em "already exists".
+	if _, err := db.ExecContext(ctx, "drop table if exists app.goal_contributions, app.goals"); err != nil {
+		t.Fatalf("drop tabelas 00014: %v", err)
+	}
+	// A 00014 concede CREATE no schema ao dono da função de exclusão, como a
+	// 00012: só o dono do schema concede. Em produção o schema é do migrator.
+	if _, err := amb.pool.Exec(ctx, "alter schema app owner to hub_migrator"); err != nil {
+		t.Fatalf("owner do schema app: %v", err)
 	}
 	if err := store.Migrate(ctx, store.Config{
 		ConnectionString: amb.dsnComPapel(t, "hub_migrator", senhaMig),
