@@ -91,7 +91,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX1-00 (backend) lançamentos+ - contrato OpenAPI + stubs 501 + regras R1-R8
 - [x] HX1-01 (backend) lançamentos+ - regras puras no domínio
 - [x] HX1-02 (backend) lançamentos+ - migration (tags, divisão, centros, necessidade), RLS e sqlc
-- [ ] HX1-03 (backend) anexos - migration no Postgres (D116), RLS e cota
+- [x] HX1-03 (backend) anexos - migration no Postgres (D116), RLS e cota
 - [ ] HX1-04 (backend) lançamentos+ - serviço e API de obs, tags, divisão, centros, necessidade
 - [ ] HX1-05 (backend) lançamentos+ - edição e exclusão em lote atômica
 - [ ] HX1-06 (backend) anexos - enviar, listar, baixar e apagar

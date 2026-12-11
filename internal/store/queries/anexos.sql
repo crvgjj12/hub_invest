@@ -1,0 +1,29 @@
+-- Anexos de comprovante (HX1-03). Anexo mora no Postgres por decisao D116.
+--
+-- O filtro por usuario NAO aparece aqui: quem filtra e a politica de RLS, a
+-- partir de `app.user_id`.
+
+-- name: ListarAnexos :many
+-- R7: lista sem `content` de proposito; trazer o bytea aqui puxaria MBs por
+-- linha a cada abertura de lançamento.
+select id, user_id, transaction_id, mime, size_bytes, sha256, created_at
+from app.transaction_attachments
+where transaction_id = sqlc.arg('transaction_id')
+order by created_at, id;
+
+-- name: LerAnexo :one
+-- R7: download so do dono; o `content` vem apenas quando alguem pede o arquivo.
+select id, user_id, transaction_id, mime, size_bytes, sha256, content, created_at
+from app.transaction_attachments
+where id = sqlc.arg('id');
+
+-- name: SomaBytesDoUsuario :one
+-- Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
+select coalesce(sum(size_bytes), 0)::bigint as total
+from app.transaction_attachments;
+
+-- name: ContarAnexosDoLancamento :one
+-- Maximo de 3 por lancamento: o limite e checado no servico.
+select count(*)::bigint as total
+from app.transaction_attachments
+where transaction_id = sqlc.arg('transaction_id');

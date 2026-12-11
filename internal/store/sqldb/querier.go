@@ -46,6 +46,8 @@ type Querier interface {
 	// ObterOcorrenciaPorCompetencia. Isso faz duas confirmações simultâneas
 	// devolverem a mesma transação, sem erro.
 	ConfirmarOcorrencia(ctx context.Context, arg ConfirmarOcorrenciaParams) (ConfirmarOcorrenciaRow, error)
+	// Maximo de 3 por lancamento: o limite e checado no servico.
+	ContarAnexosDoLancamento(ctx context.Context, transactionID uuid.UUID) (int64, error)
 	// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
 	// de pai visível, e o relatório por categoria quebraria.
 	ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error)
@@ -150,6 +152,8 @@ type Querier interface {
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	InsertTransactionSplit(ctx context.Context, arg InsertTransactionSplitParams) error
 	InsertTransactionTag(ctx context.Context, arg InsertTransactionTagParams) error
+	// R7: download so do dono; o `content` vem apenas quando alguem pede o arquivo.
+	LerAnexo(ctx context.Context, id uuid.UUID) (AppTransactionAttachment, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -242,6 +246,13 @@ type Querier interface {
 	// id desc). O id desempata transações do mesmo instante, que é comum quando
 	// várias são criadas na mesma requisição de importação.
 	ListTransactions(ctx context.Context, arg ListTransactionsParams) ([]ListTransactionsRow, error)
+	// Anexos de comprovante (HX1-03). Anexo mora no Postgres por decisao D116.
+	//
+	// O filtro por usuario NAO aparece aqui: quem filtra e a politica de RLS, a
+	// partir de `app.user_id`.
+	// R7: lista sem `content` de proposito; trazer o bytea aqui puxaria MBs por
+	// linha a cada abertura de lançamento.
+	ListarAnexos(ctx context.Context, transactionID uuid.UUID) ([]ListarAnexosRow, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc). O id
 	// desempata recorrências criadas no mesmo instante.
 	ListarRecorrencias(ctx context.Context, arg ListarRecorrenciasParams) ([]AppRecurrence, error)
@@ -289,6 +300,8 @@ type Querier interface {
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
+	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
+	SomaBytesDoUsuario(ctx context.Context) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
 	// estornos passe do valor original.
 	SomaEstornos(ctx context.Context, refundOfID pgtype.UUID) (int64, error)

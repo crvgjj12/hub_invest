@@ -82,6 +82,7 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 	// Desfaz a 00009 a 00014 aplicadas pelo superusuário e reaplica como hub_migrator.
 	// (A 00011 entra aqui: se ficar aplicada, o goose recusa 9 e 10 como fora de ordem.
 	// O mesmo vale para as 00012, 00013 e 00014.)
+	desfazerAnexos00018(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id in (9, 10, 11, 12, 13, 14, 15, 16)"); err != nil {
 		t.Fatalf("reset das versões 9 a 14: %v", err)
 	}

@@ -268,6 +268,17 @@ type AppTransaction struct {
 	CostCenterID      pgtype.UUID        `json:"cost_center_id"`
 }
 
+type AppTransactionAttachment struct {
+	ID            uuid.UUID `json:"id"`
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	Mime          string    `json:"mime"`
+	SizeBytes     int32     `json:"size_bytes"`
+	Sha256        string    `json:"sha256"`
+	Content       []byte    `json:"content"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
 type AppTransactionSplit struct {
 	ID            uuid.UUID `json:"id"`
 	TransactionID uuid.UUID `json:"transaction_id"`

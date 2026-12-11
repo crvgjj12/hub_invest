@@ -98,6 +98,7 @@ func TestMigration00013UpDownUp(t *testing.T) {
 	}
 	conferir("down", false)
 
+	desfazerAnexos00018(t, ctx, amb)
 	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := db.ExecContext(ctx, "delete from goose_db_version where version_id in (13, 14, 15, 16)"); err != nil {
 		t.Fatalf("reset das versões 13 a 16: %v", err)
