@@ -80,12 +80,7 @@ func (s *Server) CreateAccount(w http.ResponseWriter, r *http.Request) {
 	var corpo AccountCreate
 	// 1 MiB e campo desconhecido recusado: fecha mass assignment.
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteErrorComCampos(w, http.StatusBadRequest, "corpo_invalido",
-			"corpo inválido: "+err.Error(),
-			[]struct {
-				Field   string `json:"field"`
-				Message string `json:"message"`
-			}{})
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -152,7 +147,7 @@ func (s *Server) UpdateAccount(w http.ResponseWriter, r *http.Request, id Id) {
 
 	var corpo AccountUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

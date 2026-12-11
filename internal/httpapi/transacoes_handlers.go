@@ -84,7 +84,7 @@ func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 
 	var corpo TransactionCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -175,7 +175,7 @@ func (s *Server) UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id
 
 	var corpo TransactionUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

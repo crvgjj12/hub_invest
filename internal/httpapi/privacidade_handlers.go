@@ -70,12 +70,7 @@ func (s *Server) DeleteUserData(w http.ResponseWriter, r *http.Request, params D
 
 	var corpo DeleteUserDataRequest
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteErrorComCampos(w, http.StatusBadRequest, "corpo_invalido",
-			"corpo inválido: "+err.Error(),
-			[]struct {
-				Field   string `json:"field"`
-				Message string `json:"message"`
-			}{})
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

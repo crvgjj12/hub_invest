@@ -86,7 +86,7 @@ func (s *Server) CreateSeasonalExpense(w http.ResponseWriter, r *http.Request) {
 	}
 	var corpo SeasonalExpenseCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	categoriaID, err := uuid.Parse(corpo.CategoryId.String())
@@ -126,7 +126,7 @@ func (s *Server) UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, i
 	}
 	var corpo SeasonalExpenseUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

@@ -94,7 +94,7 @@ func (s *Server) CreateCategory(w http.ResponseWriter, r *http.Request) {
 
 	var corpo CategoryCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -163,7 +163,7 @@ func (s *Server) UpdateCategory(w http.ResponseWriter, r *http.Request, id Id) {
 
 	var corpo CategoryUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

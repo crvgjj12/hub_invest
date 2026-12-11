@@ -60,7 +60,7 @@ func (s *Server) CreateGoal(w http.ResponseWriter, r *http.Request) {
 
 	var corpo GoalCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if !tipoDeMetaValido(string(corpo.Kind)) {
@@ -121,7 +121,7 @@ func (s *Server) UpdateGoal(w http.ResponseWriter, r *http.Request, id Id) {
 
 	var corpo GoalUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -227,7 +227,7 @@ func (s *Server) CreateGoalContribution(w http.ResponseWriter, r *http.Request, 
 
 	var corpo GoalContributionInput
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	tipo := string(corpo.Kind)
@@ -304,7 +304,7 @@ func (s *Server) UpsertEmergencyFund(w http.ResponseWriter, r *http.Request) {
 
 	var corpo EmergencyFundInput
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if corpo.EmergencyMonths < 1 || corpo.EmergencyMonths > 36 {

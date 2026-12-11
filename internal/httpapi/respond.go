@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -19,6 +20,17 @@ func WriteError(w http.ResponseWriter, status int, code, msg string) {
 	e.Error.Code = code
 	e.Error.Message = msg
 	writeJSON(w, status, e)
+}
+
+// responderCorpoInvalido loga o erro do decoder no servidor e responde 400 com
+// mensagem fixa. O texto do decoder (err.Error()) nunca vai para o cliente.
+func responderCorpoInvalido(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Warn("corpo JSON inválido",
+		slog.String("metodo", r.Method),
+		slog.String("rota", r.URL.Path),
+		slog.String("erro", err.Error()),
+	)
+	WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
 }
 
 // WriteErrorComCampos responde erro com a lista de campos inválidos.

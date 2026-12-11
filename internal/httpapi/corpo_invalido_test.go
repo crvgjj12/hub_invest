@@ -1,0 +1,247 @@
+package httpapi_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/crvgjj12/hub_invest/internal/httpapi"
+)
+
+// TestCorpoInvalidoNaoEcoaODecoder garante que todas as rotas de escrita
+// respondam 400 com code "corpo_invalido" e mensagem fixa quando o JSON é
+// inválido, sem vazar err.Error() do decoder para o cliente.
+func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
+	corpoRuim := `{"kind":` // JSON truncado
+
+	var sonda map[string]any
+	erroDecoder := json.Unmarshal([]byte(corpoRuim), &sonda)
+	if erroDecoder == nil {
+		t.Fatalf("corpo de teste deveria ser inválido")
+	}
+	trechoDoDecoder := erroDecoder.Error()
+
+	id := uuid.NewString()
+
+	casos := []struct {
+		nome           string
+		metodo         string
+		rota           string
+		idempotencyKey string
+		setup          func(t *testing.T) (http.Handler, string)
+	}{
+		{
+			nome:   "criar conta",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/accounts",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComContas(t, &contaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar conta",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/accounts/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComContas(t, &contaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "criar categoria",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/categories",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComTudo(t, &contaFalsa{}, &categoriaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar categoria",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/categories/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComTudo(t, &contaFalsa{}, &categoriaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "criar cartao",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/cards",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComCartoes(t, &cartaoFalso{}, true)
+			},
+		},
+		{
+			nome:   "editar cartao",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/cards/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComCartoes(t, &cartaoFalso{}, true)
+			},
+		},
+		{
+			nome:   "pagar fatura",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/cards/" + id + "/invoices/2026-03/pay",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComFaturas(t, &faturaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "gravar orcamento",
+			metodo: http.MethodPut,
+			rota:   "/api/v1/budgets/2026-03/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComOrcamento(t, &orcamentoFalso{}, true)
+			},
+		},
+		{
+			nome:   "ack alerta orcamento",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/budgets/2026-03/" + id + "/ack",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComOrcamento(t, &orcamentoFalso{}, true)
+			},
+		},
+		{
+			nome:   "preencher orcamento ano",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/budgets/fill",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComOrcamento(t, &orcamentoFalso{}, true)
+			},
+		},
+		{
+			nome:   "criar meta",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/goals",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorDeMetas(t, &metaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar meta",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/goals/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorDeMetas(t, &metaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "contribuir meta",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/goals/" + id + "/contributions",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorDeMetas(t, &metaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "configurar reserva emergencia",
+			metodo: http.MethodPut,
+			rota:   "/api/v1/goals/emergency-fund",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorDeMetas(t, &metaFalsa{}, true)
+			},
+		},
+		{
+			nome:           "excluir conta privacidade",
+			metodo:         http.MethodDelete,
+			rota:           "/api/v1/privacy/account",
+			idempotencyKey: "chave-delete-12345678",
+			setup: func(t *testing.T) (http.Handler, string) {
+				h, amb := servidorComPrivacidade(t, &privacidadeFalsa{}, false)
+				return h, amb.token(t, subA, "aal2", time.Now())
+			},
+		},
+		{
+			nome:   "criar recorrencia",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/recurrences",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRecorrencias(t, &recorrenciaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar recorrencia",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/recurrences/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRecorrencias(t, &recorrenciaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "confirmar recorrencia",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/recurrences/" + id + "/confirm",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRecorrencias(t, &recorrenciaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "criar despesa sazonal",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/seasonal-expenses",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComSazonais(t, &sazonaisFalso{})
+			},
+		},
+		{
+			nome:   "editar despesa sazonal",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/seasonal-expenses/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComSazonais(t, &sazonaisFalso{})
+			},
+		},
+		{
+			nome:   "criar transacao",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/transactions",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComTransacoes(t, &transacaoFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar transacao",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/transactions/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComTransacoes(t, &transacaoFalsa{}, true)
+			},
+		},
+	}
+
+	for _, c := range casos {
+		t.Run(c.nome, func(t *testing.T) {
+			h, token := c.setup(t)
+			var rec *httptest.ResponseRecorder
+			if c.idempotencyKey != "" {
+				rec = fazerComKey(t, h, c.metodo, c.rota, token, c.idempotencyKey, corpoRuim)
+			} else {
+				rec = fazer(t, h, c.metodo, c.rota, token, corpoRuim)
+			}
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, quer 400: %s", rec.Code, rec.Body.String())
+			}
+
+			var resp httpapi.Error
+			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("resposta não é JSON válido: %v (%s)", err, rec.Body.String())
+			}
+			if resp.Error.Code != "corpo_invalido" {
+				t.Fatalf("error.code = %q, quer %q (%s)", resp.Error.Code, "corpo_invalido", rec.Body.String())
+			}
+			if resp.Error.Message != "corpo JSON inválido" {
+				t.Fatalf("error.message = %q, quer %q", resp.Error.Message, "corpo JSON inválido")
+			}
+			if strings.Contains(rec.Body.String(), trechoDoDecoder) {
+				t.Fatalf("resposta ecoa o decoder (%q): %s", trechoDoDecoder, rec.Body.String())
+			}
+		})
+	}
+}

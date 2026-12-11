@@ -74,7 +74,7 @@ func (s *Server) PayInvoice(w http.ResponseWriter, r *http.Request, id Id, compe
 	var corpo InvoicePaymentCreate
 	// 1 MiB e campo desconhecido recusado: fecha mass assignment.
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

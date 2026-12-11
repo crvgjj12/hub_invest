@@ -65,7 +65,7 @@ func (s *Server) UpsertBudget(w http.ResponseWriter, r *http.Request, competenci
 
 	var corpo BudgetInput
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if err := s.orcamento.Gravar(r.Context(), userID, string(competencia), categoriaID,
@@ -141,7 +141,7 @@ func (s *Server) AckBudgetAlert(w http.ResponseWriter, r *http.Request, competen
 
 	var corpo BudgetAck
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if err := s.orcamento.Ack(r.Context(), userID, string(competencia), categoriaID,
@@ -184,7 +184,7 @@ func (s *Server) FillBudgetYear(w http.ResponseWriter, r *http.Request) {
 	}
 	var corpo BudgetFill
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	categoriaID, err := uuid.Parse(corpo.CategoryId.String())
