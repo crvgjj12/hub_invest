@@ -63,6 +63,13 @@ func semearContaCompleta(t *testing.T, ctx context.Context, amb *ambiente, userI
 	             (select id from app.accounts where user_id = $1 limit 1),
 	             'income', 1000, current_date, to_char(current_date,'YYYY-MM'), $2)`, userID, txOriginal)
 
+	set(`insert into app.cost_centers (user_id, name) values ($1, 'Centro')`, userID)
+	set(`insert into app.tags (user_id, name) values ($1, 'tag')`, userID)
+	set(`insert into app.transaction_tags (transaction_id, tag_id, user_id)
+	     values ($1, (select id from app.tags where user_id = $2 limit 1), $2)`, txOriginal, userID)
+	set(`insert into app.transaction_splits (transaction_id, user_id, category_id, amount)
+	     values ($1, $2, (select id from app.categories where user_id = $2 limit 1), 1000)`,
+		txOriginal, userID)
 	set(`insert into app.invoices (id, user_id, card_id, competencia, status, closing_date, due_date)
 	     values (gen_random_uuid(), $1,
 	             (select id from app.cards where user_id = $1 limit 1),
@@ -173,6 +180,7 @@ var tabelasDoUsuario = []string{
 	"budgets", "seasonal_expenses",
 	"category_rules", "category_corrections",
 	"goals", "goal_contributions",
+	"cost_centers", "tags", "transaction_tags", "transaction_splits",
 }
 
 // TestPrivacyDeleteApagaTudoDoUsuarioEDoOutroNao é o teste de aceite central:

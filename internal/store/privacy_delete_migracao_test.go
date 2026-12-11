@@ -98,6 +98,19 @@ func migrarComMigrator(t *testing.T, ctx context.Context, amb *ambiente) {
 	if _, err := amb.pool.Exec(ctx, down13); err != nil {
 		t.Fatalf("drop colunas/índice 00013: %v", err)
 	}
+	// A 00017 (HX1-02) tambem precisa voltar: sem o reset, o goose recusa
+	// reaplicar 9..14 abaixo da versao 17. O Down dela restaura a função e
+	// derruba as tabelas/colunas novas.
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 17"); err != nil {
+		t.Fatalf("reset da versão 17: %v", err)
+	}
+	down17, errDown17 := store.LerDownDaMigration("migrations/00017_lancamentos_mais.sql")
+	if errDown17 != nil {
+		t.Fatalf("ler Down da 00017: %v", errDown17)
+	}
+	if _, err := amb.pool.Exec(ctx, down17); err != nil {
+		t.Fatalf("drop tabelas/colunas 00017: %v", err)
+	}
 	if _, err := amb.pool.Exec(ctx, "drop function if exists app.privacy_delete_my_account() cascade"); err != nil {
 		t.Fatalf("drop função: %v", err)
 	}

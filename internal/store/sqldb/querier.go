@@ -24,6 +24,9 @@ type Querier interface {
 	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
 	// mês da competência (28/29 em fevereiro, 30 em abril).
 	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
+	// DELETE do contrato e arquivamento, nao apagar: as transacoes antigas
+	// continuam apontando para o centro.
+	ArchiveCostCenter(ctx context.Context, id uuid.UUID) (int64, error)
 	// Edição da regra: só altera `planned`. Ocorrência `posted` é histórico.
 	AtualizarOcorrenciasPlanejadas(ctx context.Context, arg AtualizarOcorrenciasPlanejadasParams) (int64, error)
 	AtualizarRecorrencia(ctx context.Context, arg AtualizarRecorrenciaParams) (AppRecurrence, error)
@@ -53,6 +56,7 @@ type Querier interface {
 	CreateCard(ctx context.Context, arg CreateCardParams) (CreateCardRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
 	CreateCategoryRule(ctx context.Context, arg CreateCategoryRuleParams) (AppCategoryRule, error)
+	CreateCostCenter(ctx context.Context, arg CreateCostCenterParams) (CreateCostCenterRow, error)
 	// Metas, cofrinhos e reserva de emergencia (HX6).
 	//
 	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
@@ -84,12 +88,20 @@ type Querier interface {
 	// Apaga o resultado do lote; a policy de delete do hub_app so aceita item com
 	// batch_id do proprio usuario.
 	DeleteImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
+	// R2: `splits` presente substitui a divisao; a soma com o total e regra do
+	// servico (HX1-04), na mesma transacao de banco.
+	DeleteTransactionSplits(ctx context.Context, transactionID uuid.UUID) (int64, error)
+	// R3: a edicao substitui o conjunto inteiro. RLS limita ao usuario da sessao.
+	DeleteTransactionTags(ctx context.Context, transactionID uuid.UUID) (int64, error)
 	// R5: os valores soltos da competencia para o troco virtual no dominio.
 	DespesasPostadasDaCompetencia(ctx context.Context, competencia string) ([]int64, error)
 	// R3: so `expense` `posted` (conta ou cartao), sem transferencia nem estorno.
 	// Uma linha por mes com dado; a service conta as linhas para monthsWithData.
 	DespesasPostadasPorMes(ctx context.Context, arg DespesasPostadasPorMesParams) ([]DespesasPostadasPorMesRow, error)
 	DismissCategoryCorrection(ctx context.Context, arg DismissCategoryCorrectionParams) (int64, error)
+	// Cria a tag se ainda nao existir e devolve a linha (a mesma tag normalizada
+	// e sempre a mesma linha). O upsert existe para o RETURNING; nao altera nada.
+	EnsureTag(ctx context.Context, arg EnsureTagParams) (AppTag, error)
 	// Exclusão da recorrência: as `planned` a partir da competência informada somem
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
@@ -136,6 +148,8 @@ type Querier interface {
 	InsertImportedItem(ctx context.Context, arg InsertImportedItemParams) (InsertImportedItemRow, error)
 	// Insere ocorrência planned; conflito no índice único vira 0 linhas afetadas.
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
+	InsertTransactionSplit(ctx context.Context, arg InsertTransactionSplitParams) error
+	InsertTransactionTag(ctx context.Context, arg InsertTransactionTagParams) error
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -179,6 +193,12 @@ type Querier interface {
 	ListCategoryRules(ctx context.Context) ([]AppCategoryRule, error)
 	// R3: regras com a categoria, marcando a que foi apagada (arquivada).
 	ListCategoryRulesAtivas(ctx context.Context) ([]ListCategoryRulesAtivasRow, error)
+	// Lancamentos+ (HX1-02): centros de custo, tags e a divisao da transacao.
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem
+	// filtra e a politica de RLS, a partir de `app.user_id`.
+	// R4: ativos, em ordem de nome (sem caixa).
+	ListCostCenters(ctx context.Context) ([]ListCostCentersRow, error)
 	// R6: candidatas a duplicata: mesmo tipo, mesmo valor e mesma conta/cartao,
 	// com data a ate 1 dia. A descricao decide o resto no dominio.
 	ListDuplicateCandidates(ctx context.Context, arg ListDuplicateCandidatesParams) ([]ListDuplicateCandidatesRow, error)
@@ -210,6 +230,10 @@ type Querier interface {
 	ListSeasonalExpenses(ctx context.Context, arg ListSeasonalExpensesParams) ([]ListSeasonalExpensesRow, error)
 	// R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
 	ListSeasonalForMonth(ctx context.Context, competencia string) ([]ListSeasonalForMonthRow, error)
+	// R3: nomes ja normalizados; uma linha por tag normalizada do usuario.
+	ListTags(ctx context.Context) ([]AppTag, error)
+	ListTransactionSplits(ctx context.Context, transactionID uuid.UUID) ([]AppTransactionSplit, error)
+	ListTransactionTags(ctx context.Context, transactionID uuid.UUID) ([]AppTag, error)
 	// Transações.
 	//
 	// O filtro por usuário é do RLS. Os filtros abaixo são de negócio (competência,
@@ -250,6 +274,10 @@ type Querier interface {
 	// R8: configurar encargos só tem efeito em conta ainda `planned`.
 	SetBillCharges(ctx context.Context, arg SetBillChargesParams) (int64, error)
 	SetRecurrenceCharges(ctx context.Context, arg SetRecurrenceChargesParams) (int64, error)
+	// Campos do lancamentos+ (R1/R4/R5) em uma consulta so. Substitui os tres
+	// sempre; o servico passa os valores atuais dos que nao mudaram. `notes` vazio
+	// e nulo; `necessity` e `cost_center_id` aceitam nulo (limpar).
+	SetTransactionLancamentos(ctx context.Context, arg SetTransactionLancamentosParams) (int64, error)
 	SoftDeleteAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Exclusao logica (R8): hub_app nao tem DELETE.
 	SoftDeleteBudget(ctx context.Context, arg SoftDeleteBudgetParams) (int64, error)
@@ -282,6 +310,7 @@ type Querier interface {
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	// PATCH: narg nulo preserva o campo.
 	UpdateCategoryRule(ctx context.Context, arg UpdateCategoryRuleParams) (AppCategoryRule, error)
+	UpdateCostCenter(ctx context.Context, arg UpdateCostCenterParams) (UpdateCostCenterRow, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)
 	// PATCH: narg nulo preserva o campo. account_id e deadline tambem (limpar

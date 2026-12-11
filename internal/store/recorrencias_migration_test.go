@@ -147,6 +147,7 @@ func TestMigration00010FalhaComDuplicataPrevia(t *testing.T) {
 		"drop index if exists app.transactions_recorrencia_competencia_uq"); err != nil {
 		t.Fatalf("drop index: %v", err)
 	}
+	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx,
 		"delete from goose_db_version where version_id in (10, 11, 12, 13, 14, 15, 16)"); err != nil {
 		t.Fatalf("reset versões 10 a 16: %v", err)

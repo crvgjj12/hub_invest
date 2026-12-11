@@ -227,6 +227,7 @@ func TestMigration00014UpDownUp(t *testing.T) {
 		}
 	}
 
+	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx,
 		"delete from goose_db_version where version_id in (14, 15, 16)"); err != nil {
 		t.Fatalf("reset das versoes 14 a 16: %v", err)

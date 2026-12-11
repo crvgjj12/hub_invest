@@ -81,6 +81,15 @@ type AppCategoryRule struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type AppCostCenter struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	Name      string             `json:"name"`
+	CreatedAt time.Time          `json:"created_at"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AppGoal struct {
 	ID                uuid.UUID          `json:"id"`
 	UserID            uuid.UUID          `json:"user_id"`
@@ -222,6 +231,13 @@ type AppSeasonalExpense struct {
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppTag struct {
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type AppTransaction struct {
 	ID                uuid.UUID          `json:"id"`
 	UserID            uuid.UUID          `json:"user_id"`
@@ -247,4 +263,23 @@ type AppTransaction struct {
 	LateFeeBp         int32              `json:"late_fee_bp"`
 	InterestMonthBp   int32              `json:"interest_month_bp"`
 	LateCharges       int64              `json:"late_charges"`
+	Notes             pgtype.Text        `json:"notes"`
+	Necessity         pgtype.Text        `json:"necessity"`
+	CostCenterID      pgtype.UUID        `json:"cost_center_id"`
+}
+
+type AppTransactionSplit struct {
+	ID            uuid.UUID `json:"id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	UserID        uuid.UUID `json:"user_id"`
+	CategoryID    uuid.UUID `json:"category_id"`
+	Amount        int64     `json:"amount"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+type AppTransactionTag struct {
+	TransactionID uuid.UUID `json:"transaction_id"`
+	TagID         uuid.UUID `json:"tag_id"`
+	UserID        uuid.UUID `json:"user_id"`
+	CreatedAt     time.Time `json:"created_at"`
 }
