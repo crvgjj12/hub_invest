@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Exportacao da planilha antiga: dado pessoal
+planilha-*.json
