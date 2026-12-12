@@ -87,10 +87,6 @@ func (s *Server) ListTags(w http.ResponseWriter, r *http.Request) {
 	notImplemented(w)
 }
 
-func (s *Server) BatchTransactions(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
 func (s *Server) ListTransactionAttachments(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }

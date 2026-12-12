@@ -116,6 +116,7 @@ type ServicoDeTransacoes interface {
 	CriarTransacao(ctx context.Context, userID string, in app.TransacaoEntrada) (*app.Transacao, error)
 	EditarTransacao(ctx context.Context, userID string, id uuid.UUID, in app.TransacaoEdicao) (*app.Transacao, error)
 	ExcluirTransacao(ctx context.Context, userID string, id uuid.UUID) error
+	AlterarEmLote(ctx context.Context, userID string, lote app.Lote) error
 }
 
 // ServicoDeContas é o contrato que o handler precisa.

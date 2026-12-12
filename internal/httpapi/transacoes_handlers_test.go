@@ -21,6 +21,7 @@ type transacaoFalsa struct {
 	edicao     app.TransacaoEdicao
 	ultimoUser string
 	excluiu    bool
+	lote       *app.Lote
 	pagina     app.Pagina
 	filtros    app.FiltrosTransacao
 	proximo    *app.ProximoCursor
@@ -75,6 +76,12 @@ func (t *transacaoFalsa) EditarTransacao(ctx context.Context, userID string, id 
 func (t *transacaoFalsa) ExcluirTransacao(ctx context.Context, userID string, id uuid.UUID) error {
 	t.ultimoUser = userID
 	t.excluiu = true
+	return t.erro
+}
+
+func (t *transacaoFalsa) AlterarEmLote(ctx context.Context, userID string, lote app.Lote) error {
+	t.ultimoUser = userID
+	t.lote = &lote
 	return t.erro
 }
 

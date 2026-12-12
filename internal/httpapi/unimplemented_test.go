@@ -46,7 +46,6 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPatch, "/api/v1/cost-centers/" + catID, false},
 		{http.MethodDelete, "/api/v1/cost-centers/" + catID, false},
 		{http.MethodGet, "/api/v1/tags", false},
-		{http.MethodPost, "/api/v1/transactions/batch", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
