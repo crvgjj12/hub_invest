@@ -38,6 +38,8 @@ type ambiente struct {
 	dsn     string // superusuário: setup e migrations
 	rootPEM []byte // CA de teste (o próprio certificado do servidor)
 	pool    *pgxpool.Pool
+	// container: o Postgres do Docker, para provas que rodam pg_dump/pg_restore.
+	container testcontainers.Container
 }
 
 // subirPostgres cria o container com TLS ligado.
@@ -97,7 +99,7 @@ func subirPostgres(t *testing.T, ctx context.Context) *ambiente {
 		t.Fatalf("porta do container: %v", err)
 	}
 
-	amb := &ambiente{host: host, port: porta.Port()}
+	amb := &ambiente{host: host, port: porta.Port(), container: c}
 	// A DSN do superusuário também pede verify-full: a migration passa pelo
 	// mesmo `parseConfig` da API, e a CA de teste já foi lida abaixo.
 	amb.dsn = fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=verify-full",

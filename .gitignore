@@ -13,6 +13,11 @@ Planejamento_Financeiro.html
 *export*.json
 *backup*.json
 
+# Backups locais do Postgres (H26): nunca versionar dump nem hash
+*.dump
+*.dump.sha256
+*.sql.gz
+
 # Dependências e build (stack definida pelo CTO; entradas cobrem Go e Node)
 node_modules/
 build/
