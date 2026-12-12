@@ -61,13 +61,30 @@ if ([string]::IsNullOrWhiteSpace($CaFile) -or -not (Test-Path -Path $CaFile)) {
 }
 $CaFile = (Resolve-Path -Path $CaFile).Path
 
+# --- rede: de dentro do container, 127.0.0.1 e' o proprio container --------
+# Mantem `host` na DSN (o certificado e' emitido para ele, verify-full) e
+# aponta `hostaddr` para o gateway do host, que alcanca a porta publicada.
+$hostBanco = ""
+$m = [regex]::Match($dsn, '@([^/:?]+)')
+if ($m.Success) { $hostBanco = $m.Groups[1].Value.ToLowerInvariant() }
+$dsnContainer = $dsn
+if (@("127.0.0.1", "localhost", "[::1]") -contains $hostBanco) {
+    $linha = (& docker run --rm --add-host=host.docker.internal:host-gateway $PostgresImage sh -c 'getent ahostsv4 host.docker.internal') 2>$null
+    $ipGateway = ($linha | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1)
+    if ([string]::IsNullOrWhiteSpace($ipGateway)) {
+        throw "Nao consegui resolver host.docker.internal (gateway do Docker). Backup nao feito."
+    }
+    $sep = if ($dsn -match '\?') { '&' } else { '?' }
+    $dsnContainer = $dsn + $sep + 'hostaddr=' + $ipGateway
+}
+
 # --- dump ------------------------------------------------------------------
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $nome = "hub-$stamp.dump"
 $arquivo = Join-Path $OutDir $nome
-$comando = 'pg_dump -Fc --schema=app --schema=public -f /backup/' + $nome + ' "$DUMP_DSN"'
+$comando = 'pg_dump -Fc -f /backup/' + $nome + ' "$DUMP_DSN"'
 
-$env:DUMP_DSN = $dsn
+$env:DUMP_DSN = $dsnContainer
 try {
     & docker run --rm `
         -v "${OutDir}:/backup" `
@@ -77,7 +94,8 @@ try {
         --env PGSSLROOTCERT=/certs/ca.pem `
         $PostgresImage sh -c $comando
     if ($LASTEXITCODE -ne 0) {
-        throw "pg_dump falhou (codigo $LASTEXITCODE). Nada foi apagado; confira a DSN e a CA."
+        Remove-Item -Path $arquivo -Force -ErrorAction SilentlyContinue
+        throw "pg_dump falhou (codigo $LASTEXITCODE). Dump parcial apagado; confira a DSN e a CA."
     }
 } finally {
     Remove-Item Env:DUMP_DSN -ErrorAction SilentlyContinue

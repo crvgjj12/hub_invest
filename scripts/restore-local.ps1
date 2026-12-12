@@ -45,9 +45,11 @@ $hostBanco = ""
 $m = [regex]::Match($dsn, '@([^/:?]+)')
 if ($m.Success) { $hostBanco = $m.Groups[1].Value.ToLowerInvariant() }
 $remotos = @("supabase.co", "supabase.com", "neon.tech", "render.com", "amazonaws.com")
+# Confere a DSN INTEIRA: `?host=xxx.supabase.co` tambem e' remoto.
+$dsnMin = $dsn.ToLowerInvariant()
 foreach ($remoto in $remotos) {
-    if ($hostBanco.EndsWith($remoto)) {
-        throw "Recusado: host '$hostBanco' e remoto ($remoto). Estes scripts sao apenas para local/teste."
+    if ($dsnMin.Contains($remoto)) {
+        throw "Recusado: a DSN aponta para host remoto ($remoto). Estes scripts sao apenas para local/teste."
     }
 }
 
@@ -59,6 +61,20 @@ if ([string]::IsNullOrWhiteSpace($CaFile) -or -not (Test-Path -Path $CaFile)) {
     throw "CA ausente: defina HUB_DB_CA_FILE ou passe -CaFile com um arquivo PEM existente."
 }
 $CaFile = (Resolve-Path -Path $CaFile).Path
+
+# --- rede: de dentro do container, 127.0.0.1 e' o proprio container --------
+# Mantem `host` (o certificado e' dele, verify-full) e usa `hostaddr` para o
+# gateway do Docker, que alcanca a porta publicada no host.
+$dsnContainer = $dsn
+if (@("127.0.0.1", "localhost", "[::1]") -contains $hostBanco) {
+    $linha = (& docker run --rm --add-host=host.docker.internal:host-gateway $PostgresImage sh -c 'getent ahostsv4 host.docker.internal') 2>$null
+    $ipGateway = ($linha | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1)
+    if ([string]::IsNullOrWhiteSpace($ipGateway)) {
+        throw "Nao consegui resolver host.docker.internal (gateway do Docker). Restore nao feito."
+    }
+    $sep = if ($dsn -match '\?') { '&' } else { '?' }
+    $dsnContainer = $dsn + $sep + 'hostaddr=' + $ipGateway
+}
 
 # --- guarda (d): hash quando existir ---------------------------------------
 $arquivoHash = "$DumpFile.sha256"
@@ -73,7 +89,7 @@ if (Test-Path -Path $arquivoHash) {
 # --- restore ---------------------------------------------------------------
 $comando = 'pg_restore --clean --if-exists --no-owner --single-transaction -d "$DUMP_DSN" /backup/' + $nome
 
-$env:DUMP_DSN = $dsn
+$env:DUMP_DSN = $dsnContainer
 try {
     & docker run --rm `
         -v "${dir}:/backup:ro" `
@@ -91,19 +107,24 @@ try {
 
 # O pg_restore recria o schema public e perde o ACL do initdb (PUBLIC sem USAGE).
 # Sem isto o hub_app/hub_migrator não enxergam goose_db_version nem pgcrypto.
-$env:DUMP_DSN = $dsn
+# SQL vai por arquivo montado: as aspas internas nao sobrevivem ao PowerShell.
+$grantFile = Join-Path ([IO.Path]::GetTempPath()) ("h26-grant-" + [guid]::NewGuid().ToString("N") + ".sql")
+Set-Content -Path $grantFile -Value "grant usage on schema public to public;" -Encoding ASCII
+$env:DUMP_DSN = $dsnContainer
 try {
     & docker run --rm `
         -v "${CaFile}:/certs/ca.pem:ro" `
+        -v "${grantFile}:/grant.sql:ro" `
         --env DUMP_DSN `
         --env PGSSLMODE=verify-full `
         --env PGSSLROOTCERT=/certs/ca.pem `
-        $PostgresImage sh -c 'psql -d "$DUMP_DSN" -v ON_ERROR_STOP=1 -c "grant usage on schema public to public"'
+        $PostgresImage sh -c 'psql -d "$DUMP_DSN" -v ON_ERROR_STOP=1 -f /grant.sql'
     if ($LASTEXITCODE -ne 0) {
         throw "Restore aplicado, mas o GRANT de USAGE em public falhou (codigo $LASTEXITCODE)."
     }
 } finally {
     Remove-Item Env:DUMP_DSN -ErrorAction SilentlyContinue
+    Remove-Item -Path $grantFile -Force -ErrorAction SilentlyContinue
 }
 
 Write-Output "OK: $nome restaurado."

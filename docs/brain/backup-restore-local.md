@@ -5,10 +5,8 @@
 
 ## Pré-requisitos
 
-- Docker ligado (`docker info --format "{{.ServerVersion}}"`) com a imagem
-  `postgres:17-alpine` disponível.
-- `psql`/`pg_dump` não precisam estar no Windows: o container executa as
-  ferramentas.
+- Docker ligado (`docker info --format "{{.ServerVersion}}"`), imagem
+  `postgres:17-alpine`.
 - DSN com `sslmode=verify-full` e o PEM da CA em `HUB_DB_CA_FILE`.
 - Credencial só por variável de ambiente (`HUB_BACKUP_DSN`, `HUB_RESTORE_DSN`).
 
@@ -20,11 +18,14 @@ $env:HUB_DB_CA_FILE = "C:\certs\ca.pem"
 .\scripts\backup-local.ps1 -OutDir C:\backups\hub
 ```
 
-Guarda: recusa pasta dentro de repositório Git (nem `git -C` nem `.git` pai).
-Grava `hub-YYYYMMDD-HHmmss.dump` (schemas `app` e `public`) e o `.sha256`
-correspondente. Antes de entregar, roda `pg_restore --list` e exige
-`TABLE app transactions` e `TABLE public goose_db_version`; faltou, apaga o
-dump e falha.
+Recusa pasta dentro de repositório Git. Grava o banco inteiro (foco no schema
+`app` + `public.goose_db_version`) com `.sha256`. Antes de entregar, exige no
+`pg_restore --list` as tabelas `app transactions` e `public goose_db_version`;
+faltou, apaga o dump e falha (dump parcial também é apagado).
+
+Com DSN em `127.0.0.1`/`localhost`, o script descobre o gateway do Docker e
+passa `hostaddr`: o container alcança a porta publicada no host e o
+`verify-full` continua checando o nome do certificado.
 
 ## Restore
 
@@ -34,22 +35,21 @@ $env:HUB_DB_CA_FILE = "C:\certs\ca.pem"
 .\scripts\restore-local.ps1 -DumpFile C:\backups\hub\hub-20261212-120000.dump -ConfirmarSobrescrita
 ```
 
-Guarda: exige `-ConfirmarSobrescrita`; recusa host remoto
-(`supabase.co`, `supabase.com`, `neon.tech`, `render.com`, `amazonaws.com`);
-exige `sslmode=verify-full` e CA; confere o `.sha256` quando existir.
-Usa `pg_restore --clean --if-exists --no-owner --single-transaction`.
-Depois do restore, reaplica `grant usage on schema public to public` (o
-`pg_restore` recria o schema e perde o ACL do initdb).
+Exige `-ConfirmarSobrescrita`; recusa host remoto em QUALQUER parte da DSN
+(inclusive `?host=`); exige `sslmode=verify-full` e CA; confere o `.sha256`.
+Usa `pg_restore --clean --if-exists --no-owner --single-transaction` e, ao fim,
+reaplica `grant usage on schema public to public` via arquivo SQL montado.
 
 ## Prova automática
 
 ```powershell
-$env:DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine"  # Docker Desktop
+$env:DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine"
 $env:HUB_EXIGIR_DOCKER = "1"
-go test ./internal/store -run TestBackupERestoreLocalPreservaDadosERLS -v -count=1
+go test ./internal/store -run "Scripts|BackupERestore" -v -count=1
 ```
 
-O teste sobe `postgres:17-alpine`, aplica as migrations, grava dados fictícios
-de dois usuários, faz `pg_dump`/`pg_restore` no mesmo caminho dos scripts e
-confere: contagens idênticas, RLS isolando os dois usuários pelo papel
-`hub_app` e `goose_db_version` restaurado (0 pendentes).
+`TestBackupERestoreLocalPreservaDadosERLS` faz o ciclo pg_dump/pg_restore com
+dados fictícios de dois usuários e confere contagens, RLS e migrations.
+`TestScriptsBackupERestoreContraPostgresReal` executa os dois `.ps1` contra um
+Postgres 17 com TLS; `TestScriptsLocaisRecusamEntradasPerigosas` prova as
+guardas (pasta no repo e host remoto na query).

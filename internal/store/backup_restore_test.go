@@ -47,8 +47,7 @@ func TestBackupERestoreLocalPreservaDadosERLS(t *testing.T) {
 	// O mesmo comando que o script roda, dentro do container (senha fictícia).
 	senha := "PGPASSWORD=" + testPass + " "
 	dump := "/tmp/hub_backup.dump"
-	exec(senha + "pg_dump -h 127.0.0.1 -U postgres -Fc --schema=app --schema=public " +
-		"-f " + dump + " " + testDB)
+	exec(senha + "pg_dump -h 127.0.0.1 -U postgres -Fc -f " + dump + " " + testDB)
 	exec("pg_restore --list " + dump + " > /tmp/lista.txt 2>&1")
 
 	rc, err := amb.container.CopyFileFromContainer(ctx, "/tmp/lista.txt")
