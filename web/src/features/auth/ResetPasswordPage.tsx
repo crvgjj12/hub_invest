@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h1" className="flex items-center gap-2 text-lg">
               <KeyRound className="h-4 w-4 text-accent" aria-hidden="true" />
               Redefinir senha
             </CardTitle>

@@ -35,7 +35,10 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] B11–B13 importação do legado com prévia e desfazer · Gate
 
 ## Fase 5 — Acessível e bonito
-- [ ] `d79-login-h1`, `a11y-task29`, estados vazio/erro/carregando, modo discreto completo · Gate
+- [x] `d79-login-h1`, `a11y-task29` (já na main: 3f8173e, 46a9b72, da46012)
+- [x] H23 títulos de `/orcamento` e `/redefinir-senha`, modo discreto lembrado
+- [ ] H24
+- [ ] H25
 
 ## Fase 6 — Operação
 - [ ] backup/restore local, release empacotada, `docs/STATE.md` vivo, poda de branches · Gate final

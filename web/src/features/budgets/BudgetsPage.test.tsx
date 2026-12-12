@@ -190,3 +190,33 @@ describe("BudgetsPage (HX3-06)", () => {
     expect(apiMock.POST).not.toHaveBeenCalled();
   });
 });
+
+describe("BudgetsPage: título sempre visível", () => {
+  afterEach(cleanup);
+
+  const competencias = () =>
+    apiMock.GET.mock.calls
+      .filter((c) => c[0] === "/api/v1/budgets")
+      .map((c) => JSON.stringify(c[1]));
+
+  it("carregando mostra um h1", () => {
+    apiMock.GET.mockReset();
+    apiMock.GET.mockImplementation(() => new Promise(() => {}));
+    renderPage();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("com erro mantém o h1 e deixa trocar de mês", async () => {
+    apiMock.GET.mockReset();
+    apiMock.GET.mockImplementation(async (path: string) =>
+      path === "/api/v1/budgets" ? fail(404, { error: { code: "x", message: "x" } }) : page([]),
+    );
+    renderPage();
+    await screen.findByRole("alert");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const antes = competencias();
+    fireEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
+    await waitFor(() => expect(competencias().length).toBeGreaterThan(antes.length));
+    expect(competencias().at(-1)).not.toBe(antes.at(-1));
+  });
+});

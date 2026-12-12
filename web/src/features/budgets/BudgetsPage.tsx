@@ -153,60 +153,67 @@ export default function BudgetsPage() {
     );
   }
 
-  if (mesQuery.isPending) {
-    return <LoadingSkeleton lines={6} label="Carregando orçamento" />;
-  }
-  if (mesQuery.isError) {
+  const cabecalho = (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Orçamento do mês</h1>
+        <p className="text-sm text-muted">
+          Envelopes por categoria, gasto do mês e aviso ao passar de 70, 90 ou 100%.
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button
+          variant="secondary"
+          size="icon"
+          className="max-sm:h-11 max-sm:w-11"
+          aria-label="Mês anterior"
+          onClick={() => {
+            setEditando(null);
+            setCompetencia((atual) => mesDeslocado(atual, -1));
+          }}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <span className="min-w-40 text-center text-sm font-medium capitalize">
+          {rotuloDoMes(competencia)}
+        </span>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="max-sm:h-11 max-sm:w-11"
+          aria-label="Próximo mês"
+          onClick={() => {
+            setEditando(null);
+            setCompetencia((atual) => mesDeslocado(atual, 1));
+          }}
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (mesQuery.isError || mesQuery.isPending || !mes) {
     return (
-      <ErrorState
-        message={friendlyError(mesQuery.error)}
-        onRetry={() => void mesQuery.refetch()}
-      />
+      <div className="space-y-6">
+        {cabecalho}
+        {mesQuery.isError ? (
+          <ErrorState
+            message={friendlyError(mesQuery.error)}
+            onRetry={() => void mesQuery.refetch()}
+          />
+        ) : (
+          <LoadingSkeleton lines={6} label="Carregando orçamento" />
+        )}
+      </div>
     );
-  }
-  if (!mes) {
-    return <LoadingSkeleton lines={6} label="Carregando orçamento" />;
   }
 
   const pendente = salvar.isPending;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Orçamento do mês</h1>
-          <p className="text-sm text-muted">
-            Envelopes por categoria, gasto do mês e aviso ao passar de 70, 90 ou 100%.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Mês anterior"
-            onClick={() => {
-              setEditando(null);
-              setCompetencia((atual) => mesDeslocado(atual, -1));
-            }}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <span className="min-w-40 text-center text-sm font-medium capitalize">
-            {rotuloDoMes(competencia)}
-          </span>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Próximo mês"
-            onClick={() => {
-              setEditando(null);
-              setCompetencia((atual) => mesDeslocado(atual, 1));
-            }}
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      {cabecalho}
 
       <div
         role="tablist"
