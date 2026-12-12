@@ -49,6 +49,9 @@ type AppCard struct {
 	CreatedAt        time.Time          `json:"created_at"`
 	UpdatedAt        time.Time          `json:"updated_at"`
 	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	ParentCardID     pgtype.UUID        `json:"parent_card_id"`
+	HolderName       pgtype.Text        `json:"holder_name"`
+	ClosingAlertDays int32              `json:"closing_alert_days"`
 }
 
 type AppCategory struct {

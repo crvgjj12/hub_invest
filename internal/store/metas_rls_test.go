@@ -227,7 +227,7 @@ func TestMigration00014UpDownUp(t *testing.T) {
 		}
 	}
 
-	desfazerAnexos00018(t, ctx, amb)
+	desfazerMigrationsNovas(t, ctx, amb)
 	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx,
 		"delete from goose_db_version where version_id in (14, 15, 16)"); err != nil {

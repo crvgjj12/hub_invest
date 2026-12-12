@@ -51,6 +51,7 @@ type Querier interface {
 	// Uma categoria com filha ativa não pode ser excluída: a filha ficaria órfã
 	// de pai visível, e o relatório por categoria quebraria.
 	ContarFilhasDaCategoria(ctx context.Context, parentID pgtype.UUID) (int64, error)
+	CountActiveChildCards(ctx context.Context, parentCardID pgtype.UUID) (int64, error)
 	// Ocorrências já geradas da série (teto TOTAL de 60, spec B07).
 	// Conta também as excluídas logicamente: a exclusão não libera vaga do teto.
 	CountOccurrencesByRecurrence(ctx context.Context, recurrenceID pgtype.UUID) (int32, error)
@@ -181,6 +182,8 @@ type Querier interface {
 	// Paginação por cursor, com ordem estável: (name, id). `limite` nunca passa
 	// de 200 (validado na aplicação).
 	ListCards(ctx context.Context, arg ListCardsParams) ([]ListCardsRow, error)
+	// Le a fatura consolidada: transacoes do titular e dos adicionais dele.
+	ListCardsTransactionsByParentOrSelf(ctx context.Context, arg ListCardsTransactionsByParentOrSelfParams) ([]ListCardsTransactionsByParentOrSelfRow, error)
 	// Categorias, cartões, faturas, recorrências e parcelamentos.
 	//
 	// Como em accounts.sql, o filtro por usuário NÃO aparece: quem filtra é a
@@ -197,6 +200,9 @@ type Querier interface {
 	ListCategoryRules(ctx context.Context) ([]AppCategoryRule, error)
 	// R3: regras com a categoria, marcando a que foi apagada (arquivada).
 	ListCategoryRulesAtivas(ctx context.Context) ([]ListCategoryRulesAtivasRow, error)
+	// Cartoes+ (HX5-02): adicionais, alerta de fechamento e leitura consolidada.
+	// O filtro por usuario continua sendo do RLS, como em catalog.sql.
+	ListChildCards(ctx context.Context, parentCardID pgtype.UUID) ([]ListChildCardsRow, error)
 	// Lancamentos+ (HX1-02): centros de custo, tags e a divisao da transacao.
 	//
 	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem
@@ -222,6 +228,9 @@ type Querier interface {
 	// já pagas. `total`/`pago` replicam domain.InvoiceTotal/InvoicePaid: compras
 	// menos estornos e transferências, só posted, por cartão e competência.
 	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
+	// Titulares ativos com alerta ligado. O servico calcula a proxima data de
+	// fechamento a partir do `asOf` e do `closing_day` (mesma regra da HX5-01).
+	ListParentCardsWithAlert(ctx context.Context) ([]ListParentCardsWithAlertRow, error)
 	// So as que passaram do limiar (>= 3) e ainda nao foram dispensadas.
 	ListPendingCategoryCorrections(ctx context.Context) ([]AppCategoryCorrection, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc).
@@ -323,6 +332,9 @@ type Querier interface {
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (UpdateCategoryRow, error)
 	// PATCH: narg nulo preserva o campo.
 	UpdateCategoryRule(ctx context.Context, arg UpdateCategoryRuleParams) (AppCategoryRule, error)
+	// Fechamento, vencimento e conta de pagamento sao do titular: quando ele muda,
+	// os adicionais acompanham na mesma transacao.
+	UpdateChildCardsScheduleFromParent(ctx context.Context, parentCardID uuid.UUID) (int64, error)
 	UpdateCostCenter(ctx context.Context, arg UpdateCostCenterParams) (UpdateCostCenterRow, error)
 	// Editar a regra atualiza apenas ocorrências planned; posted permanece intacto.
 	UpdateFuturePlannedOccurrences(ctx context.Context, arg UpdateFuturePlannedOccurrencesParams) (int64, error)

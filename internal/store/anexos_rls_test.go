@@ -31,11 +31,23 @@ func semearAnexo(t *testing.T, ctx context.Context, amb *ambiente, userID, sufix
 	return transacaoID, anexoID
 }
 
-// desfazerAnexos00018 remove a 00018 (a migration mais nova) antes de um teste
-// reaplicar versoes anteriores: sem isso o goose recusa versao fora de ordem e
-// o reapply bate em "already exists" da tabela de anexos.
-func desfazerAnexos00018(t *testing.T, ctx context.Context, amb *ambiente) {
+// desfazerMigrationsNovas remove as migrations 00019 e 00018 (as mais novas)
+// antes de um teste reaplicar versoes anteriores: sem isso o goose recusa
+// versao fora de ordem e o reapply bate em "already exists" da tabela de
+// anexos. A 00019 sai primeiro: o Down dela restaura a funcao da 00018.
+func desfazerMigrationsNovas(t *testing.T, ctx context.Context, amb *ambiente) {
 	t.Helper()
+	down19, err := store.LerDownDaMigration("migrations/00019_cartoes_mais.sql")
+	if err != nil {
+		t.Fatalf("ler Down da 00019: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, down19); err != nil {
+		t.Fatalf("Down da 00019: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 19"); err != nil {
+		t.Fatalf("reset da versao 19: %v", err)
+	}
+
 	down, err := store.LerDownDaMigration("migrations/00018_anexos.sql")
 	if err != nil {
 		t.Fatalf("ler Down da 00018: %v", err)
