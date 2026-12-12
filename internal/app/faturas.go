@@ -48,6 +48,9 @@ type Fatura struct {
 	Total       int64
 	Pago        int64
 	EmAberto    int64
+	// TotalAdicionais é a parte do total vinda dos adicionais; só a fatura do
+	// titular consolida (R6).
+	TotalAdicionais int64
 }
 
 // PagamentoFatura é a entrada de um pagamento (total ou parcial).
@@ -64,6 +67,39 @@ type FiltroFaturas struct {
 
 func camposDeFatura() map[string]string {
 	return map[string]string{"account": "accountId"}
+}
+
+// ErrCartaoAdicionalSemFatura: adicional não tem fatura própria; a fatura é a
+// do titular (R6). Vira 422 no contrato.
+var ErrCartaoAdicionalSemFatura = fmt.Errorf("%w: cartão adicional não tem fatura própria", ErrRegraDeNegocio)
+
+// SimulacaoFatura é a entrada do simulador de fatura (R1/R2). Campos nil usam
+// o padrão do contrato: sem Parcelas simula rotativo, com Parcelas simula o
+// parcelamento.
+type SimulacaoFatura struct {
+	TotalFatura        *int64
+	PagamentoAgora     *int64
+	PercentualMinimoBp *int
+	Meses              *int
+	TaxaRotativoBp     *int
+	Entrada            *int64
+	Parcelas           *int
+	TaxaParcelamentoBp *int
+}
+
+// ParcelaSimulada é uma linha da simulação.
+type ParcelaSimulada struct {
+	Numero    int
+	Valor     int64
+	Juros     int64
+	SaldoApos int64
+}
+
+// SimulacaoFaturaResultado é o resultado do simulador.
+type SimulacaoFaturaResultado struct {
+	Parcelas   []ParcelaSimulada
+	TotalPago  int64
+	TotalJuros int64
 }
 
 // ListarFaturas devolve uma página de faturas do cartão, da mais nova para a
@@ -90,18 +126,19 @@ func (s *FaturasService) ListarFaturas(ctx context.Context, userID string, carta
 	var saida []Fatura
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		cartao, err := q.GetCard(ctx, cartaoID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNaoEncontrado
-			}
-			return err
-		}
-		txs, err := lancamentosDoCartao(ctx, q, cartaoID)
+		cartao, ids, err := cartaoDaFatura(ctx, tx, q, cartaoID)
 		if err != nil {
 			return err
 		}
-		if err := s.garantirFaturas(ctx, q, uid, cartaoID, domain.Card{ClosingDay: int(cartao.ClosingDay), DueDay: int(cartao.DueDay)}, txs); err != nil {
+		// Adicional não tem fatura própria: a fatura é a do titular (R6).
+		if cartao.parent.Valid {
+			return ErrCartaoAdicionalSemFatura
+		}
+		txs, err := lancamentosDoCartao(ctx, q, ids...)
+		if err != nil {
+			return err
+		}
+		if err := s.garantirFaturas(ctx, q, uid, cartaoID, domain.Card{ClosingDay: int(cartao.fechamento), DueDay: int(cartao.vencimento)}, txs, ids); err != nil {
 			return err
 		}
 
@@ -120,7 +157,7 @@ func (s *FaturasService) ListarFaturas(ctx context.Context, userID string, carta
 		}
 		saida = make([]Fatura, 0, len(linhas))
 		for _, l := range linhas {
-			f, err := faturaDeLinha(l, txs, s.agora())
+			f, err := faturaDeLinha(l, txs, s.agora(), ids)
 			if err != nil {
 				return err
 			}
@@ -164,11 +201,13 @@ func (s *FaturasService) PagarFatura(ctx context.Context, userID string, cartaoI
 	var saida *Fatura
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		if _, err := q.GetCard(ctx, cartaoID); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNaoEncontrado
-			}
+		cartao, ids, err := cartaoDaFatura(ctx, tx, q, cartaoID)
+		if err != nil {
 			return err
+		}
+		// Pagar fatura de adicional é 422: não existe fatura própria (R6).
+		if cartao.parent.Valid {
+			return ErrCartaoAdicionalSemFatura
 		}
 		linha, err := q.GetInvoiceForUpdate(ctx, sqldb.GetInvoiceForUpdateParams{
 			CardID: cartaoID, Competencia: cal.String(),
@@ -182,11 +221,11 @@ func (s *FaturasService) PagarFatura(ctx context.Context, userID string, cartaoI
 
 		// Lido DEPOIS da trava: em READ COMMITTED cada comando enxerga o que
 		// o pagamento anterior já commitou.
-		txs, err := lancamentosDoCartao(ctx, q, cartaoID)
+		txs, err := lancamentosDoCartao(ctx, q, ids...)
 		if err != nil {
 			return err
 		}
-		atual, err := faturaDeLinha(linha, txs, s.agora())
+		atual, err := faturaDeLinha(linha, txs, s.agora(), ids)
 		if err != nil {
 			return err
 		}
@@ -215,7 +254,7 @@ func (s *FaturasService) PagarFatura(ctx context.Context, userID string, cartaoI
 			Kind: pago.Kind, Status: pago.Status, Amount: pago.Amount, Competencia: pago.Competencia,
 		})
 
-		nova, err := faturaDeLinha(linha, txs, s.agora())
+		nova, err := faturaDeLinha(linha, txs, s.agora(), ids)
 		if err != nil {
 			return err
 		}
@@ -229,8 +268,9 @@ func (s *FaturasService) PagarFatura(ctx context.Context, userID string, cartaoI
 }
 
 // garantirFaturas cria a linha de cada competência que tem lançamento no
-// cartão e sincroniza o status derivado, para o filtro por status valer.
-func (s *FaturasService) garantirFaturas(ctx context.Context, q *sqldb.Queries, uid, cartaoID uuid.UUID, dc domain.Card, txs []sqldb.ListCardTransactionsRow) error {
+// cartão (ou nos adicionais) e sincroniza o status derivado, para o filtro por
+// status valer.
+func (s *FaturasService) garantirFaturas(ctx context.Context, q *sqldb.Queries, uid, cartaoID uuid.UUID, dc domain.Card, txs []sqldb.ListCardTransactionsRow, ids []uuid.UUID) error {
 	vistas := map[string]bool{}
 	for _, t := range txs {
 		if vistas[t.Competencia] {
@@ -253,7 +293,7 @@ func (s *FaturasService) garantirFaturas(ctx context.Context, q *sqldb.Queries, 
 		if err != nil {
 			return err
 		}
-		f, err := faturaDeLinha(linha, txs, s.agora())
+		f, err := faturaDeLinha(linha, txs, s.agora(), ids)
 		if err != nil {
 			return err
 		}
@@ -291,22 +331,51 @@ func lancamentosDoCartao(ctx context.Context, q *sqldb.Queries, cartaoIDs ...uui
 	return q.ListCardTransactions(ctx, cartaoIDs)
 }
 
-// faturaDeLinha monta a Fatura com total, pago e em aberto derivados. O status
+// cartaoDaFatura lê o cartão e os ids que entram na fatura consolidada:
+// o próprio titular e os adicionais ativos (R6).
+func cartaoDaFatura(ctx context.Context, tx pgx.Tx, q *sqldb.Queries, cartaoID uuid.UUID) (linhaCartao, []uuid.UUID, error) {
+	cartao, err := lerCartao(ctx, tx, cartaoID)
+	if err != nil {
+		return linhaCartao{}, nil, err
+	}
+	ids := []uuid.UUID{cartaoID}
+	if cartao.parent.Valid {
+		return cartao, ids, nil
+	}
+	filhos, err := q.ListChildCards(ctx, pgtype.UUID{Bytes: cartaoID, Valid: true})
+	if err != nil {
+		return linhaCartao{}, nil, err
+	}
+	for _, f := range filhos {
+		ids = append(ids, f.ID)
+	}
+	return cartao, ids, nil
+}
+
+// faturaDeLinha monta a Fatura com total, pago e em aberto derivados. `ids` é
+// o titular seguido dos adicionais, e o total soma todos (R6). O status
 // devolvido é o derivado (aberta, fechada ou paga), não o que está gravado.
-func faturaDeLinha(l sqldb.AppInvoice, linhas []sqldb.ListCardTransactionsRow, agora time.Time) (Fatura, error) {
+func faturaDeLinha(l sqldb.AppInvoice, linhas []sqldb.ListCardTransactionsRow, agora time.Time, ids []uuid.UUID) (Fatura, error) {
 	cal, err := lerCompetencia(l.Competencia)
 	if err != nil {
 		return Fatura{}, err
 	}
 	txs := transacoesDeDominio(linhas)
-	cartao := l.CardID.String()
-	total, err := domain.InvoiceTotal(cartao, cal, txs)
-	if err != nil {
-		return Fatura{}, err
-	}
-	pago, err := domain.InvoicePaid(cartao, cal, txs)
-	if err != nil {
-		return Fatura{}, err
+	var total, pago, adicionais domain.Cents
+	for i, id := range ids {
+		t, err := domain.InvoiceTotal(id.String(), cal, txs)
+		if err != nil {
+			return Fatura{}, err
+		}
+		p, err := domain.InvoicePaid(id.String(), cal, txs)
+		if err != nil {
+			return Fatura{}, err
+		}
+		total += t
+		pago += p
+		if i > 0 {
+			adicionais += t
+		}
 	}
 	aberto := total - pago
 	if aberto < 0 {
@@ -316,6 +385,7 @@ func faturaDeLinha(l sqldb.AppInvoice, linhas []sqldb.ListCardTransactionsRow, a
 		ID: l.ID, CartaoID: l.CardID, Competencia: l.Competencia,
 		Fechamento: l.ClosingDate, Vencimento: l.DueDate,
 		Total: int64(total), Pago: int64(pago), EmAberto: int64(aberto),
+		TotalAdicionais: int64(adicionais),
 	}
 	f.Status = statusDerivado(f, agora)
 	return f, nil
@@ -368,4 +438,119 @@ func lerCompetencia(s string) (domain.Calendar, error) {
 		return domain.Calendar{}, fmt.Errorf("%w: competência deve ser YYYY-MM", ErrCampoInvalido)
 	}
 	return domain.Calendar{Year: t.Year(), Month: t.Month()}, nil
+}
+
+// SimularFatura projeta o rotativo ou o parcelamento da fatura (R1/R2). Sem
+// InvoiceTotal no payload, usa o total consolidado da competência; sem
+// Parcelas, simula o rotativo.
+func (s *FaturasService) SimularFatura(ctx context.Context, userID string, cartaoID uuid.UUID, competencia string, in SimulacaoFatura) (*SimulacaoFaturaResultado, error) {
+	cal, err := lerCompetencia(competencia)
+	if err != nil {
+		return nil, err
+	}
+
+	var saida *SimulacaoFaturaResultado
+	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		q := sqldb.New(tx)
+		cartao, ids, err := cartaoDaFatura(ctx, tx, q, cartaoID)
+		if err != nil {
+			return err
+		}
+		if cartao.parent.Valid {
+			return ErrCartaoAdicionalSemFatura
+		}
+
+		total := int64(0)
+		if in.TotalFatura != nil {
+			total = *in.TotalFatura
+		} else {
+			txs, err := lancamentosDoCartao(ctx, q, ids...)
+			if err != nil {
+				return err
+			}
+			txsDominio := transacoesDeDominio(txs)
+			for _, id := range ids {
+				v, err := domain.InvoiceTotal(id.String(), cal, txsDominio)
+				if err != nil {
+					return err
+				}
+				total += int64(v)
+			}
+		}
+		if total <= 0 {
+			return fmt.Errorf("%w: fatura sem total para simular", ErrRegraDeNegocio)
+		}
+
+		if in.Parcelas != nil {
+			entrada := int64Ou(in.Entrada, 0)
+			res, err := domain.SimulateInstallmentPlan(domain.InstallmentSimInput{
+				InvoiceTotal: domain.Cents(total),
+				DownPayment:  domain.Cents(entrada),
+				Count:        *in.Parcelas,
+				RateBp:       int64(intOu(in.TaxaParcelamentoBp, 0)),
+			})
+			if err != nil {
+				return fmt.Errorf("%w: simulação de parcelamento recusada", ErrCampoInvalido)
+			}
+			saida = &SimulacaoFaturaResultado{
+				Parcelas:   make([]ParcelaSimulada, 0, len(res.Installments)),
+				TotalPago:  int64(res.TotalPaid),
+				TotalJuros: int64(res.TotalInterest),
+			}
+			saldo := domain.Cents(total) - domain.Cents(entrada)
+			for i := range res.Installments {
+				saldo = saldo + res.Interest[i] - res.Installments[i]
+				saida.Parcelas = append(saida.Parcelas, ParcelaSimulada{
+					Numero:    i + 1,
+					Valor:     int64(res.Installments[i]),
+					Juros:     int64(res.Interest[i]),
+					SaldoApos: int64(saldo),
+				})
+			}
+			return nil
+		}
+
+		res, err := domain.SimulateRevolving(domain.RevolvingInput{
+			InvoiceTotal: domain.Cents(total),
+			PaidNow:      domain.Cents(int64Ou(in.PagamentoAgora, 0)),
+			MinPercentBp: int64(intOu(in.PercentualMinimoBp, 1500)),
+			RateBp:       int64(intOu(in.TaxaRotativoBp, 0)),
+			Months:       intOu(in.Meses, 1),
+		})
+		if err != nil {
+			return fmt.Errorf("%w: simulação de rotativo recusada", ErrCampoInvalido)
+		}
+		// O domínio devolve só a evolução do saldo do rotativo; o juro mensal
+		// fica no total (o pagamento mínimo é fixo e não é reamortizado aqui).
+		saida = &SimulacaoFaturaResultado{
+			Parcelas:   make([]ParcelaSimulada, 0, len(res.Balances)),
+			TotalPago:  int64(res.TotalPaid),
+			TotalJuros: int64(res.TotalInterest),
+		}
+		for i, saldo := range res.Balances {
+			saida.Parcelas = append(saida.Parcelas, ParcelaSimulada{
+				Numero:    i + 1,
+				SaldoApos: int64(saldo),
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return saida, nil
+}
+
+func intOu(v *int, padrao int) int {
+	if v == nil {
+		return padrao
+	}
+	return *v
+}
+
+func int64Ou(v *int64, padrao int64) int64 {
+	if v == nil {
+		return padrao
+	}
+	return *v
 }

@@ -14,6 +14,7 @@ import (
 
 func strRef(s string) *string        { return &s }
 func intRef(i int) *int              { return &i }
+func int64Ref(i int64) *int64        { return &i }
 func uuidRef(u uuid.UUID) *uuid.UUID { return &u }
 
 // entradaCartao é uma entrada válida, para os testes mudarem só o que importa.
@@ -304,5 +305,219 @@ func TestCartaoDevolveLimiteDisponivel(t *testing.T) {
 	lista, _, err := cartoes.ListarCartoes(ctx, userA, app.Pagina{})
 	if err != nil || len(lista) != 1 || lista[0].LimiteDisponivel == nil || *lista[0].LimiteDisponivel != 480000 {
 		t.Fatalf("listar = %+v (%v), quer limite disponível 480000", lista, err)
+	}
+}
+
+// entradaAdicional monta a entrada de um cartão adicional.
+func entradaAdicional(nome string, pai uuid.UUID, limite int64) app.CartaoEntrada {
+	e := entradaCartao(nome)
+	e.ParentCardID = uuidRef(pai)
+	e.LimiteCredito = limite
+	return e
+}
+
+// TestAdicionalHerdaFechamentoEAlerta: adicional herda dia de fechamento e
+// vencimento do titular, ignora os enviados e nasce com alerta padrão 3.
+func TestAdicionalHerdaFechamentoEAlerta(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	entrada := entradaAdicional("Adicional", titular.ID, 100000)
+	entrada.DiaFechamento = 10 // divergente: deve ser ignorado
+	entrada.DiaVencimento = 20
+	entrada.HolderName = strRef("Maria")
+	filho, err := svc.CriarCartao(ctx, userA, entrada)
+	if err != nil {
+		t.Fatalf("criar adicional: %v", err)
+	}
+	if filho.ParentCardID == nil || *filho.ParentCardID != titular.ID {
+		t.Errorf("parentCardId = %v, quer %s", filho.ParentCardID, titular.ID)
+	}
+	if filho.DiaFechamento != 5 || filho.DiaVencimento != 15 {
+		t.Errorf("agenda = %d/%d, quer herdada 5/15", filho.DiaFechamento, filho.DiaVencimento)
+	}
+	if filho.HolderName == nil || *filho.HolderName != "Maria" {
+		t.Errorf("portador = %v, quer Maria", filho.HolderName)
+	}
+	if filho.ClosingAlertDays == nil || *filho.ClosingAlertDays != 3 {
+		t.Errorf("alerta = %v, quer padrão 3", filho.ClosingAlertDays)
+	}
+	if filho.LimiteDisponivel == nil || *filho.LimiteDisponivel != 100000 {
+		t.Errorf("disponível = %v, quer 100000 (sublimite)", filho.LimiteDisponivel)
+	}
+}
+
+// TestAdicionalDeAdicionalEhRecusado: profundidade máxima 1 (R4).
+func TestAdicionalDeAdicionalEhRecusado(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 10000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	_, err = svc.CriarCartao(ctx, userA, entradaAdicional("Neto", filho.ID, 5000))
+	if !errors.Is(err, app.ErrProfundidadeAdicional) {
+		t.Fatalf("neto = %v, quer ErrProfundidadeAdicional", err)
+	}
+}
+
+// TestSublimiteAcimaDoTitularEhRecusado e o adicional de outro usuário é
+// invisível (404, sem oráculo de existência).
+func TestSublimiteAcimaDoTitularEhRecusado(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular")) // 500000
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	if _, err := svc.CriarCartao(ctx, userA, entradaAdicional("Gordo", titular.ID, 500001)); !errors.Is(err, app.ErrSublimiteExcedido) {
+		t.Fatalf("sublimite alto = %v, quer ErrSublimiteExcedido", err)
+	}
+	if _, err := svc.CriarCartao(ctx, userB, entradaAdicional("Alheio", titular.ID, 1000)); !errors.Is(err, app.ErrNaoEncontrado) {
+		t.Fatalf("adicional de B no titular de A = %v, quer ErrNaoEncontrado", err)
+	}
+}
+
+// TestTitularComAdicionalNaoEhExcluido: 409 do contrato; some o filho, pode.
+func TestTitularComAdicionalNaoEhExcluido(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 10000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	if err := svc.ExcluirCartao(ctx, userA, titular.ID); !errors.Is(err, app.ErrCartaoPossuiAdicionais) {
+		t.Fatalf("excluir titular = %v, quer ErrCartaoPossuiAdicionais", err)
+	}
+	if err := svc.ExcluirCartao(ctx, userA, filho.ID); err != nil {
+		t.Fatalf("excluir filho: %v", err)
+	}
+	if err := svc.ExcluirCartao(ctx, userA, titular.ID); err != nil {
+		t.Fatalf("excluir titular sem filho: %v", err)
+	}
+}
+
+// TestLimiteCompartilhado: titular 1000, filho sublimite 600; gastos 300/200
+// → disponível titular 500 e disponível filho min(500, 400) = 400.
+func TestLimiteCompartilhado(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	if _, err := svc.EditarCartao(ctx, userA, titular.ID, app.CartaoEdicao{LimiteCredito: int64Ref(1000)}); err != nil {
+		t.Fatalf("fixar limite: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 600))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	compraNoCartao(t, ctx, amb, titular.ID.String(), 300)
+	compraNoCartao(t, ctx, amb, filho.ID.String(), 200)
+
+	pai, err := svc.ObterCartao(ctx, userA, titular.ID)
+	if err != nil || pai.LimiteDisponivel == nil || *pai.LimiteDisponivel != 500 {
+		t.Fatalf("titular = %+v (%v), quer disponível 500", pai, err)
+	}
+	f, err := svc.ObterCartao(ctx, userA, filho.ID)
+	if err != nil || f.LimiteDisponivel == nil || *f.LimiteDisponivel != 400 {
+		t.Fatalf("adicional = %+v (%v), quer disponível 400", f, err)
+	}
+}
+
+// TestEditarTitularSincronizaAdicionais: mudar fechamento/vencimento no
+// titular arrasta os adicionais na mesma transação (R5).
+func TestEditarTitularSincronizaAdicionais(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 10000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	if _, err := svc.EditarCartao(ctx, userA, titular.ID, app.CartaoEdicao{DiaFechamento: intRef(8), DiaVencimento: intRef(18)}); err != nil {
+		t.Fatalf("editar titular: %v", err)
+	}
+	f, err := svc.ObterCartao(ctx, userA, filho.ID)
+	if err != nil || f.DiaFechamento != 8 || f.DiaVencimento != 18 {
+		t.Fatalf("filho = %+v (%v), quer 8/18 herdados", f, err)
+	}
+}
+
+// TestEditarAdicionalNaoMudaAgenda: a agenda do adicional vem do titular.
+func TestEditarAdicionalNaoMudaAgenda(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 10000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	if _, err := svc.EditarCartao(ctx, userA, filho.ID, app.CartaoEdicao{DiaFechamento: intRef(9)}); !errors.Is(err, app.ErrCampoInvalido) {
+		t.Fatalf("mudar fechamento do adicional = %v, quer ErrCampoInvalido", err)
+	}
+	if _, err := svc.EditarCartao(ctx, userA, filho.ID, app.CartaoEdicao{LimiteCredito: int64Ref(500001)}); !errors.Is(err, app.ErrSublimiteExcedido) {
+		t.Fatalf("sublimite de novo acima do titular = %v, quer ErrSublimiteExcedido", err)
+	}
+}
+
+// TestListarAlertasFechamento: titular fecha em 2026-03-05, asOf 03-03, com
+// compra no titular e no adicional na competência 2026-03.
+func TestListarAlertasFechamento(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoCartoesService(amb.app)
+	titular, err := svc.CriarCartao(ctx, userA, entradaCartao("Nubank")) // fecha 5, vence 15
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := svc.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 100000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	compraNoCartao(t, ctx, amb, titular.ID.String(), 10000)
+	compraNoCartao(t, ctx, amb, filho.ID.String(), 20000)
+
+	hoje := time.Date(2026, 3, 3, 12, 0, 0, 0, time.UTC)
+	alertas, err := svc.ListarAlertasFechamento(ctx, userA, hoje)
+	if err != nil {
+		t.Fatalf("alertas: %v", err)
+	}
+	if len(alertas) != 1 {
+		t.Fatalf("alertas = %+v, quer 1", alertas)
+	}
+	a := alertas[0]
+	if a.CartaoID != titular.ID || a.DiasAteFechar != 2 || a.TotalFaturaAtual != 30000 {
+		t.Errorf("alerta = %+v, quer titular, 2 dias e 30000", a)
+	}
+	// Fora da janela (faltam 13 dias, alerta 3): nada.
+	longe := time.Date(2026, 2, 20, 12, 0, 0, 0, time.UTC)
+	if alertas, err := svc.ListarAlertasFechamento(ctx, userA, longe); err != nil || len(alertas) != 0 {
+		t.Fatalf("fora da janela = %+v (%v), quer 0", alertas, err)
 	}
 }

@@ -312,3 +312,126 @@ func TestFaturasCompetenciaEValorInvalidos(t *testing.T) {
 		t.Errorf("cartão inexistente = %v, quer ErrNaoEncontrado", err)
 	}
 }
+
+// TestFaturaConsolidaAdicionais: a fatura do titular soma titular e adicional
+// e expõe a parte dos adicionais (R6).
+func TestFaturaConsolidaAdicionais(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	svc := faturasSvc(amb)
+	titular, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := cartoes.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 100000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	compraNoCartao(t, ctx, amb, titular.ID.String(), 10000)
+	compraNoCartao(t, ctx, amb, filho.ID.String(), 20000)
+
+	lista, _, err := svc.ListarFaturas(ctx, userA, titular.ID, app.Pagina{}, app.FiltroFaturas{})
+	if err != nil {
+		t.Fatalf("listar: %v", err)
+	}
+	if len(lista) != 1 || lista[0].Total != 30000 || lista[0].TotalAdicionais != 20000 || lista[0].EmAberto != 30000 {
+		t.Fatalf("fatura = %+v, quer total 30000 (20000 de adicionais) em aberto", lista)
+	}
+}
+
+// TestFaturaDeAdicionalRejeitada: adicional não tem fatura própria (R6).
+func TestFaturaDeAdicionalRejeitada(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	svc := faturasSvc(amb)
+	titular, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	filho, err := cartoes.CriarCartao(ctx, userA, entradaAdicional("Filho", titular.ID, 100000))
+	if err != nil {
+		t.Fatalf("criar filho: %v", err)
+	}
+	conta := criarConta(t, ctx, amb, "Corrente")
+	if _, _, err := svc.ListarFaturas(ctx, userA, filho.ID, app.Pagina{}, app.FiltroFaturas{}); !errors.Is(err, app.ErrCartaoAdicionalSemFatura) {
+		t.Fatalf("listar fatura do adicional = %v, quer ErrCartaoAdicionalSemFatura", err)
+	}
+	if _, err := svc.PagarFatura(ctx, userA, filho.ID, "2026-03",
+		app.PagamentoFatura{ContaID: parseUUID(t, conta), Valor: 100, Data: "2026-03-01"}); !errors.Is(err, app.ErrCartaoAdicionalSemFatura) {
+		t.Fatalf("pagar fatura do adicional = %v, quer ErrCartaoAdicionalSemFatura", err)
+	}
+}
+
+// TestSimularFaturaParcelamento: 10000 em 3x sem juros; resto na 1ª parcela.
+func TestSimularFaturaParcelamento(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	svc := faturasSvc(amb)
+	titular, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	total, parcelas := int64(10000), 3
+	res, err := svc.SimularFatura(ctx, userA, titular.ID, "2026-03", app.SimulacaoFatura{
+		TotalFatura: &total, Parcelas: &parcelas,
+	})
+	if err != nil {
+		t.Fatalf("simular: %v", err)
+	}
+	quer := []int64{3334, 3333, 3333}
+	if len(res.Parcelas) != 3 || res.TotalPago != 10000 || res.TotalJuros != 0 {
+		t.Fatalf("resultado = %+v, quer 3 parcelas, pago 10000 e juros 0", res)
+	}
+	var soma int64
+	for i, p := range res.Parcelas {
+		if p.Valor != quer[i] {
+			t.Errorf("parcela %d = %d, quer %d", i+1, p.Valor, quer[i])
+		}
+		soma += p.Valor
+	}
+	if soma != 10000 || res.Parcelas[2].SaldoApos != 0 {
+		t.Fatalf("soma = %d e saldo final = %d, quer 10000 e 0", soma, res.Parcelas[2].SaldoApos)
+	}
+}
+
+// TestSimularFaturaRotativo: total 10000, mínimo 15% (1500), juro 10% a.m.,
+// um mês → saldo 9350, pago 10850, juros 850.
+func TestSimularFaturaRotativo(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	svc := faturasSvc(amb)
+	titular, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	total, taxa := int64(10000), 1000
+	res, err := svc.SimularFatura(ctx, userA, titular.ID, "2026-03", app.SimulacaoFatura{
+		TotalFatura: &total, TaxaRotativoBp: &taxa,
+	})
+	if err != nil {
+		t.Fatalf("simular: %v", err)
+	}
+	if len(res.Parcelas) != 1 || res.Parcelas[0].SaldoApos != 9350 ||
+		res.TotalJuros != 850 || res.TotalPago != 10850 {
+		t.Fatalf("resultado = %+v, quer saldo 9350, juros 850, pago 10850", res)
+	}
+}
+
+// TestSimularFaturaSemTotal: sem total e sem compra não há o que simular.
+func TestSimularFaturaSemTotal(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	cartoes := app.NovoCartoesService(amb.app)
+	svc := faturasSvc(amb)
+	titular, err := cartoes.CriarCartao(ctx, userA, entradaCartao("Titular"))
+	if err != nil {
+		t.Fatalf("criar titular: %v", err)
+	}
+	if _, err := svc.SimularFatura(ctx, userA, titular.ID, "2026-03", app.SimulacaoFatura{}); !errors.Is(err, app.ErrRegraDeNegocio) {
+		t.Fatalf("simular sem total = %v, quer ErrRegraDeNegocio", err)
+	}
+}

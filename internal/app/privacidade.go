@@ -19,7 +19,9 @@ const ConfirmacaoExclusaoConta = "EXCLUIR TUDO"
 type Cartao struct {
 	ID               uuid.UUID
 	ContaPagamentoID *uuid.UUID
+	ParentCardID     *uuid.UUID
 	Nome             string
+	HolderName       *string
 	Bandeira         *string
 	LimiteCredito    int64
 	// LimiteDisponivel é derivado (limite menos o usado); nil quando o chamador
@@ -27,6 +29,8 @@ type Cartao struct {
 	LimiteDisponivel *int64
 	DiaFechamento    int
 	DiaVencimento    int
+	// ClosingAlertDays é sempre informado; 0 desliga o alerta (HX5).
+	ClosingAlertDays *int
 	CriadoEm         time.Time
 	AtualizadoEm     time.Time
 	ExcluidoEm       *time.Time
@@ -231,7 +235,9 @@ func listarTransacoesExport(ctx context.Context, tx pgx.Tx) ([]Transacao, error)
 
 func listarCartoesExport(ctx context.Context, tx pgx.Tx) ([]Cartao, error) {
 	rows, err := tx.Query(ctx, `
-		select id, payment_account_id, name, brand, credit_limit, closing_day, due_day, created_at, updated_at, deleted_at
+		select id, payment_account_id, parent_card_id, name, holder_name, brand,
+		       credit_limit, closing_day, due_day, closing_alert_days,
+		       created_at, updated_at, deleted_at
 		from app.cards
 		where deleted_at is null
 		order by created_at, id
@@ -244,12 +250,15 @@ func listarCartoesExport(ctx context.Context, tx pgx.Tx) ([]Cartao, error) {
 	out := make([]Cartao, 0)
 	for rows.Next() {
 		var c Cartao
+		var alerta int
 		if err := rows.Scan(
-			&c.ID, &c.ContaPagamentoID, &c.Nome, &c.Bandeira, &c.LimiteCredito,
-			&c.DiaFechamento, &c.DiaVencimento, &c.CriadoEm, &c.AtualizadoEm, &c.ExcluidoEm,
+			&c.ID, &c.ContaPagamentoID, &c.ParentCardID, &c.Nome, &c.HolderName,
+			&c.Bandeira, &c.LimiteCredito, &c.DiaFechamento, &c.DiaVencimento,
+			&alerta, &c.CriadoEm, &c.AtualizadoEm, &c.ExcluidoEm,
 		); err != nil {
 			return nil, err
 		}
+		c.ClosingAlertDays = &alerta
 		out = append(out, c)
 	}
 	return out, rows.Err()

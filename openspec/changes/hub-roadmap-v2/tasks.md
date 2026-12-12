@@ -103,7 +103,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX5-00 (backend) cartões+ - contrato OpenAPI + stubs 501 + regras R1-R8
 - [x] HX5-01 (backend) cartões+ - regras puras no domínio (simulador, alertas, limite compartilhado)
 - [x] HX5-02 (backend) cartões+ - migration 00019 (adicionais e alerta), RLS, LGPD e sqlc
-- [ ] HX5-03 (backend) cartões+ - serviço de adicionais, fatura consolidada, alertas e simulador
+- [x] HX5-03 (backend) cartões+ - serviço de adicionais, fatura consolidada, alertas e simulador
 - [ ] HX5-04 (backend) cartões+ - handlers HTTP de adicionais, alertas e simulador
 - [ ] HX5-05 (frontend) cartões+ - tela de adicionais, alertas de fechamento e simulador
 - [ ] HX5-06 (revisao) gate do épico Cartões+ (HX5, fila #825)
