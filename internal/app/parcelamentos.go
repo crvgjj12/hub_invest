@@ -121,12 +121,17 @@ func (s *ParcelamentosService) Criar(ctx context.Context, userID string, in Parc
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
 
-		cartao, err := q.GetCard(ctx, in.CartaoID)
+		cartao, err := lerCartao(ctx, tx, in.CartaoID)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNaoEncontrado
-			}
 			return err
+		}
+		// Adicional não tem fatura própria (R6): a fatura é sempre do titular.
+		cartaoFatura := cartao
+		if cartao.parent.Valid {
+			cartaoFatura, err = lerCartao(ctx, tx, uuid.UUID(cartao.parent.Bytes))
+			if err != nil {
+				return err
+			}
 		}
 		if in.CategoriaID != nil {
 			if _, err := q.GetCategory(ctx, *in.CategoriaID); err != nil {
@@ -150,7 +155,7 @@ func (s *ParcelamentosService) Criar(ctx context.Context, userID string, in Parc
 			return classificarErroBanco(err, camposDeTransacao())
 		}
 
-		dc := domain.Card{ClosingDay: int(cartao.ClosingDay), DueDay: int(cartao.DueDay)}
+		dc := domain.Card{ClosingDay: int(cartaoFatura.fechamento), DueDay: int(cartaoFatura.vencimento)}
 		inicial, err := domain.InvoiceFor(dc, domain.Purchase{Date: in.PrimeiraData})
 		if err != nil {
 			return fmt.Errorf("%w: %v", ErrRegraDeNegocio, err)
@@ -173,7 +178,7 @@ func (s *ParcelamentosService) Criar(ctx context.Context, userID string, in Parc
 				return err
 			}
 			if _, err := q.UpsertInvoice(ctx, sqldb.UpsertInvoiceParams{
-				UserID: uid, CardID: in.CartaoID, Competencia: comp,
+				UserID: uid, CardID: cartaoFatura.id, Competencia: comp,
 				ClosingDate: fechamento, DueDate: vencimento,
 			}); err != nil {
 				return err

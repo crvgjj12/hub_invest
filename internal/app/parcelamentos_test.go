@@ -143,6 +143,61 @@ func TestCriarParcelamentoGeraParcelasEmFaturasConsecutivas(t *testing.T) {
 	}
 }
 
+// TestCriarParcelamentoEmCartaoAdicionalUsaFaturaDoTitular: R6 — adicional não
+// tem fatura própria; as parcelas moram nas faturas do titular.
+func TestCriarParcelamentoEmCartaoAdicionalUsaFaturaDoTitular(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	titular, _ := criarCartao(t, ctx, amb, "Titular")
+	var adicional string
+	if err := amb.super.QueryRow(ctx, `
+		insert into app.cards (user_id, name, parent_card_id, closing_day, due_day)
+		values ($1, $2, $3, 20, 10) returning id::text`, userA, "Adicional", titular).Scan(&adicional); err != nil {
+		t.Fatalf("criar adicional: %v", err)
+	}
+	svc := amb.parcelamentos()
+
+	plano, err := svc.Criar(ctx, userA, app.ParcelamentoEntrada{
+		CartaoID:     parseUUID(t, adicional),
+		Total:        9000,
+		Count:        3,
+		PrimeiraData: dataParcela(2026, time.March, 10),
+	})
+	if err != nil {
+		t.Fatalf("criar no adicional: %v", err)
+	}
+
+	var faturasAdicional, faturasTitular, parcelas int
+	if err := amb.super.QueryRow(ctx,
+		`select count(*) from app.invoices where card_id = $1`, adicional).Scan(&faturasAdicional); err != nil {
+		t.Fatalf("contar faturas do adicional: %v", err)
+	}
+	if err := amb.super.QueryRow(ctx,
+		`select count(*) from app.invoices where card_id = $1`, titular).Scan(&faturasTitular); err != nil {
+		t.Fatalf("contar faturas do titular: %v", err)
+	}
+	if err := amb.super.QueryRow(ctx,
+		`select count(*) from app.transactions where card_id = $1 and installment_plan_id = $2`,
+		adicional, plano.ID).Scan(&parcelas); err != nil {
+		t.Fatalf("contar parcelas: %v", err)
+	}
+	if faturasAdicional != 0 || faturasTitular != 3 || parcelas != 3 {
+		t.Fatalf("faturas adicional=%d titular=%d parcelas=%d, quer 0/3/3",
+			faturasAdicional, faturasTitular, parcelas)
+	}
+
+	lista, _, err := faturasSvc(amb).ListarFaturas(ctx, userA, parseUUID(t, titular), app.Pagina{}, app.FiltroFaturas{})
+	if err != nil {
+		t.Fatalf("listar faturas do titular: %v", err)
+	}
+	if len(lista) != 3 {
+		t.Fatalf("faturas do titular = %d, quer 3", len(lista))
+	}
+	if _, _, err := faturasSvc(amb).ListarFaturas(ctx, userA, parseUUID(t, adicional), app.Pagina{}, app.FiltroFaturas{}); !errors.Is(err, app.ErrCartaoAdicionalSemFatura) {
+		t.Fatalf("faturas do adicional = %v, quer ErrCartaoAdicionalSemFatura", err)
+	}
+}
+
 // TestCriarParcelamentoEhAtomico força a falha na transação (descrição da
 // parcela passa de 500) depois do plano gravado e confere que nada sobrou.
 func TestCriarParcelamentoEhAtomico(t *testing.T) {
