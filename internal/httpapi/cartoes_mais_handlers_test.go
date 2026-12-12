@@ -146,3 +146,51 @@ func TestHX5SimularFatura(t *testing.T) {
 		t.Fatalf("adicional: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// exigirCamposNoJSON confere o corpo cru: o campo some da resposta, o teste falha.
+func exigirCamposNoJSON(t *testing.T, corpo string, trechos ...string) {
+	t.Helper()
+	for _, trecho := range trechos {
+		if !strings.Contains(corpo, trecho) {
+			t.Fatalf("resposta sem %s: %s", trecho, corpo)
+		}
+	}
+}
+
+func TestHX5RespostaDeCartaoTrazCamposNovos(t *testing.T) {
+	pai, id := uuid.New(), uuid.New()
+	portador, dias := "Ana", 3
+	svc := &cartaoFalso{cartoes: []app.Cartao{{
+		ID: id, Nome: "Ad", ParentCardID: &pai, HolderName: &portador, ClosingAlertDays: &dias,
+	}}}
+	h, token := servidorComCartoes(t, svc, true)
+	campos := []string{`"parentCardId":"` + pai.String() + `"`, `"holderName":"Ana"`, `"closingAlertDays":3`}
+
+	for _, rota := range []string{"/api/v1/cards", "/api/v1/cards/" + id.String()} {
+		rec := fazer(t, h, http.MethodGet, rota, token, "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: %d %s", rota, rec.Code, rec.Body.String())
+		}
+		exigirCamposNoJSON(t, rec.Body.String(), campos...)
+	}
+
+	rec := fazer(t, h, http.MethodPost, "/api/v1/cards", token,
+		`{"name":"Ad","limit":100,"closingDay":5,"dueDay":12,"parentCardId":"`+pai.String()+`","holderName":"Ana","closingAlertDays":3}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST: %d %s", rec.Code, rec.Body.String())
+	}
+	exigirCamposNoJSON(t, rec.Body.String(), campos...)
+}
+
+func TestHX5RespostaDeFaturaTrazTotalDosAdicionais(t *testing.T) {
+	svc := &faturaFalsa{faturas: []app.Fatura{{
+		ID: uuid.New(), CartaoID: uuid.New(), Competencia: "2026-03", Status: "open",
+		Total: 10000, TotalAdicionais: 2500,
+	}}}
+	h, token := servidorComFaturas(t, svc, true)
+	rec := fazer(t, h, http.MethodGet, "/api/v1/cards/"+uuid.NewString()+"/invoices", token, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	exigirCamposNoJSON(t, rec.Body.String(), `"additionalCardsTotal":2500`)
+}

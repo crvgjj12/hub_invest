@@ -57,7 +57,8 @@ func (c *cartaoFalso) CriarCartao(ctx context.Context, userID string, in app.Car
 	}
 	return &app.Cartao{ID: uuid.New(), Nome: in.Nome, LimiteCredito: in.LimiteCredito,
 		DiaFechamento: in.DiaFechamento, DiaVencimento: in.DiaVencimento,
-		CriadoEm: time.Now(), AtualizadoEm: time.Now()}, nil
+		CriadoEm: time.Now(), AtualizadoEm: time.Now(),
+		ParentCardID: in.ParentCardID, HolderName: in.HolderName, ClosingAlertDays: in.ClosingAlertDays}, nil
 }
 
 func (c *cartaoFalso) EditarCartao(ctx context.Context, userID string, id uuid.UUID, in app.CartaoEdicao) (*app.Cartao, error) {
