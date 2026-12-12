@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -106,11 +107,12 @@ func NovoImportacaoLotesService(pool *pgxpool.Pool) *ImportacaoLotesService {
 
 // linhaExtrato e o formato neutro dos dois parsers.
 type linhaExtrato struct {
-	Data      time.Time
-	Valor     domain.Cents
-	Tipo      domain.Kind
-	Descricao string
-	Fitid     string
+	Data        time.Time
+	Valor       domain.Cents
+	Tipo        domain.Kind
+	Descricao   string
+	Fitid       string
+	CategoriaID *uuid.UUID
 }
 
 // Previa processa OFX/CSV e devolve as linhas com dedupe e aviso manual.
@@ -429,6 +431,7 @@ func lerExtrato(ctx context.Context, q *sqldb.Queries, in EntradaPrevia) ([]linh
 		}
 		linhas, err := csv.Parse(perfilDoBanco(perfil), strings.NewReader(in.Conteudo))
 		if err != nil {
+			logarErroDeExtrato(err)
 			return nil, erroDeExtrato(err)
 		}
 		saida := make([]linhaExtrato, 0, len(linhas))
@@ -442,6 +445,7 @@ func lerExtrato(ctx context.Context, q *sqldb.Queries, in EntradaPrevia) ([]linh
 	}
 	linhas, err := ofx.Parse(strings.NewReader(in.Conteudo))
 	if err != nil {
+		logarErroDeExtrato(err)
 		return nil, erroDeExtrato(err)
 	}
 	saida := make([]linhaExtrato, 0, len(linhas))
@@ -497,6 +501,34 @@ func erroDeExtrato(err error) error {
 	return fmt.Errorf("%w: extrato invalido", ErrCampoInvalido)
 }
 
+// logarErroDeExtrato registra so a causa fixa do parser (R8): o erro cru pode
+// carregar o valor lido do extrato, entao nunca vai para o log.
+func logarErroDeExtrato(err error) {
+	causas := []struct {
+		marca error
+		nome  string
+	}{
+		{csv.ErrValor, "valor"},
+		{csv.ErrData, "data"},
+		{csv.ErrTipo, "tipo"},
+		{csv.ErrCampos, "campos"},
+		{csv.ErrColuna, "coluna"},
+		{csv.ErrPerfil, "perfil"},
+		{csv.ErrSemLinhas, "sem_linhas"},
+		{csv.ErrTamanho, "tamanho"},
+		{csv.ErrValorZerado, "valor_zerado"},
+		{io.EOF, "vazio"},
+	}
+	causa := "desconhecida"
+	for _, c := range causas {
+		if errors.Is(err, c.marca) {
+			causa = c.nome
+			break
+		}
+	}
+	slog.Warn("extrato recusado", slog.String("causa", causa))
+}
+
 func normalizarItemConfirmado(it ItemConfirmacao) (linhaExtrato, error) {
 	valor := int64(it.Valor)
 	tipo := string(it.Tipo)
@@ -522,6 +554,7 @@ func normalizarItemConfirmado(it ItemConfirmacao) (linhaExtrato, error) {
 	return linhaExtrato{
 		Data: it.Data, Valor: domain.Cents(valor), Tipo: domain.Kind(tipo),
 		Descricao: it.Descricao, Fitid: strings.TrimSpace(it.Fitid),
+		CategoriaID: it.CategoriaID,
 	}, nil
 }
 
@@ -531,7 +564,7 @@ func criarTransacaoDoExtrato(ctx context.Context, q *sqldb.Queries, uid uuid.UUI
 		UserID:      uid,
 		AccountID:   conta,
 		CardID:      cartao,
-		CategoryID:  pgtype.UUID{},
+		CategoryID:  uuidPg(l.CategoriaID),
 		Kind:        string(l.Tipo),
 		Status:      "posted",
 		Amount:      int64(l.Valor),
