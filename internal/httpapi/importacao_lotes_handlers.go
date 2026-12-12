@@ -27,7 +27,7 @@ func (s *Server) PreviewImport(w http.ResponseWriter, r *http.Request) {
 	// 6 MB de teto no corpo: o contentText pode ter ate 5 MB e o JSON ao redor
 	// precisa de folga. O servico recusa acima de LimiteExtratoBytes.
 	if err := DecodificarCorpo(r, &corpo, 6<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	entrada := app.EntradaPrevia{
@@ -62,7 +62,7 @@ func (s *Server) ConfirmImport(w http.ResponseWriter, r *http.Request) {
 	}
 	var corpo ImportConfirmInput
 	if err := DecodificarCorpo(r, &corpo, 2<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	entrada := app.EntradaConfirmacao{
