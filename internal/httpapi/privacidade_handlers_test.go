@@ -103,6 +103,8 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	orcamentoID := uuid.New()
 	sazonalID := uuid.New()
 	agora := time.Now().UTC().Truncate(time.Second)
+	// Data de agendamento propositalmente diferente de PagoEm, para pegar troca.
+	agendada := agora.Add(48 * time.Hour)
 
 	cor := "#123456"
 	obs := "observacao do dono"
@@ -136,7 +138,7 @@ func TestExportUserData_Sucesso(t *testing.T) {
 					{ID: sazonalID, Nome: "IPVA", CategoriaID: catID, Valor: 100000, Inicio: "2026-01", Vencimento: "2026-01", CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
 				},
 				EncargosTransacoes: []app.EncargosTransacao{
-					{TransacaoID: txID, PagoEm: &agora, MultaBp: 200, JurosMesBp: 100, EncargosAtraso: 300},
+					{TransacaoID: txID, PagoEm: &agora, AgendadaPara: &agendada, MultaBp: 200, JurosMesBp: 100, EncargosAtraso: 300},
 				},
 				EncargosRecorrencias: []app.EncargosRecorrencia{
 					{RecorrenciaID: recID, MultaBp: 150, JurosMesBp: 90},
@@ -195,36 +197,74 @@ func TestExportUserData_Sucesso(t *testing.T) {
 		t.Errorf("costCenterId = %v, quer %s", out.Transactions[0].CostCenterId, centroID)
 	}
 
-	// Lixeira de todas as entidades, não só a transação.
-	if out.Accounts[0].DeletedAt == nil {
-		t.Errorf("account sem deletedAt")
+	// Data do export e lixeira de todas as entidades, não só a transação.
+	if !out.ExportedAt.Equal(agora) {
+		t.Errorf("exportedAt = %v, quer %v", out.ExportedAt, agora)
 	}
-	if out.Categories[0].DeletedAt == nil {
-		t.Errorf("category sem deletedAt")
+	if out.Accounts[0].DeletedAt == nil || !out.Accounts[0].DeletedAt.Equal(agora) {
+		t.Errorf("account deletedAt = %v, quer %v", out.Accounts[0].DeletedAt, agora)
 	}
-	if out.Cards[0].DeletedAt == nil {
-		t.Errorf("card sem deletedAt")
+	if out.Categories[0].DeletedAt == nil || !out.Categories[0].DeletedAt.Equal(agora) {
+		t.Errorf("category deletedAt = %v, quer %v", out.Categories[0].DeletedAt, agora)
 	}
-	if out.Recurrences[0].DeletedAt == nil {
-		t.Errorf("recurrence sem deletedAt")
+	if out.Transactions[0].DeletedAt == nil || !out.Transactions[0].DeletedAt.Equal(agora) {
+		t.Errorf("transaction deletedAt = %v, quer %v", out.Transactions[0].DeletedAt, agora)
+	}
+	if out.Cards[0].DeletedAt == nil || !out.Cards[0].DeletedAt.Equal(agora) {
+		t.Errorf("card deletedAt = %v, quer %v", out.Cards[0].DeletedAt, agora)
+	}
+	if out.Recurrences[0].DeletedAt == nil || !out.Recurrences[0].DeletedAt.Equal(agora) {
+		t.Errorf("recurrence deletedAt = %v, quer %v", out.Recurrences[0].DeletedAt, agora)
 	}
 
 	// Cobranças e coleções novas no JSON HTTP.
-	if out.TransactionBilling == nil || len(*out.TransactionBilling) != 1 ||
-		(*out.TransactionBilling)[0].LateFeeBp != 200 || (*out.TransactionBilling)[0].LateCharges != 300 {
-		t.Errorf("transactionBilling inesperado: %+v", out.TransactionBilling)
+	if out.TransactionBilling == nil || len(*out.TransactionBilling) != 1 {
+		t.Fatalf("transactionBilling inesperado: %+v", out.TransactionBilling)
 	}
-	if out.RecurrenceCharges == nil || len(*out.RecurrenceCharges) != 1 ||
-		(*out.RecurrenceCharges)[0].InterestMonthBp != 90 {
-		t.Errorf("recurrenceCharges inesperado: %+v", out.RecurrenceCharges)
+	cobranca := (*out.TransactionBilling)[0]
+	if cobranca.LateFeeBp != 200 || cobranca.InterestMonthBp != 100 || cobranca.LateCharges != 300 {
+		t.Errorf("encargos inesperados: %+v", cobranca)
 	}
-	if out.Budgets == nil || len(*out.Budgets) != 1 || (*out.Budgets)[0].DeletedAt == nil {
-		t.Errorf("budgets inesperados: %+v", out.Budgets)
+	if uuid.UUID(cobranca.TransactionId) != txID {
+		t.Errorf("transactionId = %s, quer %s", cobranca.TransactionId, txID)
 	}
-	if out.SeasonalExpenses == nil || len(*out.SeasonalExpenses) != 1 || (*out.SeasonalExpenses)[0].DeletedAt == nil {
-		t.Errorf("seasonalExpenses inesperados: %+v", out.SeasonalExpenses)
+	// paidOn e scheduledFor são datas distintas: trocar uma pela outra falha aqui.
+	if cobranca.PaidOn == nil || diaDe(cobranca.PaidOn.Time) != diaDe(agora) {
+		t.Errorf("paidOn = %v, quer dia de %v", cobranca.PaidOn, agora)
+	}
+	if cobranca.ScheduledFor == nil || diaDe(cobranca.ScheduledFor.Time) != diaDe(agendada) {
+		t.Errorf("scheduledFor = %v, quer dia de %v", cobranca.ScheduledFor, agendada)
+	}
+	if out.RecurrenceCharges == nil || len(*out.RecurrenceCharges) != 1 {
+		t.Fatalf("recurrenceCharges inesperado: %+v", out.RecurrenceCharges)
+	}
+	encargoRec := (*out.RecurrenceCharges)[0]
+	if encargoRec.InterestMonthBp != 90 || encargoRec.LateFeeBp != 150 ||
+		uuid.UUID(encargoRec.RecurrenceId) != recID {
+		t.Errorf("recurrenceCharges inesperado: %+v", encargoRec)
+	}
+	if out.Budgets == nil || len(*out.Budgets) != 1 {
+		t.Fatalf("budgets inesperados: %+v", out.Budgets)
+	}
+	orc := (*out.Budgets)[0]
+	if uuid.UUID(orc.Id) != orcamentoID || uuid.UUID(orc.CategoryId) != catID ||
+		orc.Competencia != "2026-12" || orc.Amount != 50000 || !orc.Rollover || orc.AlertedThreshold != 80 ||
+		orc.DeletedAt == nil || !orc.DeletedAt.Equal(agora) {
+		t.Errorf("budget inesperado: %+v", orc)
+	}
+	if out.SeasonalExpenses == nil || len(*out.SeasonalExpenses) != 1 {
+		t.Fatalf("seasonalExpenses inesperados: %+v", out.SeasonalExpenses)
+	}
+	saz := (*out.SeasonalExpenses)[0]
+	if uuid.UUID(saz.Id) != sazonalID || saz.Name != "IPVA" || uuid.UUID(saz.CategoryId) != catID ||
+		saz.Amount != 100000 || saz.Inicio != "2026-01" || saz.Vencimento != "2026-01" ||
+		saz.DeletedAt == nil || !saz.DeletedAt.Equal(agora) {
+		t.Errorf("seasonalExpense inesperado: %+v", saz)
 	}
 }
+
+// diaDe compara datas por dia de calendário: o contrato devolve data sem hora.
+func diaDe(t time.Time) string { return t.Format("2006-01-02") }
 
 func TestExportUserData_ErrosDeBorda(t *testing.T) {
 	svc := &privacidadeFalsa{}
