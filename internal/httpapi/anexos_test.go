@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -428,5 +429,64 @@ func TestAnexosConcorrenciaECota(t *testing.T) {
 	h.ServeHTTP(rec, reqMultipartAnexo(t, extra, tokenA, "c.pdf", "application/pdf", pdf))
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("apos excluir lancamento = %d %s; esperado 201", rec.Code, rec.Body.String())
+	}
+}
+
+func TestAnexosCicloEnviarExcluirNaoCresce(t *testing.T) {
+	ctx := context.Background()
+	pool := subirPostgresAnexo(t, ctx)
+	amb := novoAmbienteAuthLog(t)
+	tokenA := amb.token(t, anexoUserA, "aal2", time.Now())
+	tokenB := amb.token(t, anexoUserB, "aal2", time.Now())
+	srv := httpapi.New().ComAnexos(httpapi.NovoPostgresAnexoStore(pool))
+	h := httpapi.NewHandler(srv, httpapi.Opcoes{Auth: amb.cfg(t, true)})
+	txs := app.NovoTransacoesService(pool)
+	cheio := make([]byte, domain.MaxAnexoBytes)
+	copy(cheio, []byte("%PDF-1.4"))
+
+	subir := func(token string, id uuid.UUID, volta int) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		url := "http://127.0.0.1/api/v1/transactions/" + id.String() + "/attachments"
+		h.ServeHTTP(rec, reqMultipartAnexo(t, url, token, "c.pdf", "application/pdf", cheio))
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("volta %d: upload = %d %s; esperado 201", volta, rec.Code, rec.Body.String())
+		}
+	}
+	// Soma crua do que esta gravado (RLS do usuario, sem filtrar excluidos).
+	gravado := func(userID string) (total int64) {
+		t.Helper()
+		err := store.WithUser(ctx, pool, userID, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "select coalesce(sum(size_bytes), 0)::bigint from app.transaction_attachments").Scan(&total)
+		})
+		if err != nil {
+			t.Fatalf("somar gravado: %v", err)
+		}
+		return total
+	}
+
+	idB := criarTransacaoTeste(t, ctx, pool, anexoUserB)
+	subir(tokenB, idB, 0)
+	if err := txs.ExcluirTransacao(ctx, anexoUserB, idB); err != nil {
+		t.Fatalf("excluir transacao B: %v", err)
+	}
+
+	for volta := 1; volta <= 5; volta++ {
+		id := criarTransacaoTeste(t, ctx, pool, anexoUserA)
+		for range 3 {
+			subir(tokenA, id, volta)
+		}
+		if err := txs.ExcluirTransacao(ctx, anexoUserA, id); err != nil {
+			t.Fatalf("excluir transacao: %v", err)
+		}
+		if got := gravado(anexoUserA); got > 50<<20 {
+			t.Fatalf("volta %d: gravado = %d; teto de 50 MB", volta, got)
+		}
+	}
+	if got := gravado(anexoUserA); got != 3*int64(domain.MaxAnexoBytes) {
+		t.Fatalf("gravado no fim = %d; esperado 15 MB", got)
+	}
+	if got := gravado(anexoUserB); got != int64(domain.MaxAnexoBytes) {
+		t.Fatalf("gravado do B = %d; upload do A nao pode apagar o dele", got)
 	}
 }

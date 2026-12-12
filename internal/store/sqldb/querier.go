@@ -288,6 +288,8 @@ type Querier interface {
 	// R6: só conta `planned` sem cartão vira `posted`. 0 linhas = corrida ou
 	// tentativa inválida (o serviço traduz em 409).
 	PayBill(ctx context.Context, arg PayBillParams) (int64, error)
+	// Apaga os anexos (inacessiveis) de lancamento excluido do usuario.
+	PurgarAnexosDeExcluidos(ctx context.Context) (int64, error)
 	// R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
 	RendaDoMes(ctx context.Context, competencia string) (int64, error)
 	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
@@ -317,7 +319,7 @@ type Querier interface {
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
-	// Anexo de lancamento excluido nao e mais acessivel, entao nao conta na cota.
+	// Conta tudo que esta gravado; o upload purga antes os de lancamento excluido.
 	SomaBytesDoUsuario(ctx context.Context) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
 	// estornos passe do valor original.

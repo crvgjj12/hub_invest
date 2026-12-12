@@ -166,15 +166,28 @@ func (q *Queries) ListarAnexos(ctx context.Context, transactionID uuid.UUID) ([]
 	return items, nil
 }
 
+const purgarAnexosDeExcluidos = `-- name: PurgarAnexosDeExcluidos :execrows
+delete from app.transaction_attachments a
+using app.transactions t
+where t.id = a.transaction_id and t.deleted_at is not null
+`
+
+// Apaga os anexos (inacessiveis) de lancamento excluido do usuario.
+func (q *Queries) PurgarAnexosDeExcluidos(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, purgarAnexosDeExcluidos)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const somaBytesDoUsuario = `-- name: SomaBytesDoUsuario :one
-select coalesce(sum(a.size_bytes), 0)::bigint as total
-from app.transaction_attachments a
-join app.transactions t on t.id = a.transaction_id
-where t.deleted_at is null
+select coalesce(sum(size_bytes), 0)::bigint as total
+from app.transaction_attachments
 `
 
 // Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
-// Anexo de lancamento excluido nao e mais acessivel, entao nao conta na cota.
+// Conta tudo que esta gravado; o upload purga antes os de lancamento excluido.
 func (q *Queries) SomaBytesDoUsuario(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, somaBytesDoUsuario)
 	var total int64

@@ -107,6 +107,10 @@ func (p *PostgresAnexoStore) Salvar(ctx context.Context, userID string, txID uui
 		if err := q.TravarAnexosDoUsuario(ctx, uid.String()); err != nil {
 			return err
 		}
+		// Libera a cota antes de contar; upload recusado desfaz a purga.
+		if _, err := q.PurgarAnexosDeExcluidos(ctx); err != nil {
+			return err
+		}
 		if _, err := q.GetTransaction(ctx, txID); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return app.ErrNaoEncontrado
