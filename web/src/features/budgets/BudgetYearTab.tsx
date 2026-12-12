@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { useToast } from "@/contexts/toast";
-import { formatBRL } from "@/lib/money";
 import { useBudgetYear, useFillBudgetYear, type BudgetYearLine } from "./api";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -109,7 +108,7 @@ export function BudgetYearTab({ ano }: { ano: number }) {
           className="space-y-2 rounded-lg border border-border bg-surface-elevated p-4"
         >
           <p className="text-sm">
-            Repetir {formatBRL(valorParaRepetir(confirmando))} nos 12 meses de {ano}? Isso
+            Repetir <MoneyValue cents={valorParaRepetir(confirmando)} /> nos 12 meses de {ano}? Isso
             sobrescreve o orçado de {confirmando.categoryName}.
           </p>
           <div className="flex flex-wrap gap-2">

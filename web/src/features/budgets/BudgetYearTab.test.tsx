@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 import { ToastProvider } from "@/components/ui/Toast";
 import { BudgetYearTab } from "./BudgetYearTab";
 
@@ -33,6 +34,11 @@ function fail(status: number, body: unknown) {
   return { error: body, response: new Response(null, { status }) };
 }
 
+function LigarDiscreto() {
+  const { toggleDiscrete } = useDiscreteMode();
+  return <button onClick={toggleDiscrete}>Alternar discreto</button>;
+}
+
 function renderTab() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -41,6 +47,7 @@ function renderTab() {
     <QueryClientProvider client={queryClient}>
       <DiscreteModeProvider>
         <ToastProvider>
+          <LigarDiscreto />
           <BudgetYearTab ano={ANO} />
         </ToastProvider>
       </DiscreteModeProvider>
@@ -123,5 +130,30 @@ describe("BudgetYearTab (HX3-07)", () => {
     const [path, opcoes] = apiMock.POST.mock.calls[0]!;
     expect(path).toBe("/api/v1/budgets/fill");
     expect(opcoes.body).toEqual({ categoryId: MERCADO, ano: ANO, amount: 50000, rollover: false });
+  });
+
+  it.each([
+    ["ligado", true],
+    ["desligado", false],
+  ])("confirmação de repetir respeita o modo discreto %s", async (_nome, discreto) => {
+    apiMock.GET.mockResolvedValue(
+      ok({
+        ano: ANO,
+        linhas: [{ categoryId: MERCADO, categoryName: "Mercado", meses: meses(50000, 45000) }],
+      }),
+    );
+    renderTab();
+
+    await screen.findByText("Mercado");
+    if (discreto) fireEvent.click(screen.getByRole("button", { name: "Alternar discreto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Repetir valor nos 12 meses de Mercado" }));
+
+    const dialogo = screen.getByRole("alertdialog");
+    if (discreto) expect(dialogo.textContent).not.toMatch(/R\$\s*\d/);
+    else expect(dialogo.textContent).toMatch(/R\$\s*500,00/);
+
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(apiMock.POST).toHaveBeenCalledTimes(1));
+    expect(apiMock.POST.mock.calls[0]![1].body.amount).toBe(50000);
   });
 });
