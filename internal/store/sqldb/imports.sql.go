@@ -198,6 +198,77 @@ func (q *Queries) DeleteImportedItemsOfBatch(ctx context.Context, batchID pgtype
 	return result.RowsAffected(), nil
 }
 
+const existeManualParecido = `-- name: ExisteManualParecido :one
+select exists (
+  select 1
+  from app.transactions t
+  where t.deleted_at is null
+    and t.amount = $1
+    and abs(t.occurred_on - $2::date) <= 2
+    and (
+      ($3::uuid is not null and t.account_id = $3::uuid)
+      or ($4::uuid is not null and t.card_id = $4::uuid)
+    )
+    and not exists (
+      select 1 from app.imported_items i where i.transaction_id = t.id
+    )
+)
+`
+
+type ExisteManualParecidoParams struct {
+	Valor     int64     `json:"valor"`
+	Data      time.Time `json:"data"`
+	AccountID uuid.UUID `json:"account_id"`
+	CardID    uuid.UUID `json:"card_id"`
+}
+
+// Aviso nao bloqueante (R5): lancamento manual (sem item importado) no mesmo
+// alvo, mesmo valor e data a +-2 dias.
+func (q *Queries) ExisteManualParecido(ctx context.Context, arg ExisteManualParecidoParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existeManualParecido,
+		arg.Valor,
+		arg.Data,
+		arg.AccountID,
+		arg.CardID,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const existemImportedItems = `-- name: ExistemImportedItems :many
+select item_hash
+from app.imported_items
+where origem = $1
+  and item_hash = any($2::text[])
+`
+
+type ExistemImportedItemsParams struct {
+	Origem string   `json:"origem"`
+	Hashes []string `json:"hashes"`
+}
+
+// Dedupe da previa: uma consulta para o lote de hashes, nao uma por linha.
+func (q *Queries) ExistemImportedItems(ctx context.Context, arg ExistemImportedItemsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, existemImportedItems, arg.Origem, arg.Hashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var item_hash string
+		if err := rows.Scan(&item_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, item_hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getImportBatch = `-- name: GetImportBatch :one
 select id, user_id, target_kind, account_id, card_id, format, file_name,
        period_start, period_end, imported_count, skipped_count, undone_at, created_at
@@ -336,19 +407,31 @@ select id, user_id, target_kind, account_id, card_id, format, file_name,
        period_start, period_end, imported_count, skipped_count, undone_at, created_at
 from app.import_batches
 where ($1::boolean or undone_at is null)
+  and (
+    $2::timestamptz is null
+    or (created_at, id) < ($2::timestamptz, $3::uuid)
+  )
 order by created_at desc, id desc
-limit $2
+limit $4
 `
 
 type ListImportBatchesParams struct {
-	IncluirDesfeitos bool  `json:"incluir_desfeitos"`
-	Limite           int32 `json:"limite"`
+	IncluirDesfeitos bool               `json:"incluir_desfeitos"`
+	CursorCriada     pgtype.Timestamptz `json:"cursor_criada"`
+	CursorID         pgtype.UUID        `json:"cursor_id"`
+	Limite           int32              `json:"limite"`
 }
 
 // Historico, mais novo primeiro. `incluir_desfeitos` falso esconde lotes
-// desfeitos (o historico normal mostra todos).
+// desfeitos (o historico normal mostra todos). O cursor carrega
+// (created_at, id): dois lotes podem ser criados no mesmo instante.
 func (q *Queries) ListImportBatches(ctx context.Context, arg ListImportBatchesParams) ([]AppImportBatch, error) {
-	rows, err := q.db.Query(ctx, listImportBatches, arg.IncluirDesfeitos, arg.Limite)
+	rows, err := q.db.Query(ctx, listImportBatches,
+		arg.IncluirDesfeitos,
+		arg.CursorCriada,
+		arg.CursorID,
+		arg.Limite,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -494,6 +577,28 @@ func (q *Queries) ListImportedItemsOfBatch(ctx context.Context, batchID pgtype.U
 	return items, nil
 }
 
+const setImportedItemTransacao = `-- name: SetImportedItemTransacao :execrows
+update app.imported_items
+set transaction_id = $1
+where id = $2 and batch_id = $3
+`
+
+type SetImportedItemTransacaoParams struct {
+	TransactionID pgtype.UUID `json:"transaction_id"`
+	ID            uuid.UUID   `json:"id"`
+	BatchID       pgtype.UUID `json:"batch_id"`
+}
+
+// O item nasce sem transacao para o ON CONFLICT decidir antes de qualquer
+// insert; so quem ganhou a corrida cria a transacao e liga aqui.
+func (q *Queries) SetImportedItemTransacao(ctx context.Context, arg SetImportedItemTransacaoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setImportedItemTransacao, arg.TransactionID, arg.ID, arg.BatchID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const softDeleteImportProfile = `-- name: SoftDeleteImportProfile :execrows
 update app.import_profiles
 set deleted_at = now(), updated_at = now()
@@ -502,6 +607,26 @@ where id = $1 and deleted_at is null
 
 func (q *Queries) SoftDeleteImportProfile(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, softDeleteImportProfile, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteTransactionsOfBatch = `-- name: SoftDeleteTransactionsOfBatch :execrows
+update app.transactions
+set deleted_at = now(), updated_at = now()
+where deleted_at is null
+  and id in (
+    select i.transaction_id
+    from app.imported_items i
+    where i.batch_id = $1 and i.transaction_id is not null
+  )
+`
+
+// Desfazer o lote apaga so as transacoes que o proprio lote criou.
+func (q *Queries) SoftDeleteTransactionsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteTransactionsOfBatch, batchID)
 	if err != nil {
 		return 0, err
 	}
@@ -517,6 +642,37 @@ where id = $1 and undone_at is null
 // Desfazer e idempotente: so marca o lote ainda nao desfeito.
 func (q *Queries) UndoImportBatch(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, undoImportBatch, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateImportBatchCounts = `-- name: UpdateImportBatchCounts :execrows
+update app.import_batches
+set imported_count = $1,
+    skipped_count  = $2,
+    period_start   = $3::date,
+    period_end     = $4::date
+where id = $5 and undone_at is null
+`
+
+type UpdateImportBatchCountsParams struct {
+	ImportedCount int32       `json:"imported_count"`
+	SkippedCount  int32       `json:"skipped_count"`
+	PeriodStart   pgtype.Date `json:"period_start"`
+	PeriodEnd     pgtype.Date `json:"period_end"`
+	ID            uuid.UUID   `json:"id"`
+}
+
+func (q *Queries) UpdateImportBatchCounts(ctx context.Context, arg UpdateImportBatchCountsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateImportBatchCounts,
+		arg.ImportedCount,
+		arg.SkippedCount,
+		arg.PeriodStart,
+		arg.PeriodEnd,
+		arg.ID,
+	)
 	if err != nil {
 		return 0, err
 	}

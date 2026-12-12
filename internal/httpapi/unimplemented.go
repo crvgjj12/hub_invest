@@ -36,23 +36,8 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 // Mês, ano, modelo e sazonais têm handler em orcamento_handlers.go e
 // sazonais_handlers.go (HX3-04/HX3-05).
 
-// HX12 (extratos OFX/CSV e histórico): contrato da HX12-00; comportamento nas HX12-01..09.
-
-func (s *Server) PreviewImport(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) ConfirmImport(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) ListImportBatches(w http.ResponseWriter, r *http.Request, params ListImportBatchesParams) {
-	notImplemented(w)
-}
-
-func (s *Server) UndoImportBatch(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
+// HX12 (extratos OFX/CSV e histórico): prévia, confirmação e lotes em
+// importacao_lotes_handlers.go (HX12-04); o restante do contrato segue aqui.
 
 func (s *Server) GetHistoryTimeline(w http.ResponseWriter, r *http.Request, params GetHistoryTimelineParams) {
 	notImplemented(w)

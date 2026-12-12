@@ -28,13 +28,9 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPost, "/api/v1/installments/preview", false},
 		// HX3-00: orçamento e sazonais (contrato publicado). Mês, ano,
 		// preenchimento, modelo e sazonais já têm handler (HX3-04/HX3-05).
-		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação nas HX12-01..09).
-		// Perfis implementados na HX12-03 (importacao_handlers.go), cobertos por
-		// importacao_handlers_test.go.
-		{http.MethodPost, "/api/v1/imports/preview", false},
-		{http.MethodPost, "/api/v1/imports/confirm", false},
-		{http.MethodGet, "/api/v1/imports/batches", false},
-		{http.MethodPost, "/api/v1/imports/batches/" + catID + "/undo", false},
+		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação
+		// nas HX12-01..09). Prévia, confirmação e lotes têm handler desde a
+		// HX12-04 (importacao_lotes_handlers.go).
 		{http.MethodGet, "/api/v1/history/months?from=2026-01&to=2026-03", false},
 		{http.MethodGet, "/api/v1/history/months/2026-03/summary", false},
 		// HX2-00: regras de categorização e duplicados implementadas na HX2-04

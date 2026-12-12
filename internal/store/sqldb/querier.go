@@ -111,6 +111,11 @@ type Querier interface {
 	// do saldo projetado. As `posted` ficam, porque já aconteceram.
 	ExcluirOcorrenciasPlanejadasFuturas(ctx context.Context, arg ExcluirOcorrenciasPlanejadasFuturasParams) (int64, error)
 	ExcluirRecorrencia(ctx context.Context, id uuid.UUID) (int64, error)
+	// Aviso nao bloqueante (R5): lancamento manual (sem item importado) no mesmo
+	// alvo, mesmo valor e data a +-2 dias.
+	ExisteManualParecido(ctx context.Context, arg ExisteManualParecidoParams) (bool, error)
+	// Dedupe da previa: uma consulta para o lote de hashes, nao uma por linha.
+	ExistemImportedItems(ctx context.Context, arg ExistemImportedItemsParams) ([]string, error)
 	// Gasto por categoria e competencia no ano, com ou sem orcamento no mes (visao
 	// anual). Mesma conta da R1: despesas menos estornos, so lancadas.
 	GastoAnoPorCategoria(ctx context.Context, arg GastoAnoPorCategoriaParams) ([]GastoAnoPorCategoriaRow, error)
@@ -225,7 +230,8 @@ type Querier interface {
 	// Metas ativas. O calculo de progresso e do dominio (R7), nao do banco.
 	ListGoals(ctx context.Context) ([]ListGoalsRow, error)
 	// Historico, mais novo primeiro. `incluir_desfeitos` falso esconde lotes
-	// desfeitos (o historico normal mostra todos).
+	// desfeitos (o historico normal mostra todos). O cursor carrega
+	// (created_at, id): dois lotes podem ser criados no mesmo instante.
 	ListImportBatches(ctx context.Context, arg ListImportBatchesParams) ([]AppImportBatch, error)
 	ListImportProfiles(ctx context.Context) ([]ListImportProfilesRow, error)
 	ListImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) ([]ListImportedItemsOfBatchRow, error)
@@ -308,6 +314,9 @@ type Querier interface {
 	ScheduleBill(ctx context.Context, arg ScheduleBillParams) (int64, error)
 	// R8: configurar encargos só tem efeito em conta ainda `planned`.
 	SetBillCharges(ctx context.Context, arg SetBillChargesParams) (int64, error)
+	// O item nasce sem transacao para o ON CONFLICT decidir antes de qualquer
+	// insert; so quem ganhou a corrida cria a transacao e liga aqui.
+	SetImportedItemTransacao(ctx context.Context, arg SetImportedItemTransacaoParams) (int64, error)
 	SetRecurrenceCharges(ctx context.Context, arg SetRecurrenceChargesParams) (int64, error)
 	// Campos do lancamentos+ (R1/R4/R5) em uma consulta so. Substitui os tres
 	// sempre; o servico passa os valores atuais dos que nao mudaram. `notes` vazio
@@ -328,6 +337,8 @@ type Querier interface {
 	// Cancela só o que ainda está previsto. Parcela já paga (`posted`) é histórico
 	// e fica: apagá-la mudaria o saldo e a fatura.
 	SoftDeleteUnpaidInstallmentTransactions(ctx context.Context, installmentPlanID pgtype.UUID) (int64, error)
+	// Desfazer o lote apaga so as transacoes que o proprio lote criou.
+	SoftDeleteTransactionsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
 	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
 	// Conta tudo que esta gravado; o upload purga antes os de lancamento excluido.
 	SomaBytesDoUsuario(ctx context.Context) (int64, error)
@@ -365,6 +376,7 @@ type Querier interface {
 	// PATCH: narg nulo preserva o campo. account_id e deadline tambem (limpar
 	// continua pelo delete logico).
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (UpdateGoalRow, error)
+	UpdateImportBatchCounts(ctx context.Context, arg UpdateImportBatchCountsParams) (int64, error)
 	// PATCH: narg nulo preserva o campo.
 	UpdateImportProfile(ctx context.Context, arg UpdateImportProfileParams) (UpdateImportProfileRow, error)
 	UpdateInvoiceStatus(ctx context.Context, arg UpdateInvoiceStatusParams) error
