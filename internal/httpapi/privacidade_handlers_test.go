@@ -99,9 +99,14 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	cardID := uuid.New()
 	txID := uuid.New()
 	recID := uuid.New()
+	centroID := uuid.New()
+	orcamentoID := uuid.New()
+	sazonalID := uuid.New()
 	agora := time.Now().UTC().Truncate(time.Second)
 
 	cor := "#123456"
+	obs := "observacao do dono"
+	nec := "essencial"
 
 	svc := &privacidadeFalsa{
 		dadosPorUsuario: map[string]*app.ExportacaoDados{
@@ -109,19 +114,32 @@ func TestExportUserData_Sucesso(t *testing.T) {
 				Versao:      "1",
 				ExportadoEm: agora,
 				Contas: []app.Conta{
-					{ID: contaID, Nome: "Corrente", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora},
+					{ID: contaID, Nome: "Corrente", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
 				},
 				Categorias: []app.Categoria{
-					{ID: catID, Nome: "Mercado", Tipo: "expense", Natureza: "essential", Cor: &cor, CriadaEm: agora, AtualizadaEm: agora},
+					{ID: catID, Nome: "Mercado", Tipo: "expense", Natureza: "essential", Cor: &cor, CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
 				},
 				Transacoes: []app.Transacao{
-					{ID: txID, ContaID: &contaID, CategoriaID: &catID, Tipo: "expense", Status: "confirmed", Valor: 4200, Data: agora, Competencia: "2026-12", CriadaEm: agora, AtualizadaEm: agora},
+					{ID: txID, ContaID: &contaID, CategoriaID: &catID, Tipo: "expense", Status: "confirmed", Valor: 4200, Data: agora, Competencia: "2026-12", CriadaEm: agora, AtualizadaEm: agora,
+						Observacao: &obs, Necessidade: &nec, CentroID: &centroID, ExcluidaEm: &agora},
 				},
 				Cartoes: []app.Cartao{
-					{ID: cardID, ContaPagamentoID: &contaID, Nome: "Visa", LimiteCredito: 500000, DiaFechamento: 5, DiaVencimento: 12, CriadoEm: agora, AtualizadoEm: agora},
+					{ID: cardID, ContaPagamentoID: &contaID, Nome: "Visa", LimiteCredito: 500000, DiaFechamento: 5, DiaVencimento: 12, CriadoEm: agora, AtualizadoEm: agora, ExcluidoEm: &agora},
 				},
 				Recorrencias: []app.RecorrenciaExport{
-					{ID: recID, ContaID: &contaID, Tipo: "expense", Valor: 10000, DiaDoMes: 10, CompetenciaInicio: "2026-01", Ativa: true, CriadaEm: agora, AtualizadaEm: agora},
+					{ID: recID, ContaID: &contaID, Tipo: "expense", Valor: 10000, DiaDoMes: 10, CompetenciaInicio: "2026-01", Ativa: true, CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
+				},
+				Orcamentos: []app.OrcamentoExport{
+					{ID: orcamentoID, CategoriaID: catID, Competencia: "2026-12", Valor: 50000, Rollover: true, LimiarAvisado: 80, CriadoEm: agora, AtualizadoEm: agora, ExcluidoEm: &agora},
+				},
+				Sazonais: []app.SazonalExport{
+					{ID: sazonalID, Nome: "IPVA", CategoriaID: catID, Valor: 100000, Inicio: "2026-01", Vencimento: "2026-01", CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
+				},
+				EncargosTransacoes: []app.EncargosTransacao{
+					{TransacaoID: txID, PagoEm: &agora, MultaBp: 200, JurosMesBp: 100, EncargosAtraso: 300},
+				},
+				EncargosRecorrencias: []app.EncargosRecorrencia{
+					{RecorrenciaID: recID, MultaBp: 150, JurosMesBp: 90},
 				},
 			},
 			subB: {
@@ -164,6 +182,47 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	}
 	if len(out.Recurrences) != 1 || out.Recurrences[0].DayOfMonth != 10 {
 		t.Errorf("recurrences inesperadas: %+v", out.Recurrences)
+	}
+
+	// Campos que a tela não mostra e que o export precisa devolver.
+	if out.Transactions[0].Notes == nil || *out.Transactions[0].Notes != obs {
+		t.Errorf("notes = %v, quer %q", out.Transactions[0].Notes, obs)
+	}
+	if out.Transactions[0].Necessity == nil || *out.Transactions[0].Necessity != httpapi.Essencial {
+		t.Errorf("necessity = %v, quer essencial", out.Transactions[0].Necessity)
+	}
+	if out.Transactions[0].CostCenterId == nil || uuid.UUID(*out.Transactions[0].CostCenterId) != centroID {
+		t.Errorf("costCenterId = %v, quer %s", out.Transactions[0].CostCenterId, centroID)
+	}
+
+	// Lixeira de todas as entidades, não só a transação.
+	if out.Accounts[0].DeletedAt == nil {
+		t.Errorf("account sem deletedAt")
+	}
+	if out.Categories[0].DeletedAt == nil {
+		t.Errorf("category sem deletedAt")
+	}
+	if out.Cards[0].DeletedAt == nil {
+		t.Errorf("card sem deletedAt")
+	}
+	if out.Recurrences[0].DeletedAt == nil {
+		t.Errorf("recurrence sem deletedAt")
+	}
+
+	// Cobranças e coleções novas no JSON HTTP.
+	if out.TransactionBilling == nil || len(*out.TransactionBilling) != 1 ||
+		(*out.TransactionBilling)[0].LateFeeBp != 200 || (*out.TransactionBilling)[0].LateCharges != 300 {
+		t.Errorf("transactionBilling inesperado: %+v", out.TransactionBilling)
+	}
+	if out.RecurrenceCharges == nil || len(*out.RecurrenceCharges) != 1 ||
+		(*out.RecurrenceCharges)[0].InterestMonthBp != 90 {
+		t.Errorf("recurrenceCharges inesperado: %+v", out.RecurrenceCharges)
+	}
+	if out.Budgets == nil || len(*out.Budgets) != 1 || (*out.Budgets)[0].DeletedAt == nil {
+		t.Errorf("budgets inesperados: %+v", out.Budgets)
+	}
+	if out.SeasonalExpenses == nil || len(*out.SeasonalExpenses) != 1 || (*out.SeasonalExpenses)[0].DeletedAt == nil {
+		t.Errorf("seasonalExpenses inesperados: %+v", out.SeasonalExpenses)
 	}
 }
 
