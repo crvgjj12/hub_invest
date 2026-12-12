@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
+	"github.com/crvgjj12/hub_invest/internal/domain"
 )
 
 // Extrato OFX sintetico (R3): duas despesas e uma receita.
@@ -389,4 +391,49 @@ func transacoesVisiveis(t *testing.T, svc *app.TransacoesService, userID string)
 		t.Fatalf("listar transacoes: %v", err)
 	}
 	return lista
+}
+
+func TestImportCartao_AlocaFaturaPorFechamento(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+
+	cartao, err := app.NovoCartoesService(amb.app).CriarCartao(ctx, userA, app.CartaoEntrada{
+		Nome: "Cartao Borda", LimiteCredito: 500000, DiaFechamento: 10, DiaVencimento: 20,
+	})
+	if err != nil {
+		t.Fatalf("criar cartao: %v", err)
+	}
+
+	lote, err := amb.lotes().Confirmar(ctx, userA, app.EntradaConfirmacao{
+		AlvoTipo: "card", AlvoID: cartao.ID, Formato: "csv", NomeArquivo: "fatura.csv",
+		Itens: []app.ItemConfirmacao{
+			{Data: time.Date(2026, 1, 9, 0, 0, 0, 0, time.UTC), Valor: 5000, Tipo: domain.KindExpense, Descricao: "Antes do fechamento", Fitid: "card-09"},
+			{Data: time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC), Valor: 6000, Tipo: domain.KindExpense, Descricao: "No dia do fechamento PARC 01/03", Fitid: "card-10"},
+			{Data: time.Date(2026, 1, 11, 0, 0, 0, 0, time.UTC), Valor: 7000, Tipo: domain.KindExpense, Descricao: "Apos fechamento", Fitid: "card-11"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("confirmar cartao: %v", err)
+	}
+	if lote.ContagemItens != 3 {
+		t.Fatalf("importados = %d, esperado 3", lote.ContagemItens)
+	}
+
+	lista := transacoesVisiveis(t, app.NovoTransacoesService(amb.app), userA)
+	porDesc := make(map[string]app.Transacao, len(lista))
+	for _, tx := range lista {
+		if tx.Descricao != nil {
+			porDesc[*tx.Descricao] = tx
+		}
+	}
+
+	if tx := porDesc["Antes do fechamento"]; tx.Competencia != "2026-01" || tx.FaturaID == nil {
+		t.Fatalf("dia 09: comp=%q fatura=%v, esperado 2026-01 com fatura", tx.Competencia, tx.FaturaID)
+	}
+	if tx := porDesc["No dia do fechamento PARC 01/03"]; tx.Competencia != "2026-02" || tx.FaturaID == nil {
+		t.Fatalf("dia 10: comp=%q fatura=%v, esperado 2026-02 com fatura", tx.Competencia, tx.FaturaID)
+	}
+	if tx := porDesc["Apos fechamento"]; tx.Competencia != "2026-02" || tx.FaturaID == nil {
+		t.Fatalf("dia 11: comp=%q fatura=%v, esperado 2026-02 com fatura", tx.Competencia, tx.FaturaID)
+	}
 }

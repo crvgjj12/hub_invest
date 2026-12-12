@@ -83,7 +83,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX12-02 (backend) extratos - parser OFX (SGML e XML) em Go puro
 - [ ] HX12-03 (backend) extratos - parser CSV e CRUD de perfis salvos
 - [x] HX12-04 (backend) extratos - prévia, dedupe, confirmação e undo de lote
-- [ ] HX12-05 (backend) extratos - cartão na fatura certa e parcelas
+- [x] HX12-05 (backend) extratos - cartão na fatura certa e parcelas
 - [ ] HX12-06 (backend) extratos - categorização automática via regras HX2
 - [ ] HX12-07 (backend) histórico - resumo do mês e insights estatísticos locais
 - [ ] HX12-08 (frontend) extratos - tela /importar (OFX/CSV, prévia e desfazer)

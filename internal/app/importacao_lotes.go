@@ -131,7 +131,7 @@ func (s *ImportacaoLotesService) Previa(ctx context.Context, userID string, in E
 	saida := &PreviaImportacao{HashArquivo: hashDoArquivo(in.Conteudo), Formato: in.Formato}
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		if err := validarAlvo(ctx, q, in.AlvoTipo, in.AlvoID); err != nil {
+		if _, err := validarAlvo(ctx, q, in.AlvoTipo, in.AlvoID); err != nil {
 			return err
 		}
 		linhas, err := lerExtrato(ctx, q, in)
@@ -224,7 +224,8 @@ func (s *ImportacaoLotesService) Confirmar(ctx context.Context, userID string, i
 	var saida *LoteImportacao
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
-		if err := validarAlvo(ctx, q, in.AlvoTipo, in.AlvoID); err != nil {
+		cartaoDom, err := validarAlvo(ctx, q, in.AlvoTipo, in.AlvoID)
+		if err != nil {
 			return err
 		}
 		conta, cartao := alvoColunasPG(in.AlvoTipo, in.AlvoID)
@@ -266,7 +267,7 @@ func (s *ImportacaoLotesService) Confirmar(ctx context.Context, userID string, i
 				return classificarErroBanco(err, nil)
 			}
 
-			txID, err := criarTransacaoDoExtrato(ctx, q, uid, in.AlvoTipo, in.AlvoID, l)
+			txID, err := criarTransacaoDoExtrato(ctx, q, uid, in.AlvoTipo, in.AlvoID, cartaoDom, l)
 			if err != nil {
 				return classificarErroBanco(err, camposDeTransacao())
 			}
@@ -407,23 +408,24 @@ func validarEntradaExtrato(alvoTipo, formato, nomeArquivo string) error {
 	return nil
 }
 
-func validarAlvo(ctx context.Context, q *sqldb.Queries, alvoTipo string, alvoID uuid.UUID) error {
+func validarAlvo(ctx context.Context, q *sqldb.Queries, alvoTipo string, alvoID uuid.UUID) (*domain.Card, error) {
 	if alvoTipo == "card" {
-		if _, err := q.GetCard(ctx, alvoID); err != nil {
+		c, err := q.GetCard(ctx, alvoID)
+		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNaoEncontrado
+				return nil, ErrNaoEncontrado
 			}
-			return err
+			return nil, err
 		}
-		return nil
+		return &domain.Card{ClosingDay: int(c.ClosingDay), DueDay: int(c.DueDay)}, nil
 	}
 	if _, err := q.GetAccount(ctx, alvoID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNaoEncontrado
+			return nil, ErrNaoEncontrado
 		}
-		return err
+		return nil, err
 	}
-	return nil
+	return nil, nil
 }
 
 func lerExtrato(ctx context.Context, q *sqldb.Queries, in EntradaPrevia) ([]linhaExtrato, error) {
@@ -564,19 +566,44 @@ func normalizarItemConfirmado(it ItemConfirmacao) (linhaExtrato, error) {
 	}, nil
 }
 
-func criarTransacaoDoExtrato(ctx context.Context, q *sqldb.Queries, uid uuid.UUID, alvoTipo string, alvoID uuid.UUID, l linhaExtrato) (uuid.UUID, error) {
+func criarTransacaoDoExtrato(ctx context.Context, q *sqldb.Queries, uid uuid.UUID, alvoTipo string, alvoID uuid.UUID, cartaoDom *domain.Card, l linhaExtrato) (uuid.UUID, error) {
 	conta, cartao := alvoColunasPG(alvoTipo, alvoID)
+	comp := l.Data.Format("2006-01")
+	var faturaID pgtype.UUID
+	if alvoTipo == "card" && cartaoDom != nil {
+		ref, err := domain.InvoiceFor(*cartaoDom, domain.Purchase{Date: l.Data})
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("%w: %v", ErrRegraDeNegocio, err)
+		}
+		comp = ref.Competencia.String()
+		fechamento, vencimento, err := datasDaFatura(*cartaoDom, ref.Competencia)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		inv, err := q.UpsertInvoice(ctx, sqldb.UpsertInvoiceParams{
+			UserID:      uid,
+			CardID:      alvoID,
+			Competencia: comp,
+			ClosingDate: fechamento,
+			DueDate:     vencimento,
+		})
+		if err != nil {
+			return uuid.Nil, err
+		}
+		faturaID = pgtype.UUID{Bytes: inv.ID, Valid: true}
+	}
 	criada, err := q.CreateTransaction(ctx, sqldb.CreateTransactionParams{
 		UserID:      uid,
 		AccountID:   conta,
 		CardID:      cartao,
 		CategoryID:  uuidPg(l.CategoriaID),
+		InvoiceID:   faturaID,
 		Kind:        string(l.Tipo),
 		Status:      "posted",
 		Amount:      int64(l.Valor),
 		Description: pgtype.Text{String: l.Descricao, Valid: l.Descricao != ""},
 		OccurredOn:  l.Data,
-		Competencia: l.Data.Format("2006-01"),
+		Competencia: comp,
 	})
 	if err != nil {
 		return uuid.Nil, err
