@@ -28,11 +28,16 @@ where id = $1;
 
 -- name: ListImportBatches :many
 -- Historico, mais novo primeiro. `incluir_desfeitos` falso esconde lotes
--- desfeitos (o historico normal mostra todos).
+-- desfeitos (o historico normal mostra todos). O cursor carrega
+-- (created_at, id): dois lotes podem ser criados no mesmo instante.
 select id, user_id, target_kind, account_id, card_id, format, file_name,
        period_start, period_end, imported_count, skipped_count, undone_at, created_at
 from app.import_batches
 where (sqlc.arg('incluir_desfeitos')::boolean or undone_at is null)
+  and (
+    sqlc.narg('cursor_criada')::timestamptz is null
+    or (created_at, id) < (sqlc.narg('cursor_criada')::timestamptz, sqlc.narg('cursor_id')::uuid)
+  )
 order by created_at desc, id desc
 limit sqlc.arg('limite');
 
@@ -64,6 +69,57 @@ select id, user_id, origem, item_hash, transaction_id, batch_id, created_at
 from app.imported_items
 where batch_id = $1
 order by created_at, id;
+
+-- name: ExistemImportedItems :many
+-- Dedupe da previa: uma consulta para o lote de hashes, nao uma por linha.
+select item_hash
+from app.imported_items
+where origem = sqlc.arg('origem')
+  and item_hash = any(sqlc.arg('hashes')::text[]);
+
+-- name: ExisteManualParecido :one
+-- Aviso nao bloqueante (R5): lancamento manual (sem item importado) no mesmo
+-- alvo, mesmo valor e data a +-2 dias.
+select exists (
+  select 1
+  from app.transactions t
+  where t.deleted_at is null
+    and t.amount = sqlc.arg('valor')
+    and abs(t.occurred_on - sqlc.arg('data')::date) <= 2
+    and (
+      (sqlc.arg('account_id')::uuid is not null and t.account_id = sqlc.arg('account_id')::uuid)
+      or (sqlc.arg('card_id')::uuid is not null and t.card_id = sqlc.arg('card_id')::uuid)
+    )
+    and not exists (
+      select 1 from app.imported_items i where i.transaction_id = t.id
+    )
+);
+
+-- name: SetImportedItemTransacao :execrows
+-- O item nasce sem transacao para o ON CONFLICT decidir antes de qualquer
+-- insert; so quem ganhou a corrida cria a transacao e liga aqui.
+update app.imported_items
+set transaction_id = sqlc.arg('transaction_id')
+where id = sqlc.arg('id') and batch_id = sqlc.arg('batch_id');
+
+-- name: UpdateImportBatchCounts :execrows
+update app.import_batches
+set imported_count = sqlc.arg('imported_count'),
+    skipped_count  = sqlc.arg('skipped_count'),
+    period_start   = sqlc.narg('period_start')::date,
+    period_end     = sqlc.narg('period_end')::date
+where id = sqlc.arg('id') and undone_at is null;
+
+-- name: SoftDeleteTransactionsOfBatch :execrows
+-- Desfazer o lote apaga so as transacoes que o proprio lote criou.
+update app.transactions
+set deleted_at = now(), updated_at = now()
+where deleted_at is null
+  and id in (
+    select i.transaction_id
+    from app.imported_items i
+    where i.batch_id = sqlc.arg('batch_id') and i.transaction_id is not null
+  );
 
 -- name: CreateImportProfile :one
 insert into app.import_profiles

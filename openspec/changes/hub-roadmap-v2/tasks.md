@@ -1,4 +1,4 @@
-# Tarefas — hub-roadmap-v2
+﻿# Tarefas — hub-roadmap-v2
 
 Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `[x]` no mesmo commit da entrega.
 
@@ -82,7 +82,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX12-01 (backend) extratos - migration 00015, RLS e queries sqlc
 - [x] HX12-02 (backend) extratos - parser OFX (SGML e XML) em Go puro
 - [ ] HX12-03 (backend) extratos - parser CSV e CRUD de perfis salvos
-- [ ] HX12-04 (backend) extratos - prévia, dedupe, confirmação e undo de lote
+- [x] HX12-04 (backend) extratos - prévia, dedupe, confirmação e undo de lote
 - [ ] HX12-05 (backend) extratos - cartão na fatura certa e parcelas
 - [ ] HX12-06 (backend) extratos - categorização automática via regras HX2
 - [ ] HX12-07 (backend) histórico - resumo do mês e insights estatísticos locais
@@ -119,4 +119,5 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX5-04 (backend) cartões+ - handlers HTTP de adicionais, alertas e simulador
 - [x] HX5-05 (frontend) cartões+ - tela de adicionais, alertas de fechamento e simulador
 - [ ] HX5-06 (revisao) gate do épico Cartões+ (HX5, fila #825)
+
 

@@ -36,6 +36,7 @@ type Server struct {
 	centros          ServicoDeCentros
 	perfisImportacao ServicoDePerfisImportacao
 	anexos           AnexoStore
+	lotesImportacao  ServicoDeLotesImportacao
 }
 
 // ServicoDePerfisImportacao e o contrato dos perfis de importacao de CSV (HX12-03).
@@ -44,6 +45,14 @@ type ServicoDePerfisImportacao interface {
 	Criar(ctx context.Context, userID string, in app.PerfilEntrada) (*app.PerfilImportacao, error)
 	Editar(ctx context.Context, userID string, id uuid.UUID, in app.PerfilEdicao) (*app.PerfilImportacao, error)
 	Apagar(ctx context.Context, userID string, id uuid.UUID) error
+}
+
+// ServicoDeLotesImportacao e o contrato dos lotes de importacao (HX12-04).
+type ServicoDeLotesImportacao interface {
+	Previa(ctx context.Context, userID string, in app.EntradaPrevia) (*app.PreviaImportacao, error)
+	Confirmar(ctx context.Context, userID string, in app.EntradaConfirmacao) (*app.LoteImportacao, error)
+	ListarLotes(ctx context.Context, userID string, pagina app.Pagina) ([]app.LoteImportacao, *app.ProximoCursor, error)
+	DesfazerLote(ctx context.Context, userID string, id uuid.UUID) (*app.LoteImportacao, error)
 }
 
 // ServicoDeMetas é o contrato do serviço de metas (HX6-03/HX6-04).
@@ -261,6 +270,12 @@ func (s *Server) ComRegrasCategoria(regras ServicoDeRegrasCategoria) *Server {
 // ComPerfisImportacao liga os perfis de importacao de CSV (HX12-03).
 func (s *Server) ComPerfisImportacao(perfis ServicoDePerfisImportacao) *Server {
 	s.perfisImportacao = perfis
+	return s
+}
+
+// ComLotesImportacao liga a previa/confirmacao/undo dos extratos (HX12-04).
+func (s *Server) ComLotesImportacao(lotes ServicoDeLotesImportacao) *Server {
+	s.lotesImportacao = lotes
 	return s
 }
 
