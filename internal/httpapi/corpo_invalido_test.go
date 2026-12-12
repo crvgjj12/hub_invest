@@ -213,6 +213,38 @@ func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
 				return servidorComTransacoes(t, &transacaoFalsa{}, true)
 			},
 		},
+		{
+			nome:   "criar regra de categoria",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/category-rules",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRegras(t, &regrasFalsa{}, true)
+			},
+		},
+		{
+			nome:   "dispensar sugestao de regra",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/category-rules/suggestions/dismiss",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRegras(t, &regrasFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar regra de categoria",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/category-rules/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRegras(t, &regrasFalsa{}, true)
+			},
+		},
+		{
+			nome:   "checar transacao duplicada",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/transactions/duplicate-check",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRegras(t, &regrasFalsa{}, true)
+			},
+		},
 	}
 
 	for _, c := range casos {

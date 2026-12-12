@@ -59,7 +59,7 @@ func (s *Server) CreateCategoryRule(w http.ResponseWriter, r *http.Request) {
 
 	var corpo CategoryRuleCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	criada, err := s.regrasCategoria.Criar(r.Context(), userID, app.RegraEntrada{
@@ -116,7 +116,7 @@ func (s *Server) DismissCategoryRuleSuggestion(w http.ResponseWriter, r *http.Re
 
 	var corpo CategoryRuleSuggestionDismiss
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if err := s.regrasCategoria.Dispensar(r.Context(), userID, corpo.Pattern, uuid.UUID(corpo.CategoryId)); err != nil {
@@ -145,7 +145,7 @@ func (s *Server) UpdateCategoryRule(w http.ResponseWriter, r *http.Request, id I
 	}
 	var corpo CategoryRuleUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	edicao := app.RegraEdicao{Padrao: corpo.Pattern}
@@ -202,7 +202,7 @@ func (s *Server) CheckTransactionDuplicate(w http.ResponseWriter, r *http.Reques
 
 	var corpo TransactionDuplicateCheck
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	cand := app.CandidatoDuplicado{
