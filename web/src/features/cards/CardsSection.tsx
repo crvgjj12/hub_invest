@@ -9,6 +9,7 @@ import { useToast } from "@/contexts/toast";
 import { ApiError, friendlyError, isCursorInvalido, isNotFound } from "@/api/errors";
 import { useBestPurchaseDay, useCards, useClosingAlerts, useDeleteCard, type Card } from "./api";
 import { CardForm, type CardFormState } from "./CardForm";
+import { InstallmentPurchasePanel } from "./InstallmentPurchasePanel";
 import { InvoicesPanel } from "./InvoicesPanel";
 
 export function CardsSection() {
@@ -170,6 +171,7 @@ function CardRow({
   const deleteCard = useDeleteCard();
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
+  const [parcelando, setParcelando] = useState(false);
   const painelId = `card-${card.id}-faturas`;
   const adicional = Boolean(card.parentCardId);
 
@@ -257,6 +259,15 @@ function CardRow({
             >
               Faturas
             </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={parcelando}
+              aria-label={`Compra parcelada em ${card.name}`}
+              onClick={() => setParcelando((v) => !v)}
+            >
+              Compra parcelada
+            </Button>
             <Button variant="secondary" size="sm" aria-label={`Editar ${card.name}`} onClick={onEdit}>
               Editar
             </Button>
@@ -266,6 +277,8 @@ function CardRow({
           </div>
         )}
       </div>
+
+      {parcelando && <InstallmentPurchasePanel card={card} onDone={() => setParcelando(false)} />}
 
       {aberto && (
         <div id={painelId}>

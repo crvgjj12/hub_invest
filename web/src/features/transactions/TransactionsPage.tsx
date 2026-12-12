@@ -18,6 +18,7 @@ import { TaxDocumentControl } from "@/features/tax/TaxDocumentControl";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { BatchActions } from "./BatchActions";
 import { TransactionForm } from "./TransactionForm";
+import { CancelInstallmentButton } from "./CancelInstallmentButton";
 import { TRANSACTION_KIND_LABELS, TRANSACTION_STATUS_LABELS } from "./labels";
 
 const TRANSACTION_KINDS = Object.keys(TRANSACTION_KIND_LABELS) as TransactionKind[];
@@ -297,6 +298,9 @@ function TransactionRow({
           <AttachmentsPanel transactionId={transaction.id} />
           <TaxDocumentControl transactionId={transaction.id} occurredOn={transaction.date} />
         </>
+      )}
+      {transaction.installmentPlanId && (
+        <CancelInstallmentButton planId={transaction.installmentPlanId} label={label} />
       )}
     </li>
   );
