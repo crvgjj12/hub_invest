@@ -165,7 +165,6 @@ export default function BudgetsPage() {
         <Button
           variant="secondary"
           size="icon"
-          className="max-sm:h-11 max-sm:w-11"
           aria-label="Mês anterior"
           onClick={() => {
             setEditando(null);
@@ -180,7 +179,6 @@ export default function BudgetsPage() {
         <Button
           variant="secondary"
           size="icon"
-          className="max-sm:h-11 max-sm:w-11"
           aria-label="Próximo mês"
           onClick={() => {
             setEditando(null);
