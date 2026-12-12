@@ -121,6 +121,18 @@ describe("TransactionForm (HX1-07)", () => {
     expect(postsTo("/api/v1/transactions")).toHaveLength(0);
   });
 
+  it("'Voltar' devolve o foco ao Salvar mesmo se o navegador o tirou", async () => {
+    setup({ duplicates: [candidato] });
+    renderForm();
+    await fillBasics();
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+    salvar.focus();
+    fireEvent.click(salvar);
+    salvar.blur(); // o navegador faz isso ao desabilitar o botão focado
+    fireEvent.click(await screen.findByRole("button", { name: "Voltar" }));
+    expect(screen.getByRole("button", { name: "Salvar" })).toHaveFocus();
+  });
+
   it("sem duplicado: checa e salva com observação, tags, necessidade e divisão em centavos", async () => {
     setup();
     renderForm();

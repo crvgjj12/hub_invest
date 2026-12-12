@@ -76,6 +76,7 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
   const [networkError, setNetworkError] = useState(false);
   const [candidatos, setCandidatos] = useState<DuplicateCandidate[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const pendingBody = useRef<TransactionCreate | null>(null);
 
   const totalCents = parseBRL(amount) ?? 0;
@@ -208,6 +209,7 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
   return (
     <>
       <form
+        ref={formRef}
         aria-label="Novo lançamento"
         onSubmit={(e) => void handleSubmit(e)}
         noValidate
@@ -329,7 +331,12 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
         open={dialogOpen}
         candidatos={candidatos}
         onConfirm={() => void confirmDuplicate()}
-        onCancel={() => setDialogOpen(false)}
+        onCancel={() => {
+          setDialogOpen(false);
+          // O "Salvar" fica desabilitado durante a checagem e o navegador tira o foco dele.
+          // Se o Dialog tiver um elemento melhor para devolver o foco, ele prevalece.
+          formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+        }}
       />
     </>
   );

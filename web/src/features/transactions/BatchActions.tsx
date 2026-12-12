@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { FIELD_INPUT } from "@/components/ui/fieldStyles";
 import { ApiError } from "@/api/errors";
 import { friendlyError, useBatchTransactions, type Necessity } from "./api";
@@ -11,43 +12,6 @@ interface BatchActionsProps {
 }
 
 type Mode = "none" | "delete" | "edit";
-
-function Modal({
-  titleId,
-  title,
-  onClose,
-  children,
-}: {
-  titleId: string;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const tituloRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    tituloRef.current?.focus();
-    function aoTeclar(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-md space-y-3 rounded-lg border border-border bg-surface p-4 shadow-lg"
-      >
-        <h2 id={titleId} ref={tituloRef} tabIndex={-1} className="text-lg font-semibold text-fg">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** Barra fixa de ação em lote (R6). Só some os itens da tela depois de o servidor confirmar (204). */
 export function BatchActions({ selectedIds, onClear }: BatchActionsProps) {
@@ -129,7 +93,7 @@ export function BatchActions({ selectedIds, onClear }: BatchActionsProps) {
       </div>
 
       {mode === "delete" && (
-        <Modal titleId="lote-apagar-titulo" title={`Apagar ${count} ${count === 1 ? "lançamento" : "lançamentos"}?`} onClose={close}>
+        <Dialog focoInicial="titulo" title={`Apagar ${count} ${count === 1 ? "lançamento" : "lançamentos"}?`} onClose={close}>
           <p className="text-sm text-muted">
             Os {count} itens selecionados serão apagados. A operação vale para todos ou para nenhum.
           </p>
@@ -142,11 +106,11 @@ export function BatchActions({ selectedIds, onClear }: BatchActionsProps) {
               {batch.isPending ? "Apagando…" : `Apagar ${count}`}
             </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
 
       {mode === "edit" && (
-        <Modal titleId="lote-editar-titulo" title={`Editar ${count} ${count === 1 ? "lançamento" : "lançamentos"}`} onClose={close}>
+        <Dialog title={`Editar ${count} ${count === 1 ? "lançamento" : "lançamentos"}`} onClose={close}>
           <div className="space-y-1">
             <label htmlFor="lote-necessidade" className="block text-xs font-medium text-muted">
               Necessidade
@@ -187,7 +151,7 @@ export function BatchActions({ selectedIds, onClear }: BatchActionsProps) {
               {batch.isPending ? "Salvando…" : "Aplicar"}
             </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </>
   );

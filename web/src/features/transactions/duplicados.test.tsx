@@ -103,7 +103,7 @@ describe("DuplicateWarningDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(props.onCancel).toHaveBeenCalledTimes(1);
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(props.onCancel).toHaveBeenCalledTimes(2);
   });
 });
