@@ -39,13 +39,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodGet, "/api/v1/history/months/2026-03/summary", false},
 		// HX2-00: regras de categorização e duplicados implementadas na HX2-04
 		// (regras_categoria_handlers.go); cobertas por regras_categoria_handlers_test.go.
-		// HX1-00: lançamentos+, centros de custo, tags e anexos (contrato
+		// HX1-00: lançamentos+, anexos (contrato
 		// publicado, implementação nas HX1-01..06).
-		{http.MethodGet, "/api/v1/cost-centers", false},
-		{http.MethodPost, "/api/v1/cost-centers", false},
-		{http.MethodPatch, "/api/v1/cost-centers/" + catID, false},
-		{http.MethodDelete, "/api/v1/cost-centers/" + catID, false},
-		{http.MethodGet, "/api/v1/tags", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},

@@ -33,6 +33,7 @@ type Server struct {
 	sazonais         ServicoDeSazonais
 	metas            ServicoDeMetas
 	regrasCategoria  ServicoDeRegrasCategoria
+	centros          ServicoDeCentros
 	perfisImportacao ServicoDePerfisImportacao
 }
 
@@ -135,6 +136,21 @@ type ServicoDeContas interface {
 	Agendar(ctx context.Context, userID string, id uuid.UUID, scheduledFor time.Time) error
 	Desagendar(ctx context.Context, userID string, id uuid.UUID) error
 	DefinirEncargos(ctx context.Context, userID string, id uuid.UUID, lateFeeBp, interestMonthBp int) error
+}
+
+// ServicoDeCentros é o contrato de centros de custo e tags (HX1-04a).
+type ServicoDeCentros interface {
+	ListarCentros(ctx context.Context, userID string) ([]app.CentroDeCusto, error)
+	CriarCentro(ctx context.Context, userID, nome string) (*app.CentroDeCusto, error)
+	RenomearCentro(ctx context.Context, userID string, id uuid.UUID, nome string) (*app.CentroDeCusto, error)
+	ArquivarCentro(ctx context.Context, userID string, id uuid.UUID) error
+	ListarTags(ctx context.Context, userID string) ([]app.TagDeLancamento, error)
+}
+
+// ComCentros anexa centros de custo e tags. Sem ele, as rotas respondem 501.
+func (s *Server) ComCentros(centros ServicoDeCentros) *Server {
+	s.centros = centros
+	return s
 }
 
 // ServicoDeCategorias é o contrato do serviço de categorias.

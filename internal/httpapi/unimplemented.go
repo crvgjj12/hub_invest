@@ -67,26 +67,6 @@ func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, compete
 
 // HX1 (lançamentos+): contrato da HX1-00; comportamento nas HX1-01..06.
 
-func (s *Server) ListCostCenters(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateCostCenter(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateCostCenter(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteCostCenter(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) ListTags(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
 func (s *Server) ListTransactionAttachments(w http.ResponseWriter, r *http.Request, id Id) {
 	notImplemented(w)
 }
