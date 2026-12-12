@@ -51,7 +51,7 @@ func (s *Server) PayBill(w http.ResponseWriter, r *http.Request, id Id) {
 
 	var corpo BillPay
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -83,7 +83,7 @@ func (s *Server) ScheduleBill(w http.ResponseWriter, r *http.Request, id Id) {
 
 	var corpo BillSchedule
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -139,7 +139,7 @@ func (s *Server) UpdateBillCharges(w http.ResponseWriter, r *http.Request, id Id
 
 	var corpo ChargesInput
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 
@@ -170,7 +170,7 @@ func (s *Server) UpdateRecurrenceCharges(w http.ResponseWriter, r *http.Request,
 
 	var corpo ChargesInput
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

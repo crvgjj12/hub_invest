@@ -245,6 +245,38 @@ func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
 				return servidorComRegras(t, &regrasFalsa{}, true)
 			},
 		},
+		{
+			nome:   "pagar conta",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/bills/" + id + "/pay",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComContas(t, &contaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "agendar conta",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/bills/" + id + "/schedule",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComContas(t, &contaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "encargos da conta",
+			metodo: http.MethodPut,
+			rota:   "/api/v1/bills/" + id + "/charges",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComContas(t, &contaFalsa{}, true)
+			},
+		},
+		{
+			nome:   "encargos da recorrencia",
+			metodo: http.MethodPut,
+			rota:   "/api/v1/recurrences/" + id + "/charges",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComRecorrencias(t, &recorrenciaFalsa{}, true)
+			},
+		},
 	}
 
 	for _, c := range casos {
@@ -275,5 +307,23 @@ func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
 				t.Fatalf("resposta ecoa o decoder (%q): %s", trechoDoDecoder, rec.Body.String())
 			}
 		})
+	}
+}
+
+// TestCorpoInvalidoNaSegundaLeituraDoPatchDeCartao cobre o JSON sintaticamente
+// válido com tipo errado, que passa na primeira leitura do PATCH e falha na segunda.
+func TestCorpoInvalidoNaSegundaLeituraDoPatchDeCartao(t *testing.T) {
+	h, token := servidorComCartoes(t, &cartaoFalso{}, true)
+	rec := fazer(t, h, http.MethodPatch, "/api/v1/cards/"+uuid.NewString(), token, `{"name":1}`)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, quer 400: %s", rec.Code, rec.Body.String())
+	}
+	var resp httpapi.Error
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("resposta não é JSON válido: %v (%s)", err, rec.Body.String())
+	}
+	if resp.Error.Code != "corpo_invalido" || resp.Error.Message != "corpo JSON inválido" {
+		t.Fatalf("erro = %q %q, quer corpo_invalido com mensagem fixa", resp.Error.Code, resp.Error.Message)
 	}
 }
