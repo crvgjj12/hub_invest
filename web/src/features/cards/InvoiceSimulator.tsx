@@ -72,9 +72,9 @@ export function InvoiceSimulator({
       if (b === null) erros[campoTaxa] = "Use uma taxa como 2,5 (% ao mês).";
       else bps = b;
     }
-    const n = lerInteiro(contagem, rotativo ? 1 : 2, rotativo ? 120 : 36);
+    const n = lerInteiro(contagem, rotativo ? 1 : 2, 36);
     if (n === null) {
-      erros[campoCount] = rotativo ? "Use de 1 a 120 meses." : "Use de 2 a 36 parcelas.";
+      erros[campoCount] = rotativo ? "Use de 1 a 36 meses." : "Use de 2 a 36 parcelas.";
     }
     let cents = 0;
     if (entrada.trim() !== "") {

@@ -293,6 +293,26 @@ describe("Cartoes+ (HX5-05)", () => {
     expect(screen.getByText("Total de juros")).toBeInTheDocument();
   });
 
+  it("simulador rotativo: 37 meses é barrado sem POST e 36 passa", async () => {
+    routeGet();
+    apiMock.POST.mockResolvedValue(ok({ schedule: [], totalPaid: 0, totalInterest: 0, notice: "x" }));
+    renderPage();
+    const painel = await abrirFaturas("Nubank Roxo");
+    fireEvent.click(await within(painel).findByRole("button", { name: "Simular fatura 2026-12" }));
+    fireEvent.change(screen.getByLabelText("Meses no rotativo"), { target: { value: "37" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+    expect(await screen.findByText("Use de 1 a 36 meses.")).toBeInTheDocument();
+    expect(apiMock.POST).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Meses no rotativo"), { target: { value: "36" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+    await waitFor(() =>
+      expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/cards/{id}/invoices/{competencia}/simulate", {
+        params: { path: { id: TITULAR, competencia: "2026-12" } },
+        body: { months: 36, revolvingRateBp: 0, paidNow: 0 },
+      }),
+    );
+  });
+
   it("simulador parcelamento envia installments, taxa em bps e entrada; valida 2 a 36", async () => {
     routeGet();
     apiMock.POST.mockResolvedValue(ok({ schedule: [], totalPaid: 0, totalInterest: 0, notice: "x" }));
