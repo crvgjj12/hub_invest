@@ -197,6 +197,19 @@ func TestCartoesMaisMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("up inicial: colunas %v, quer as 3 da 00019", got)
 	}
 
+	// A 00020 veio depois da 00019; o goose recusa reaplicar a 19 com a 20 no
+	// banco ("out-of-order"). Desce a 20 primeiro e deixa o Migrate refazer as
+	// duas em ordem.
+	down20, err := store.LerDownDaMigration("migrations/00020_import_profiles_colunas.sql")
+	if err != nil {
+		t.Fatalf("ler Down da 00020: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, down20); err != nil {
+		t.Fatalf("Down da 00020: %v", err)
+	}
+	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 20"); err != nil {
+		t.Fatalf("reset da versao 20: %v", err)
+	}
 	down, err := store.LerDownDaMigration("migrations/00019_cartoes_mais.sql")
 	if err != nil {
 		t.Fatalf("ler Down da 00019: %v", err)

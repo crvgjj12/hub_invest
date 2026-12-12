@@ -167,6 +167,23 @@ func TestCSVVazio(t *testing.T) {
 	}
 }
 
+// TestSkipRowsZeroTrataComoUm: o banco aceita 0, mas 0 nao pode virar indice -1
+// (panic) nem engolir a primeira linha de dados. Vale o mesmo que 1.
+func TestSkipRowsZeroTrataComoUm(t *testing.T) {
+	perfil := perfilBR()
+	perfil.SkipRows = 0
+	linhas, err := Parse(perfil, strings.NewReader(csvBR))
+	if err != nil {
+		t.Fatalf("Parse skipRows=0: %v", err)
+	}
+	if len(linhas) != 2 {
+		t.Fatalf("linhas = %d; esperado 2", len(linhas))
+	}
+	if linhas[0].Descricao != "Mercado" || linhas[0].Valor != 123456 {
+		t.Fatalf("linha 0 = %+v", linhas[0])
+	}
+}
+
 // TestParseValorMordida trava a regra do milhar: sem separar grupos de 3
 // digitos, "1.2.3" viraria 123 e "1.234,56" sairia errado.
 func TestParseValorMordida(t *testing.T) {
@@ -190,9 +207,16 @@ func TestParseValorMordida(t *testing.T) {
 			t.Errorf("parseValor(%q) = %d; esperado %d", c.texto, got, c.want)
 		}
 	}
-	for _, invalido := range []string{"1.2.3", "12,34,56", "abc", ""} {
+	for _, invalido := range []string{"1.2.3", "12,34,56", "abc", "",
+		// > 15 digitos inteiros: antes viravam negativo/1 centavo por estouro.
+		"92233720368547758,08", "184467440737095516,17"} {
 		if _, _, err := parseValor(invalido, ","); !errors.Is(err, ErrValor) {
 			t.Errorf("parseValor(%q) devia recusar, err = %v", invalido, err)
 		}
+	}
+	// O limite de 15 digitos ainda aceita o maior valor representavel com
+	// centavos: 999.999.999.999.999,99.
+	if got, _, err := parseValor("999999999999999,99", ","); err != nil || got != 99999999999999999 {
+		t.Fatalf("limite = %d, err = %v", got, err)
 	}
 }

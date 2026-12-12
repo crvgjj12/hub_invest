@@ -67,6 +67,11 @@ func Parse(p Perfil, r io.Reader) ([]LinhaCSV, error) {
 	if err := validarPerfil(p); err != nil {
 		return nil, err
 	}
+	// O banco aceita skip_rows 0, mas o parser sempre pula a primeira linha como
+	// cabecalho: 0 e 1 significam a mesma coisa aqui e nao existe "-1" (panico).
+	if p.SkipRows < 1 {
+		p.SkipRows = 1
+	}
 	bruto, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("csv: lendo arquivo: %w", err)
@@ -293,6 +298,11 @@ func parseValor(texto, decimalSep string) (int64, bool, error) {
 	centavos, err := semGrupos(fracao, grupo, texto)
 	if err != nil {
 		return 0, false, err
+	}
+	// Mesmo teto do ofx.ParseValor: 15 digitos inteiros cabem em int64 com os
+	// centavos, sem estourar para negativo (R8: nada de valor corrompido).
+	if len(digitos) > 15 {
+		return 0, false, fmt.Errorf("%w: %q (grande demais)", ErrValor, texto)
 	}
 	for len(centavos) < 2 {
 		centavos += "0"
