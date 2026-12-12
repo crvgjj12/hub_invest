@@ -37,7 +37,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 ## Fase 5 — Acessível e bonito
 - [x] `d79-login-h1`, `a11y-task29` (já na main: 3f8173e, 46a9b72, da46012)
 - [x] H23 títulos de `/orcamento` e `/redefinir-senha`, modo discreto lembrado
-- [ ] H24
+- [x] H24
 - [ ] H25
 
 ## Fase 6 — Operação
