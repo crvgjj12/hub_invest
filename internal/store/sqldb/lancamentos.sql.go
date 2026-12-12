@@ -29,6 +29,19 @@ func (q *Queries) ArchiveCostCenter(ctx context.Context, id uuid.UUID) (int64, e
 	return result.RowsAffected(), nil
 }
 
+const clearTransactionCategory = `-- name: ClearTransactionCategory :execrows
+update app.transactions set category_id = null, updated_at = now()
+where id = $1 and deleted_at is null
+`
+
+func (q *Queries) ClearTransactionCategory(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, clearTransactionCategory, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createCostCenter = `-- name: CreateCostCenter :one
 insert into app.cost_centers (user_id, name)
 values ($1, $2)
@@ -114,6 +127,17 @@ func (q *Queries) EnsureTag(ctx context.Context, arg EnsureTagParams) (AppTag, e
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getActiveCostCenter = `-- name: GetActiveCostCenter :one
+select id from app.cost_centers where id = $1 and deleted_at is null
+`
+
+func (q *Queries) GetActiveCostCenter(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getActiveCostCenter, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const insertTransactionSplit = `-- name: InsertTransactionSplit :exec
@@ -203,6 +227,75 @@ func (q *Queries) ListCostCenters(ctx context.Context) ([]ListCostCentersRow, er
 	return items, nil
 }
 
+const listLancamentoCampos = `-- name: ListLancamentoCampos :many
+select id, notes, necessity, cost_center_id from app.transactions
+where id = any($1::uuid[])
+`
+
+type ListLancamentoCamposRow struct {
+	ID           uuid.UUID   `json:"id"`
+	Notes        pgtype.Text `json:"notes"`
+	Necessity    pgtype.Text `json:"necessity"`
+	CostCenterID pgtype.UUID `json:"cost_center_id"`
+}
+
+func (q *Queries) ListLancamentoCampos(ctx context.Context, ids []uuid.UUID) ([]ListLancamentoCamposRow, error) {
+	rows, err := q.db.Query(ctx, listLancamentoCampos, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLancamentoCamposRow{}
+	for rows.Next() {
+		var i ListLancamentoCamposRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Notes,
+			&i.Necessity,
+			&i.CostCenterID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSplitsDeLancamentos = `-- name: ListSplitsDeLancamentos :many
+select transaction_id, category_id, amount from app.transaction_splits
+where transaction_id = any($1::uuid[])
+order by transaction_id, amount desc, category_id
+`
+
+type ListSplitsDeLancamentosRow struct {
+	TransactionID uuid.UUID `json:"transaction_id"`
+	CategoryID    uuid.UUID `json:"category_id"`
+	Amount        int64     `json:"amount"`
+}
+
+func (q *Queries) ListSplitsDeLancamentos(ctx context.Context, ids []uuid.UUID) ([]ListSplitsDeLancamentosRow, error) {
+	rows, err := q.db.Query(ctx, listSplitsDeLancamentos, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSplitsDeLancamentosRow{}
+	for rows.Next() {
+		var i ListSplitsDeLancamentosRow
+		if err := rows.Scan(&i.TransactionID, &i.CategoryID, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTags = `-- name: ListTags :many
 select id, user_id, name, created_at
 from app.tags
@@ -225,6 +318,39 @@ func (q *Queries) ListTags(ctx context.Context) ([]AppTag, error) {
 			&i.Name,
 			&i.CreatedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTagsDeLancamentos = `-- name: ListTagsDeLancamentos :many
+select tt.transaction_id, t.id, t.name
+from app.transaction_tags tt join app.tags t on t.id = tt.tag_id
+where tt.transaction_id = any($1::uuid[])
+order by tt.transaction_id, t.name
+`
+
+type ListTagsDeLancamentosRow struct {
+	TransactionID uuid.UUID `json:"transaction_id"`
+	ID            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+}
+
+func (q *Queries) ListTagsDeLancamentos(ctx context.Context, ids []uuid.UUID) ([]ListTagsDeLancamentosRow, error) {
+	rows, err := q.db.Query(ctx, listTagsDeLancamentos, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTagsDeLancamentosRow{}
+	for rows.Next() {
+		var i ListTagsDeLancamentosRow
+		if err := rows.Scan(&i.TransactionID, &i.ID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

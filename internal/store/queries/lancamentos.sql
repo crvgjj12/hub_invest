@@ -87,3 +87,25 @@ set notes          = sqlc.narg('notes'),
     cost_center_id = sqlc.narg('cost_center_id'),
     updated_at     = now()
 where id = sqlc.arg('id') and deleted_at is null;
+
+-- name: GetActiveCostCenter :one
+select id from app.cost_centers where id = $1 and deleted_at is null;
+
+-- name: ClearTransactionCategory :execrows
+update app.transactions set category_id = null, updated_at = now()
+where id = $1 and deleted_at is null;
+
+-- name: ListLancamentoCampos :many
+select id, notes, necessity, cost_center_id from app.transactions
+where id = any(sqlc.arg('ids')::uuid[]);
+
+-- name: ListTagsDeLancamentos :many
+select tt.transaction_id, t.id, t.name
+from app.transaction_tags tt join app.tags t on t.id = tt.tag_id
+where tt.transaction_id = any(sqlc.arg('ids')::uuid[])
+order by tt.transaction_id, t.name;
+
+-- name: ListSplitsDeLancamentos :many
+select transaction_id, category_id, amount from app.transaction_splits
+where transaction_id = any(sqlc.arg('ids')::uuid[])
+order by transaction_id, amount desc, category_id;

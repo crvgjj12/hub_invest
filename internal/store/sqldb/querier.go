@@ -40,6 +40,7 @@ type Querier interface {
 	// A direção importa: subir a partir da filha não detectaria nada, porque o
 	// vínculo novo ainda não existe no banco neste momento.
 	CategoryTemCiclo(ctx context.Context, arg CategoryTemCicloParams) (bool, error)
+	ClearTransactionCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	ConfirmRecurrenceOccurrence(ctx context.Context, arg ConfirmRecurrenceOccurrenceParams) (ConfirmRecurrenceOccurrenceRow, error)
 	// planned -> posted. Se a linha já estiver posted, o UPDATE não casa e a
 	// consulta devolve zero linhas; quem chama então lê a mesma transação com
@@ -118,6 +119,7 @@ type Querier interface {
 	// aplicado no Go. So devolve pares (categoria orcada, competencia) com orcamento.
 	GastoPorCategoria(ctx context.Context, arg GastoPorCategoriaParams) ([]GastoPorCategoriaRow, error)
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
+	GetActiveCostCenter(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	// R1: no maximo uma reserva ativa (indice unico parcial).
 	GetActiveEmergencyFund(ctx context.Context) (GetActiveEmergencyFundRow, error)
 	// R6: estado e encargos configurados da conta que vai ser paga.
@@ -228,6 +230,7 @@ type Querier interface {
 	// já pagas. `total`/`pago` replicam domain.InvoiceTotal/InvoicePaid: compras
 	// menos estornos e transferências, só posted, por cartão e competência.
 	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
+	ListLancamentoCampos(ctx context.Context, ids []uuid.UUID) ([]ListLancamentoCamposRow, error)
 	// Titulares ativos com alerta ligado. O servico calcula a proxima data de
 	// fechamento a partir do `asOf` e do `closing_day` (mesma regra da HX5-01).
 	ListParentCardsWithAlert(ctx context.Context) ([]ListParentCardsWithAlertRow, error)
@@ -243,8 +246,10 @@ type Querier interface {
 	ListSeasonalExpenses(ctx context.Context, arg ListSeasonalExpensesParams) ([]ListSeasonalExpensesRow, error)
 	// R7: despesas sazonais cujo intervalo [inicio, vencimento] cobre o mes.
 	ListSeasonalForMonth(ctx context.Context, competencia string) ([]ListSeasonalForMonthRow, error)
+	ListSplitsDeLancamentos(ctx context.Context, ids []uuid.UUID) ([]ListSplitsDeLancamentosRow, error)
 	// R3: nomes ja normalizados; uma linha por tag normalizada do usuario.
 	ListTags(ctx context.Context) ([]AppTag, error)
+	ListTagsDeLancamentos(ctx context.Context, ids []uuid.UUID) ([]ListTagsDeLancamentosRow, error)
 	ListTransactionSplits(ctx context.Context, transactionID uuid.UUID) ([]AppTransactionSplit, error)
 	ListTransactionTags(ctx context.Context, transactionID uuid.UUID) ([]AppTag, error)
 	// Transações.
