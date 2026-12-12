@@ -37,6 +37,11 @@ type Transacao struct {
 	EstornoDeID      *uuid.UUID
 	RecorrenciaID    *uuid.UUID
 	PlanoParceladoID *uuid.UUID
+	Observacao       *string
+	Necessidade      *string
+	CentroID         *uuid.UUID
+	Tags             []string
+	Divisao          []ParteDivisao
 	CriadaEm         time.Time
 	AtualizadaEm     time.Time
 }
@@ -54,6 +59,11 @@ type TransacaoEntrada struct {
 	CategoriaID    *uuid.UUID
 	ContaDestinoID *uuid.UUID
 	EstornoDeID    *uuid.UUID
+	Observacao     *string
+	Necessidade    *string
+	CentroID       *uuid.UUID
+	Tags           []string
+	Divisao        []ParteDivisao
 }
 
 // TransacaoEdicao são os campos aceitos na edição.
@@ -64,6 +74,11 @@ type TransacaoEdicao struct {
 	Status      *string
 	Descricao   *string
 	CategoriaID *uuid.UUID
+	Observacao  *string
+	Necessidade Opcional[string]
+	CentroID    Opcional[uuid.UUID]
+	Tags        *[]string
+	Divisao     *[]ParteDivisao
 }
 
 // FiltrosTransacao são os filtros da listagem.
@@ -135,9 +150,31 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 		return nil, fmt.Errorf("%w: %v", ErrRegraDeNegocio, err)
 	}
 
+	obsNorm, err := validarObservacao(in.Observacao)
+	if err != nil {
+		return nil, err
+	}
+	necNorm, err := validarNecessidadeApp(in.Necessidade)
+	if err != nil {
+		return nil, err
+	}
+	tagsNorm, err := normalizarTagsApp(in.Tags)
+	if err != nil {
+		return nil, err
+	}
+	if len(in.Divisao) > 0 {
+		if err := validarDivisaoApp(in.Tipo, in.Valor, in.CategoriaID != nil, in.Divisao); err != nil {
+			return nil, err
+		}
+	}
+
 	var saida *Transacao
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
+
+		if err := validarCentroAtivo(ctx, q, in.CentroID); err != nil {
+			return err
+		}
 
 		// Estorno não pode passar do valor original.
 		//
@@ -168,8 +205,8 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 		}
 
 		// R4: só preenche quando o usuário não escolheu categoria. A regra
-		// nunca troca uma escolha explícita.
-		if in.CategoriaID == nil && in.Descricao != nil && *in.Descricao != "" {
+		// nunca troca uma escolha explícita. Com divisão, não aplica regra.
+		if in.CategoriaID == nil && len(in.Divisao) == 0 && in.Descricao != nil && *in.Descricao != "" {
 			categoria, err := aplicarRegraTx(ctx, q, *in.Descricao)
 			if err != nil {
 				return err
@@ -200,6 +237,29 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 			l.InvoiceID, l.RefundOfID, l.RecurrenceID, l.InstallmentPlanID,
 			l.CreatedAt, l.UpdatedAt,
 		)
+		if obsNorm != nil || necNorm != nil || in.CentroID != nil {
+			if _, err := q.SetTransactionLancamentos(ctx, sqldb.SetTransactionLancamentosParams{
+				ID:           l.ID,
+				Notes:        textoPgLimpo(obsNorm),
+				Necessity:    textoPgLimpo(necNorm),
+				CostCenterID: uuidPg(in.CentroID),
+			}); err != nil {
+				return err
+			}
+		}
+		if len(tagsNorm) > 0 {
+			if err := gravarTagsTx(ctx, q, uid, l.ID, tagsNorm); err != nil {
+				return err
+			}
+		}
+		if len(in.Divisao) > 0 {
+			if err := gravarSplitsTx(ctx, q, uid, l.ID, in.Divisao); err != nil {
+				return err
+			}
+		}
+		if err := completarLancamentos(ctx, q, []*Transacao{&t}); err != nil {
+			return err
+		}
 		saida = &t
 		return nil
 	})
@@ -210,7 +270,8 @@ func (s *TransacoesService) CriarTransacao(ctx context.Context, userID string, i
 func (s *TransacoesService) ObterTransacao(ctx context.Context, userID string, id uuid.UUID) (*Transacao, error) {
 	var saida *Transacao
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		l, err := sqldb.New(tx).GetTransaction(ctx, id)
+		q := sqldb.New(tx)
+		l, err := q.GetTransaction(ctx, id)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNaoEncontrado
@@ -223,6 +284,9 @@ func (s *TransacoesService) ObterTransacao(ctx context.Context, userID string, i
 			l.InvoiceID, l.RefundOfID, l.RecurrenceID, l.InstallmentPlanID,
 			l.CreatedAt, l.UpdatedAt,
 		)
+		if err := completarLancamentos(ctx, q, []*Transacao{&t}); err != nil {
+			return err
+		}
 		saida = &t
 		return nil
 	})
@@ -260,11 +324,13 @@ func (s *TransacoesService) ListarTransacoes(ctx context.Context, userID string,
 	var saida []Transacao
 	var proximo *ProximoCursor
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		linhas, err := sqldb.New(tx).ListTransactions(ctx, params)
+		q := sqldb.New(tx)
+		linhas, err := q.ListTransactions(ctx, params)
 		if err != nil {
 			return err
 		}
 		saida = make([]Transacao, 0, len(linhas))
+		ptrs := make([]*Transacao, 0, len(linhas))
 		for _, l := range linhas {
 			saida = append(saida, transacaoDeCampos(
 				l.ID, l.Kind, l.Status, l.Amount, l.Description, l.OccurredOn, l.Competencia,
@@ -272,8 +338,9 @@ func (s *TransacoesService) ListarTransacoes(ctx context.Context, userID string,
 				l.InvoiceID, l.RefundOfID, l.RecurrenceID, l.InstallmentPlanID,
 				l.CreatedAt, l.UpdatedAt,
 			))
+			ptrs = append(ptrs, &saida[len(saida)-1])
 		}
-		return nil
+		return completarLancamentos(ctx, q, ptrs)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -297,19 +364,64 @@ func (s *TransacoesService) EditarTransacao(ctx context.Context, userID string, 
 		return nil, fmt.Errorf("%w: user_id", ErrCampoInvalido)
 	}
 
+	obsNorm, err := validarObservacao(in.Observacao)
+	if err != nil {
+		return nil, err
+	}
+	if in.Necessidade.Presente {
+		if _, err := validarNecessidadeApp(in.Necessidade.Valor); err != nil {
+			return nil, err
+		}
+	}
+	var tagsNorm []string
+	if in.Tags != nil {
+		tagsNorm, err = normalizarTagsApp(*in.Tags)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	var saida *Transacao
 	err = store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
 
-		// R5: trocar a categoria registra a correção para sugerir uma regra.
-		if in.CategoriaID != nil {
-			atual, err := q.GetTransaction(ctx, id)
-			if err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					return ErrNaoEncontrado
-				}
+		atual, err := q.GetTransactionForUpdate(ctx, id)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNaoEncontrado
+			}
+			return err
+		}
+
+		splitsAtuais, err := q.ListTransactionSplits(ctx, id)
+		if err != nil {
+			return err
+		}
+		temDivisao := len(splitsAtuais) > 0
+
+		if in.CategoriaID != nil && temDivisao {
+			return errValidacao("divisao_soma_diferente", "splits", "não é possível definir categoria em lançamento dividido")
+		}
+		if in.Divisao != nil {
+			novoValor := atual.Amount
+			if in.Valor != nil {
+				novoValor = *in.Valor
+			}
+			if err := validarDivisaoApp(atual.Kind, novoValor, in.CategoriaID != nil, *in.Divisao); err != nil {
 				return err
 			}
+		} else if in.Valor != nil && *in.Valor != atual.Amount && temDivisao {
+			return errValidacao("divisao_soma_diferente", "splits", "alteração de valor exige nova divisão")
+		}
+
+		if in.CentroID.Presente {
+			if err := validarCentroAtivo(ctx, q, in.CentroID.Valor); err != nil {
+				return err
+			}
+		}
+
+		// R5: trocar a categoria registra a correção para sugerir uma regra.
+		if in.CategoriaID != nil {
 			antiga := ptrUUID(atual.CategoryID)
 			if (antiga == nil || *antiga != *in.CategoriaID) && atual.Description.Valid {
 				if padrao := padraoDeDescricao(atual.Description.String); len([]rune(padrao)) >= 3 {
@@ -356,12 +468,58 @@ func (s *TransacoesService) EditarTransacao(ctx context.Context, userID string, 
 			}
 			return classificarErroBanco(err, camposDeTransacao())
 		}
+
+		if in.Observacao != nil || in.Necessidade.Presente || in.CentroID.Presente {
+			campos, err := q.ListLancamentoCampos(ctx, []uuid.UUID{id})
+			if err != nil {
+				return err
+			}
+			var notesPg, necPg pgtype.Text
+			var centroPg pgtype.UUID
+			if len(campos) > 0 {
+				notesPg = campos[0].Notes
+				necPg = campos[0].Necessity
+				centroPg = campos[0].CostCenterID
+			}
+			if in.Observacao != nil {
+				notesPg = textoPgLimpo(obsNorm)
+			}
+			if in.Necessidade.Presente {
+				necPg = textoPgLimpo(in.Necessidade.Valor)
+			}
+			if in.CentroID.Presente {
+				centroPg = uuidPg(in.CentroID.Valor)
+			}
+			if _, err := q.SetTransactionLancamentos(ctx, sqldb.SetTransactionLancamentosParams{
+				ID:           id,
+				Notes:        notesPg,
+				Necessity:    necPg,
+				CostCenterID: centroPg,
+			}); err != nil {
+				return err
+			}
+		}
+		if in.Tags != nil {
+			if err := gravarTagsTx(ctx, q, uid, id, tagsNorm); err != nil {
+				return err
+			}
+		}
+		if in.Divisao != nil {
+			if err := gravarSplitsTx(ctx, q, uid, id, *in.Divisao); err != nil {
+				return err
+			}
+			l.CategoryID = pgtype.UUID{}
+		}
+
 		t := transacaoDeCampos(
 			l.ID, l.Kind, l.Status, l.Amount, l.Description, l.OccurredOn, l.Competencia,
 			l.AccountID, l.CardID, l.CategoryID, l.TransferAccountID,
 			l.InvoiceID, l.RefundOfID, l.RecurrenceID, l.InstallmentPlanID,
 			l.CreatedAt, l.UpdatedAt,
 		)
+		if err := completarLancamentos(ctx, q, []*Transacao{&t}); err != nil {
+			return err
+		}
 		saida = &t
 		return nil
 	})
