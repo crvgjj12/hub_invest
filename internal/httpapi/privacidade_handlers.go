@@ -103,6 +103,10 @@ func cartaoParaContrato(c app.Cartao) Card {
 		CreatedAt:  c.CriadoEm,
 		UpdatedAt:  c.AtualizadoEm,
 		DeletedAt:  c.ExcluidoEm,
+
+		ParentCardId:     c.ParentCardID,
+		HolderName:       c.HolderName,
+		ClosingAlertDays: c.ClosingAlertDays,
 	}
 	if c.ContaPagamentoID != nil {
 		v := Uuid(*c.ContaPagamentoID)

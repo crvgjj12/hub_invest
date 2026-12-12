@@ -50,9 +50,6 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
 		{http.MethodDelete, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
-		// HX5-00: cartoes+ (contrato publicado, implementacao nas HX5-01..05).
-		{http.MethodGet, "/api/v1/cards/closing-alerts", false},
-		{http.MethodPost, "/api/v1/cards/" + catID + "/invoices/2026-03/simulate", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},

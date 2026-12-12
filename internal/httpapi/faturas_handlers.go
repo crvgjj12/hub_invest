@@ -43,7 +43,7 @@ func (s *Server) ListInvoices(w http.ResponseWriter, r *http.Request, id Id, par
 
 	faturas, proximo, err := s.faturas.ListarFaturas(r.Context(), userID, cartaoID, pagina, filtro)
 	if err != nil {
-		responderErroApp(w, err)
+		responderErroCartao(w, err)
 		return
 	}
 	itens := make([]Invoice, 0, len(faturas))
@@ -84,7 +84,7 @@ func (s *Server) PayInvoice(w http.ResponseWriter, r *http.Request, id Id, compe
 		Data:    corpo.Date.Format("2006-01-02"),
 	})
 	if err != nil {
-		responderErroApp(w, err)
+		responderErroCartao(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, faturaParaContrato(*fatura))
@@ -94,15 +94,79 @@ func faturaParaContrato(f app.Fatura) Invoice {
 	fechamento := openapi_types.Date{Time: f.Fechamento}
 	vencimento := openapi_types.Date{Time: f.Vencimento}
 	aberto := Cents(f.EmAberto)
+	var adicionais *Cents
+	if f.TotalAdicionais != 0 {
+		v := Cents(f.TotalAdicionais)
+		adicionais = &v
+	}
 	return Invoice{
-		Id:          f.ID,
-		CardId:      f.CartaoID,
-		Competencia: f.Competencia,
-		Status:      InvoiceStatus(f.Status),
-		ClosingDate: &fechamento,
-		DueDate:     &vencimento,
-		Total:       Cents(f.Total),
-		PaidAmount:  Cents(f.Pago),
-		OpenAmount:  &aberto,
+		AdditionalCardsTotal: adicionais,
+		Id:                   f.ID,
+		CardId:               f.CartaoID,
+		Competencia:          f.Competencia,
+		Status:               InvoiceStatus(f.Status),
+		ClosingDate:          &fechamento,
+		DueDate:              &vencimento,
+		Total:                Cents(f.Total),
+		PaidAmount:           Cents(f.Pago),
+		OpenAmount:           &aberto,
 	}
 }
+
+// SimulateInvoice simula rotativo ou parcelamento da fatura (HX5-04).
+func (s *Server) SimulateInvoice(w http.ResponseWriter, r *http.Request, id Id, competencia Competencia) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.faturas == nil {
+		notImplemented(w)
+		return
+	}
+
+	cartaoID, err := uuid.Parse(id.String())
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "id_invalido", "identificador não é um UUID")
+		return
+	}
+
+	var corpo InvoiceSimulateRequest
+	// Mensagem fixa: o erro do decoder repete nomes vindos do corpo (R8).
+	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
+		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido")
+		return
+	}
+
+	res, err := s.faturas.SimularFatura(r.Context(), userID, cartaoID, competencia, app.SimulacaoFatura{
+		TotalFatura:        (*int64)(corpo.InvoiceTotal),
+		PagamentoAgora:     (*int64)(corpo.PaidNow),
+		PercentualMinimoBp: corpo.MinPaymentPercentBp,
+		Meses:              corpo.Months,
+		TaxaRotativoBp:     corpo.RevolvingRateBp,
+		Entrada:            (*int64)(corpo.DownPayment),
+		Parcelas:           corpo.Installments,
+		TaxaParcelamentoBp: corpo.InstallmentRateBp,
+	})
+	if err != nil {
+		responderErroCartao(w, err)
+		return
+	}
+	linhas := make([]SimulationInstallmentItem, 0, len(res.Parcelas))
+	for _, p := range res.Parcelas {
+		linhas = append(linhas, SimulationInstallmentItem{
+			Number:       p.Numero,
+			Amount:       Cents(p.Valor),
+			Interest:     Cents(p.Juros),
+			BalanceAfter: Cents(p.SaldoApos),
+		})
+	}
+	writeJSON(w, http.StatusOK, InvoiceSimulateResponse{
+		Notice:        avisoSimulacao,
+		Schedule:      linhas,
+		TotalInterest: Cents(res.TotalJuros),
+		TotalPaid:     Cents(res.TotalPago),
+	})
+}
+
+const avisoSimulacao = "Simulação educativa; não inclui IOF nem tarifas do banco"

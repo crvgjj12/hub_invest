@@ -84,12 +84,14 @@ type ServicoDeCartoes interface {
 	EditarCartao(ctx context.Context, userID string, id uuid.UUID, in app.CartaoEdicao) (*app.Cartao, error)
 	ExcluirCartao(ctx context.Context, userID string, id uuid.UUID) error
 	MelhorDiaDeCompra(ctx context.Context, userID string, id uuid.UUID, hoje domain.Calendar) (app.MelhorDia, error)
+	ListarAlertasFechamento(ctx context.Context, userID string, hoje time.Time) ([]app.AlertaFechamento, error)
 }
 
 // ServicoDeFaturas é o contrato do serviço de faturas (B08, ADR-003).
 type ServicoDeFaturas interface {
 	ListarFaturas(ctx context.Context, userID string, cartaoID uuid.UUID, pagina app.Pagina, filtro app.FiltroFaturas) ([]app.Fatura, *app.ProximoCursor, error)
 	PagarFatura(ctx context.Context, userID string, cartaoID uuid.UUID, competencia string, in app.PagamentoFatura) (*app.Fatura, error)
+	SimularFatura(ctx context.Context, userID string, cartaoID uuid.UUID, competencia string, in app.SimulacaoFatura) (*app.SimulacaoFaturaResultado, error)
 }
 
 // ServicoDeRecorrencias é o contrato do serviço de recorrências (B07).
@@ -273,7 +275,13 @@ type Opcoes struct {
 // sem credencial descobriria detalhes do contrato.
 func NewHandler(si ServerInterface, op Opcoes) http.Handler {
 	mux := http.NewServeMux()
-	HandlerFromMux(si, mux)
+	HandlerWithOptions(si, StdHTTPServerOptions{
+		BaseRouter: mux,
+		// O padrão do gerador devolve o erro de parse com o valor enviado (R8).
+		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, _ error) {
+			WriteError(w, http.StatusBadRequest, "campo_invalido", "parâmetro ou cabeçalho inválido")
+		},
+	})
 	return MontarCompleto(op.Auth, op.ReauthWindow, op.HSTS, mux)
 }
 

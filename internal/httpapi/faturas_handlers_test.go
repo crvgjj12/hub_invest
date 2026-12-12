@@ -15,6 +15,7 @@ import (
 
 // faturaFalsa é o dublê do serviço de faturas.
 type faturaFalsa struct {
+	simulacao  app.SimulacaoFatura
 	faturas    []app.Fatura
 	erro       error
 	ultimoUser string

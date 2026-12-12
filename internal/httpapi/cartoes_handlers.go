@@ -3,12 +3,14 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
 	"github.com/crvgjj12/hub_invest/internal/domain"
@@ -77,9 +79,12 @@ func (s *Server) CreateCard(w http.ResponseWriter, r *http.Request) {
 		DiaFechamento:    corpo.ClosingDay,
 		DiaVencimento:    corpo.DueDay,
 		ContaPagamentoID: corpo.PaymentAccountId,
+		ParentCardID:     corpo.ParentCardId,
+		HolderName:       corpo.HolderName,
+		ClosingAlertDays: corpo.ClosingAlertDays,
 	})
 	if err != nil {
-		responderErroApp(w, err)
+		responderErroCartao(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, cartaoParaContrato(*cartao))
@@ -163,9 +168,12 @@ func (s *Server) UpdateCard(w http.ResponseWriter, r *http.Request, id Id) {
 		DiaVencimento:        corpo.DueDay,
 		ContaPagamentoID:     corpo.PaymentAccountId,
 		LimparContaPagamento: limparConta,
+		ParentCardID:         corpo.ParentCardId,
+		HolderName:           corpo.HolderName,
+		ClosingAlertDays:     corpo.ClosingAlertDays,
 	})
 	if err != nil {
-		responderErroApp(w, err)
+		responderErroCartao(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, cartaoParaContrato(*cartao))
@@ -190,7 +198,7 @@ func (s *Server) DeleteCard(w http.ResponseWriter, r *http.Request, id Id) {
 	}
 
 	if err := s.cartoes.ExcluirCartao(r.Context(), userID, cartaoID); err != nil {
-		responderErroApp(w, err)
+		responderErroCartao(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -226,4 +234,61 @@ func (s *Server) GetBestPurchaseDay(w http.ResponseWriter, r *http.Request, id I
 		Day:                    melhor.Dia,
 		NextInvoiceCompetencia: melhor.Competencia.String(),
 	})
+}
+
+// ListClosingAlerts devolve os titulares com fechamento próximo (HX5-04).
+// Sem `asOf`, a referência é a data atual do servidor.
+func (s *Server) ListClosingAlerts(w http.ResponseWriter, r *http.Request, params ListClosingAlertsParams) {
+	userID, ok := UserIDDoContexto(r.Context())
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "nao_autenticado", "sessão sem sujeito")
+		return
+	}
+	if s.cartoes == nil {
+		notImplemented(w)
+		return
+	}
+
+	hoje := time.Now()
+	if params.AsOf != nil {
+		hoje = params.AsOf.Time
+	}
+	alertas, err := s.cartoes.ListarAlertasFechamento(r.Context(), userID, hoje)
+	if err != nil {
+		responderErroCartao(w, err)
+		return
+	}
+	itens := make([]ClosingAlertItem, 0, len(alertas))
+	for _, a := range alertas {
+		itens = append(itens, ClosingAlertItem{
+			CardId:              a.CartaoID,
+			CardName:            a.Nome,
+			ClosingDate:         openapi_types.Date{Time: a.Fechamento},
+			DueDate:             openapi_types.Date{Time: a.Vencimento},
+			DaysUntilClosing:    a.DiasAteFechar,
+			CurrentInvoiceTotal: Cents(a.TotalFaturaAtual),
+		})
+	}
+	writeJSON(w, http.StatusOK, ClosingAlertList{AsOf: openapi_types.Date{Time: hoje}, Items: itens})
+}
+
+// responderErroCartao traduz as regras do HX5 para códigos fixos, sem eco da
+// entrada (R8). O resto segue o mapeamento comum.
+func responderErroCartao(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, app.ErrCartaoPossuiAdicionais):
+		WriteError(w, http.StatusConflict, "cartao_possui_adicionais",
+			"o cartão titular possui adicionais ativos")
+	case errors.Is(err, app.ErrProfundidadeAdicional):
+		WriteError(w, http.StatusUnprocessableEntity, "profundidade_adicional_invalida",
+			"um cartão adicional não pode ter adicionais")
+	case errors.Is(err, app.ErrSublimiteExcedido):
+		WriteError(w, http.StatusUnprocessableEntity, "sublimite_maior_que_titular",
+			"o sublimite não pode passar do limite do titular")
+	case errors.Is(err, app.ErrCartaoAdicionalSemFatura):
+		WriteError(w, http.StatusUnprocessableEntity, "cartao_adicional_sem_fatura_propria",
+			"o cartão adicional não tem fatura própria")
+	default:
+		responderErroApp(w, err)
+	}
 }

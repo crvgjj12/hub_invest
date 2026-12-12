@@ -18,14 +18,16 @@ import (
 // cartaoFalso é o dublê do serviço de cartões: devolve o que o teste manda e
 // guarda o que recebeu.
 type cartaoFalso struct {
-	cartoes    []app.Cartao
-	erro       error
-	criado     app.CartaoEntrada
-	edicao     app.CartaoEdicao
-	ultimoUser string
-	excluiu    bool
-	hoje       domain.Calendar
-	melhor     app.MelhorDia
+	alertas       []app.AlertaFechamento
+	diaDosAlertas time.Time
+	cartoes       []app.Cartao
+	erro          error
+	criado        app.CartaoEntrada
+	edicao        app.CartaoEdicao
+	ultimoUser    string
+	excluiu       bool
+	hoje          domain.Calendar
+	melhor        app.MelhorDia
 }
 
 func (c *cartaoFalso) ListarCartoes(ctx context.Context, userID string, pagina app.Pagina) ([]app.Cartao, *app.ProximoCursor, error) {
