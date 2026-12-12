@@ -2,10 +2,11 @@ package app_test
 
 import (
 	"context"
+	"bytes"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -63,15 +64,6 @@ NEWFILEUID:NONE
 
 func (a *ambiente) lotes() *app.ImportacaoLotesService {
 	return app.NovoImportacaoLotesService(a.app)
-}
-
-func data(t *testing.T, s string) time.Time {
-	t.Helper()
-	d, err := time.Parse("2006-01-02", s)
-	if err != nil {
-		t.Fatalf("data %q: %v", s, err)
-	}
-	return d
 }
 
 func contaDaA(t *testing.T, ctx context.Context, amb *ambiente) *app.Conta {
@@ -169,6 +161,10 @@ func TestUndoPreservaManualEDa409NaSegunda(t *testing.T) {
 		t.Fatalf("confirmar: %v", err)
 	}
 
+	if _, err := svc.DesfazerLote(ctx, userBRegras, lote.ID); !errors.Is(err, app.ErrNaoEncontrado) {
+		t.Fatalf("undo como B = %v, quero ErrNaoEncontrado", err)
+	}
+
 	desfeito, err := svc.DesfazerLote(ctx, userA, lote.ID)
 	if err != nil {
 		t.Fatalf("undo: %v", err)
@@ -247,6 +243,84 @@ func TestAlvoDeOutroUsuarioDa404(t *testing.T) {
 	_, err := svc.Previa(ctx, userBRegras, entradaOFX(conta.ID))
 	if !errors.Is(err, app.ErrNaoEncontrado) {
 		t.Fatalf("previa como B = %v, quero ErrNaoEncontrado", err)
+	}
+}
+
+// TestConfirmarGravaCategoriaEscolhida trava a categoria que o usuario escolhe
+// na confirmacao: antes ela era descartada e a transacao nascia sem categoria.
+func TestConfirmarGravaCategoriaEscolhida(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	conta := contaDaA(t, ctx, amb)
+	svc := amb.lotes()
+	transacoes := app.NovoTransacoesService(amb.app)
+	categorias := app.NovoCategoriasService(amb.app)
+
+	cat, err := categorias.CriarCategoria(ctx, userA, app.CategoriaEntrada{
+		Nome: "Mercado", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("categoria: %v", err)
+	}
+
+	previa, err := svc.Previa(ctx, userA, entradaOFX(conta.ID))
+	if err != nil {
+		t.Fatalf("previa: %v", err)
+	}
+	confirmacao := confirmacaoDaPrevia(conta.ID, previa)
+	confirmacao.Itens[0].CategoriaID = &cat.ID
+	if _, err := svc.Confirmar(ctx, userA, confirmacao); err != nil {
+		t.Fatalf("confirmar: %v", err)
+	}
+
+	achou := false
+	for _, tr := range transacoesVisiveis(t, transacoes, userA) {
+		if tr.CategoriaID != nil && *tr.CategoriaID == cat.ID {
+			achou = true
+		}
+	}
+	if !achou {
+		t.Fatalf("categoria escolhida nao foi gravada na transacao")
+	}
+}
+
+// TestCSVInvalidoNaoEcoaValorNoLog trava o R8: a causa vai ao log, o texto
+// lido do extrato nunca.
+func TestCSVInvalidoNaoEcoaValorNoLog(t *testing.T) {
+	var buf bytes.Buffer
+	anterior := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	defer slog.SetDefault(anterior)
+
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	conta := contaDaA(t, ctx, amb)
+	svc := amb.lotes()
+	perfis := app.NovoImportacaoService(amb.app)
+	perfil, err := perfis.Criar(ctx, userA, app.PerfilEntrada{
+		Nome: "Banco BR", Delimitador: ";", Codificacao: "utf-8", DecimalSep: ",",
+		DataNome: texto("Data"), DescNome: texto("Descricao"),
+		AmountNome: texto("Valor"), KindNome: texto("Tipo"), SkipRows: 1,
+	})
+	if err != nil {
+		t.Fatalf("perfil: %v", err)
+	}
+
+	const marcador = "987654321XYZ"
+	csvTexto := "Data;Descricao;Valor;Tipo\n05/01/2026;Mercado;" + marcador + ";D\n"
+	_, err = svc.Previa(ctx, userA, app.EntradaPrevia{
+		AlvoTipo: "account", AlvoID: conta.ID,
+		Formato: "csv", NomeArquivo: "banco.csv", Conteudo: csvTexto, PerfilID: &perfil.ID,
+	})
+	if !errors.Is(err, app.ErrCampoInvalido) {
+		t.Fatalf("previa = %v, quero ErrCampoInvalido", err)
+	}
+	logado := buf.String()
+	if strings.Contains(logado, marcador) {
+		t.Fatalf("log ecoou o valor do extrato: %s", logado)
+	}
+	if !strings.Contains(logado, "extrato recusado") {
+		t.Fatalf("log sem a causa do parser: %s", logado)
 	}
 }
 
