@@ -93,6 +93,18 @@ func TestLancamentosMaisHTTPReal(t *testing.T) {
 	if got := chamar(t, h, token, "PATCH", rota, `{"necessity":null}`, 200); got["necessity"] != nil {
 		t.Fatalf("PATCH null nao limpou: %v", got["necessity"])
 	}
+	// PATCH sem costCenterId mantém o centro; com null, limpa.
+	var centro string
+	if err := banco.super.QueryRow(ctx, `insert into app.cost_centers (user_id, name) values ($1, 'Casa') returning id::text`, subA).Scan(&centro); err != nil {
+		t.Fatal(err)
+	}
+	chamar(t, h, token, "PATCH", rota, `{"costCenterId":"`+centro+`"}`, 200)
+	if got := chamar(t, h, token, "PATCH", rota, `{"amount":1000}`, 200); got["costCenterId"] != centro {
+		t.Fatalf("PATCH sem o campo apagou o centro: %v", got["costCenterId"])
+	}
+	if got := chamar(t, h, token, "PATCH", rota, `{"costCenterId":null}`, 200); got["costCenterId"] != nil {
+		t.Fatalf("PATCH null nao limpou o centro: %v", got["costCenterId"])
+	}
 	ruim := chamar(t, h, token, "PATCH", rota, `{"segredo_do_usuario":1}`, 400)
 	if texto, _ := json.Marshal(ruim); strings.Contains(string(texto), "segredo_do_usuario") {
 		t.Fatalf("erro devolve o texto enviado: %s", texto)
