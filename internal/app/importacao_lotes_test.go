@@ -161,6 +161,24 @@ func TestUndoPreservaManualEDa409NaSegunda(t *testing.T) {
 		t.Fatalf("confirmar: %v", err)
 	}
 
+	// Segundo lote com FITIDs proprios: o undo do primeiro NAO pode apagar as
+	// transacoes dele (filtro batch_id em SoftDeleteTransactionsOfBatch).
+	ofx2 := strings.ReplaceAll(ofxSintetico, "lote00", "lote10")
+	previa2, err := svc.Previa(ctx, userA, app.EntradaPrevia{
+		AlvoTipo: "account", AlvoID: conta.ID, Formato: "ofx",
+		NomeArquivo: "extrato2.ofx", Conteudo: ofx2,
+	})
+	if err != nil {
+		t.Fatalf("previa 2: %v", err)
+	}
+	lote2, err := svc.Confirmar(ctx, userA, confirmacaoDaPrevia(conta.ID, previa2))
+	if err != nil {
+		t.Fatalf("confirmar 2: %v", err)
+	}
+	if lote2.ContagemItens != 3 {
+		t.Fatalf("lote 2 = %d itens, quero 3", lote2.ContagemItens)
+	}
+
 	if _, err := svc.DesfazerLote(ctx, userBRegras, lote.ID); !errors.Is(err, app.ErrNaoEncontrado) {
 		t.Fatalf("undo como B = %v, quero ErrNaoEncontrado", err)
 	}
@@ -173,8 +191,17 @@ func TestUndoPreservaManualEDa409NaSegunda(t *testing.T) {
 		t.Fatalf("desfeito_em nulo")
 	}
 	restantes := transacoesVisiveis(t, transacoes, userA)
-	if len(restantes) != 1 || restantes[0].Descricao == nil || *restantes[0].Descricao != manual {
-		t.Fatalf("restantes = %+v, quero so o manual", restantes)
+	if len(restantes) != 4 {
+		t.Fatalf("restantes = %d, quero 4 (manual + 3 do lote 2)", len(restantes))
+	}
+	doLote2 := 0
+	for _, tr := range restantes {
+		if tr.Descricao != nil && *tr.Descricao != manual {
+			doLote2++
+		}
+	}
+	if doLote2 != 3 {
+		t.Fatalf("transacoes do lote 2 restantes = %d, quero 3", doLote2)
 	}
 
 	if _, err := svc.DesfazerLote(ctx, userA, lote.ID); !errors.Is(err, app.ErrConflito) {
