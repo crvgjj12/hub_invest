@@ -68,7 +68,8 @@ order by created_at, id;
 -- name: CreateImportProfile :one
 insert into app.import_profiles
        (user_id, name, delimiter, encoding, date_format, decimal_sep,
-        date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows)
+        date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+        kind_nome, fitid_nome, skip_rows)
 values (sqlc.arg('user_id'),
         sqlc.arg('name'),
         sqlc.arg('delimiter'),
@@ -80,14 +81,18 @@ values (sqlc.arg('user_id'),
         sqlc.narg('amount_nome'),
         sqlc.narg('debit_nome'),
         sqlc.narg('credit_nome'),
+        sqlc.narg('kind_nome'),
+        sqlc.narg('fitid_nome'),
         sqlc.arg('skip_rows'))
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+          kind_nome, fitid_nome, skip_rows,
           created_at, updated_at;
 
 -- name: ListImportProfiles :many
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+       kind_nome, fitid_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where deleted_at is null
@@ -95,7 +100,8 @@ order by name, id;
 
 -- name: GetImportProfile :one
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+       kind_nome, fitid_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where id = $1 and deleted_at is null;
@@ -113,11 +119,14 @@ set name        = coalesce(sqlc.narg('name'), name),
     amount_nome  = coalesce(sqlc.narg('amount_nome'), amount_nome),
     debit_nome   = coalesce(sqlc.narg('debit_nome'), debit_nome),
     credit_nome  = coalesce(sqlc.narg('credit_nome'), credit_nome),
+    kind_nome    = coalesce(sqlc.narg('kind_nome'), kind_nome),
+    fitid_nome   = coalesce(sqlc.narg('fitid_nome'), fitid_nome),
     skip_rows   = coalesce(sqlc.narg('skip_rows')::int, skip_rows),
     updated_at  = now()
 where id = sqlc.arg('id') and deleted_at is null
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+          kind_nome, fitid_nome, skip_rows,
           created_at, updated_at;
 
 -- name: SoftDeleteImportProfile :execrows

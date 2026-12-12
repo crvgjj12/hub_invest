@@ -84,7 +84,8 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 const createImportProfile = `-- name: CreateImportProfile :one
 insert into app.import_profiles
        (user_id, name, delimiter, encoding, date_format, decimal_sep,
-        date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows)
+        date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+        kind_nome, fitid_nome, skip_rows)
 values ($1,
         $2,
         $3,
@@ -96,9 +97,12 @@ values ($1,
         $9,
         $10,
         $11,
-        $12)
+        $12,
+        $13,
+        $14)
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+          kind_nome, fitid_nome, skip_rows,
           created_at, updated_at
 `
 
@@ -114,6 +118,8 @@ type CreateImportProfileParams struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 }
 
@@ -130,6 +136,8 @@ type CreateImportProfileRow struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -148,6 +156,8 @@ func (q *Queries) CreateImportProfile(ctx context.Context, arg CreateImportProfi
 		arg.AmountNome,
 		arg.DebitNome,
 		arg.CreditNome,
+		arg.KindNome,
+		arg.FitidNome,
 		arg.SkipRows,
 	)
 	var i CreateImportProfileRow
@@ -164,6 +174,8 @@ func (q *Queries) CreateImportProfile(ctx context.Context, arg CreateImportProfi
 		&i.AmountNome,
 		&i.DebitNome,
 		&i.CreditNome,
+		&i.KindNome,
+		&i.FitidNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -216,7 +228,8 @@ func (q *Queries) GetImportBatch(ctx context.Context, id uuid.UUID) (AppImportBa
 
 const getImportProfile = `-- name: GetImportProfile :one
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+       kind_nome, fitid_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where id = $1 and deleted_at is null
@@ -235,6 +248,8 @@ type GetImportProfileRow struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -256,6 +271,8 @@ func (q *Queries) GetImportProfile(ctx context.Context, id uuid.UUID) (GetImport
 		&i.AmountNome,
 		&i.DebitNome,
 		&i.CreditNome,
+		&i.KindNome,
+		&i.FitidNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -366,7 +383,8 @@ func (q *Queries) ListImportBatches(ctx context.Context, arg ListImportBatchesPa
 
 const listImportProfiles = `-- name: ListImportProfiles :many
 select id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-       date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+       date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+       kind_nome, fitid_nome, skip_rows,
        created_at, updated_at
 from app.import_profiles
 where deleted_at is null
@@ -386,6 +404,8 @@ type ListImportProfilesRow struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -413,6 +433,8 @@ func (q *Queries) ListImportProfiles(ctx context.Context) ([]ListImportProfilesR
 			&i.AmountNome,
 			&i.DebitNome,
 			&i.CreditNome,
+			&i.KindNome,
+			&i.FitidNome,
 			&i.SkipRows,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -513,11 +535,14 @@ set name        = coalesce($1, name),
     amount_nome  = coalesce($8, amount_nome),
     debit_nome   = coalesce($9, debit_nome),
     credit_nome  = coalesce($10, credit_nome),
-    skip_rows   = coalesce($11::int, skip_rows),
+    kind_nome    = coalesce($11, kind_nome),
+    fitid_nome   = coalesce($12, fitid_nome),
+    skip_rows   = coalesce($13::int, skip_rows),
     updated_at  = now()
-where id = $12 and deleted_at is null
+where id = $14 and deleted_at is null
 returning id, user_id, name, delimiter, encoding, date_format, decimal_sep,
-          date_nome, desc_nome, amount_nome, debit_nome, credit_nome, skip_rows,
+          date_nome, desc_nome, amount_nome, debit_nome, credit_nome,
+          kind_nome, fitid_nome, skip_rows,
           created_at, updated_at
 `
 
@@ -532,6 +557,8 @@ type UpdateImportProfileParams struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   pgtype.Int4 `json:"skip_rows"`
 	ID         uuid.UUID   `json:"id"`
 }
@@ -549,6 +576,8 @@ type UpdateImportProfileRow struct {
 	AmountNome pgtype.Text `json:"amount_nome"`
 	DebitNome  pgtype.Text `json:"debit_nome"`
 	CreditNome pgtype.Text `json:"credit_nome"`
+	KindNome   pgtype.Text `json:"kind_nome"`
+	FitidNome  pgtype.Text `json:"fitid_nome"`
 	SkipRows   int32       `json:"skip_rows"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
@@ -567,6 +596,8 @@ func (q *Queries) UpdateImportProfile(ctx context.Context, arg UpdateImportProfi
 		arg.AmountNome,
 		arg.DebitNome,
 		arg.CreditNome,
+		arg.KindNome,
+		arg.FitidNome,
 		arg.SkipRows,
 		arg.ID,
 	)
@@ -584,6 +615,8 @@ func (q *Queries) UpdateImportProfile(ctx context.Context, arg UpdateImportProfi
 		&i.AmountNome,
 		&i.DebitNome,
 		&i.CreditNome,
+		&i.KindNome,
+		&i.FitidNome,
 		&i.SkipRows,
 		&i.CreatedAt,
 		&i.UpdatedAt,

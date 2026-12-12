@@ -163,6 +163,8 @@ type AppImportProfile struct {
 	CreatedAt  time.Time          `json:"created_at"`
 	UpdatedAt  time.Time          `json:"updated_at"`
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+	KindNome   pgtype.Text        `json:"kind_nome"`
+	FitidNome  pgtype.Text        `json:"fitid_nome"`
 }
 
 type AppImportedItem struct {

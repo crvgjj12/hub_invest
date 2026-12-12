@@ -21,17 +21,26 @@ var Version = "dev"
 type Server struct {
 	// Serviços. Nil significa "ainda não ligado": as rotas respondem 501 em
 	// vez de fingir sucesso.
-	contas          ServicoDeContas
-	categorias      ServicoDeCategorias
-	transacoes      ServicoDeTransacoes
-	recorrencias    ServicoDeRecorrencias
-	privacidade     ServicoDePrivacidade
-	cartoes         ServicoDeCartoes
-	faturas         ServicoDeFaturas
-	orcamento       ServicoDeOrcamento
-	sazonais        ServicoDeSazonais
-	metas           ServicoDeMetas
-	regrasCategoria ServicoDeRegrasCategoria
+	contas           ServicoDeContas
+	categorias       ServicoDeCategorias
+	transacoes       ServicoDeTransacoes
+	recorrencias     ServicoDeRecorrencias
+	privacidade      ServicoDePrivacidade
+	cartoes          ServicoDeCartoes
+	faturas          ServicoDeFaturas
+	orcamento        ServicoDeOrcamento
+	sazonais         ServicoDeSazonais
+	metas            ServicoDeMetas
+	regrasCategoria  ServicoDeRegrasCategoria
+	perfisImportacao ServicoDePerfisImportacao
+}
+
+// ServicoDePerfisImportacao e o contrato dos perfis de importacao de CSV (HX12-03).
+type ServicoDePerfisImportacao interface {
+	Listar(ctx context.Context, userID string) ([]app.PerfilImportacao, error)
+	Criar(ctx context.Context, userID string, in app.PerfilEntrada) (*app.PerfilImportacao, error)
+	Editar(ctx context.Context, userID string, id uuid.UUID, in app.PerfilEdicao) (*app.PerfilImportacao, error)
+	Apagar(ctx context.Context, userID string, id uuid.UUID) error
 }
 
 // ServicoDeMetas é o contrato do serviço de metas (HX6-03/HX6-04).
@@ -212,6 +221,12 @@ type ServicoDeRegrasCategoria interface {
 // regra respondem 501.
 func (s *Server) ComRegrasCategoria(regras ServicoDeRegrasCategoria) *Server {
 	s.regrasCategoria = regras
+	return s
+}
+
+// ComPerfisImportacao liga os perfis de importacao de CSV (HX12-03).
+func (s *Server) ComPerfisImportacao(perfis ServicoDePerfisImportacao) *Server {
+	s.perfisImportacao = perfis
 	return s
 }
 

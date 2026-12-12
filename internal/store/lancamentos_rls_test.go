@@ -195,7 +195,7 @@ func TestMigration00017UpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ler Down da 00017: %v", err)
 	}
-	desfazerMigrationsNovas(t, ctx, amb)
+	desfazerMigrationsRecentes(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx, down); err != nil {
 		t.Fatalf("Down da 00017 falhou: %v", err)
 	}

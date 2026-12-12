@@ -38,22 +38,6 @@ func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id I
 
 // HX12 (extratos OFX/CSV e histórico): contrato da HX12-00; comportamento nas HX12-01..09.
 
-func (s *Server) ListImportProfiles(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) CreateImportProfile(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) UpdateImportProfile(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteImportProfile(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
 func (s *Server) PreviewImport(w http.ResponseWriter, r *http.Request) {
 	notImplemented(w)
 }

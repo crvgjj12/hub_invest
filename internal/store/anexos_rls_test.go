@@ -31,32 +31,30 @@ func semearAnexo(t *testing.T, ctx context.Context, amb *ambiente, userID, sufix
 	return transacaoID, anexoID
 }
 
-// desfazerMigrationsNovas remove as migrations 00019 e 00018 (as mais novas)
-// antes de um teste reaplicar versoes anteriores: sem isso o goose recusa
-// versao fora de ordem e o reapply bate em "already exists" da tabela de
-// anexos. A 00019 sai primeiro: o Down dela restaura a funcao da 00018.
-func desfazerMigrationsNovas(t *testing.T, ctx context.Context, amb *ambiente) {
+// desfazerMigrationsRecentes desfaz, da mais nova para a mais antiga, as
+// migrations que vieram depois das que o teste vai reaplicar: sem isso o goose
+// recusa versao fora de ordem e o reapply bate em "already exists".
+//
+// Ao acrescentar uma migration, some mais um par Down + delete aqui.
+func desfazerMigrationsRecentes(t *testing.T, ctx context.Context, amb *ambiente) {
 	t.Helper()
-	down19, err := store.LerDownDaMigration("migrations/00019_cartoes_mais.sql")
-	if err != nil {
-		t.Fatalf("ler Down da 00019: %v", err)
-	}
-	if _, err := amb.pool.Exec(ctx, down19); err != nil {
-		t.Fatalf("Down da 00019: %v", err)
-	}
-	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 19"); err != nil {
-		t.Fatalf("reset da versao 19: %v", err)
-	}
+	desfazer(t, ctx, amb, "migrations/00020_import_profiles_colunas.sql", 20)
+	desfazer(t, ctx, amb, "migrations/00019_cartoes_mais.sql", 19)
+	desfazer(t, ctx, amb, "migrations/00018_anexos.sql", 18)
+}
 
-	down, err := store.LerDownDaMigration("migrations/00018_anexos.sql")
+func desfazer(t *testing.T, ctx context.Context, amb *ambiente, arquivo string, versao int) {
+	t.Helper()
+	down, err := store.LerDownDaMigration(arquivo)
 	if err != nil {
-		t.Fatalf("ler Down da 00018: %v", err)
+		t.Fatalf("ler Down de %s: %v", arquivo, err)
 	}
 	if _, err := amb.pool.Exec(ctx, down); err != nil {
-		t.Fatalf("Down da 00018: %v", err)
+		t.Fatalf("Down de %s: %v", arquivo, err)
 	}
-	if _, err := amb.pool.Exec(ctx, "delete from goose_db_version where version_id = 18"); err != nil {
-		t.Fatalf("reset da versao 18: %v", err)
+	if _, err := amb.pool.Exec(ctx,
+		"delete from goose_db_version where version_id = $1", versao); err != nil {
+		t.Fatalf("reset da versao %d: %v", versao, err)
 	}
 }
 

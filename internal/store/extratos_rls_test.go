@@ -221,7 +221,7 @@ func TestMigration00015UpDownUp(t *testing.T) {
 		t.Error("down: imported_items.batch_id continuou existindo")
 	}
 
-	desfazerMigrationsNovas(t, ctx, amb)
+	desfazerMigrationsRecentes(t, ctx, amb)
 	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx,
 		"delete from goose_db_version where version_id in (15, 16)"); err != nil {
