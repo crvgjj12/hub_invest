@@ -2,6 +2,9 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
 )
@@ -26,15 +29,15 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 
 	contas := make([]Account, 0, len(dados.Contas))
 	for _, c := range dados.Contas {
-		contas = append(contas, contaParaContrato(c, nil))
+		contas = append(contas, contaExportParaContrato(c))
 	}
 	categorias := make([]Category, 0, len(dados.Categorias))
 	for _, c := range dados.Categorias {
-		categorias = append(categorias, categoriaParaContrato(c))
+		categorias = append(categorias, categoriaExportParaContrato(c))
 	}
 	transacoes := make([]Transaction, 0, len(dados.Transacoes))
 	for _, t := range dados.Transacoes {
-		transacoes = append(transacoes, transacaoParaContrato(t))
+		transacoes = append(transacoes, transacaoExportParaContrato(t))
 	}
 	cartoes := make([]Card, 0, len(dados.Cartoes))
 	for _, c := range dados.Cartoes {
@@ -44,16 +47,88 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 	for _, rec := range dados.Recorrencias {
 		recorrencias = append(recorrencias, recorrenciaExportParaContrato(rec))
 	}
+	orcamentos := make([]ExportBudget, 0, len(dados.Orcamentos))
+	for _, o := range dados.Orcamentos {
+		orcamentos = append(orcamentos, ExportBudget{
+			Id: Uuid(o.ID), CategoryId: o.CategoriaID, Competencia: Competencia(o.Competencia),
+			Amount: Cents(o.Valor), Rollover: o.Rollover, AlertedThreshold: o.LimiarAvisado,
+			CreatedAt: o.CriadoEm, UpdatedAt: o.AtualizadoEm, DeletedAt: o.ExcluidoEm,
+		})
+	}
+	sazonais := make([]ExportSeasonalExpense, 0, len(dados.Sazonais))
+	for _, z := range dados.Sazonais {
+		sazonais = append(sazonais, ExportSeasonalExpense{
+			Id: Uuid(z.ID), Name: z.Nome, CategoryId: z.CategoriaID, Amount: Cents(z.Valor),
+			Inicio: Competencia(z.Inicio), Vencimento: Competencia(z.Vencimento),
+			CreatedAt: z.CriadaEm, UpdatedAt: z.AtualizadaEm, DeletedAt: z.ExcluidaEm,
+		})
+	}
+	cobrancas := make([]ExportTransactionBilling, 0, len(dados.EncargosTransacoes))
+	for _, e := range dados.EncargosTransacoes {
+		cobrancas = append(cobrancas, ExportTransactionBilling{
+			TransactionId: e.TransacaoID, PaidOn: dataExportParaPtr(e.PagoEm),
+			ScheduledFor: dataExportParaPtr(e.AgendadaPara), LateFeeBp: e.MultaBp,
+			InterestMonthBp: e.JurosMesBp, LateCharges: Cents(e.EncargosAtraso),
+		})
+	}
+	encargosRecorrencia := make([]ExportRecurrenceCharges, 0, len(dados.EncargosRecorrencias))
+	for _, e := range dados.EncargosRecorrencias {
+		encargosRecorrencia = append(encargosRecorrencia, ExportRecurrenceCharges{
+			RecurrenceId: e.RecorrenciaID, LateFeeBp: e.MultaBp, InterestMonthBp: e.JurosMesBp,
+		})
+	}
 
 	writeJSON(w, http.StatusOK, UserDataExport{
-		Version:      dados.Versao,
-		ExportedAt:   dados.ExportadoEm,
-		Accounts:     contas,
-		Categories:   categorias,
-		Transactions: transacoes,
-		Cards:        cartoes,
-		Recurrences:  recorrencias,
+		Version:            dados.Versao,
+		ExportedAt:         dados.ExportadoEm,
+		Accounts:           contas,
+		Categories:         categorias,
+		Transactions:       transacoes,
+		Cards:              cartoes,
+		Recurrences:        recorrencias,
+		Budgets:            &orcamentos,
+		SeasonalExpenses:   &sazonais,
+		TransactionBilling: &cobrancas,
+		RecurrenceCharges:  &encargosRecorrencia,
 	})
+}
+
+// dataExportParaPtr converte data opcional do app para o tipo do contrato.
+func dataExportParaPtr(t *time.Time) *openapi_types.Date {
+	if t == nil {
+		return nil
+	}
+	return &openapi_types.Date{Time: *t}
+}
+
+// contaExportParaContrato: o mesmo contrato da tela, com a lixeira visível.
+func contaExportParaContrato(c app.Conta) Account {
+	out := contaParaContrato(c, nil)
+	out.DeletedAt = c.ExcluidaEm
+	return out
+}
+
+func categoriaExportParaContrato(c app.Categoria) Category {
+	out := categoriaParaContrato(c)
+	out.DeletedAt = c.ExcluidaEm
+	return out
+}
+
+// transacaoExportParaContrato completa o que a tela não mostra: observação,
+// necessidade, centro de custo e lixeira.
+func transacaoExportParaContrato(t app.Transacao) Transaction {
+	out := transacaoParaContrato(t)
+	out.Notes = t.Observacao
+	if t.Necessidade != nil {
+		v := Necessity(*t.Necessidade)
+		out.Necessity = &v
+	}
+	if t.CentroID != nil {
+		v := Uuid(*t.CentroID)
+		out.CostCenterId = &v
+	}
+	out.DeletedAt = t.ExcluidaEm
+	return out
 }
 
 // DeleteUserData exclui todos os dados do usuário autenticado no schema app (SEG-1).

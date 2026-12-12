@@ -64,6 +64,8 @@ type Conta struct {
 	Arquivada    bool
 	CriadaEm     time.Time
 	AtualizadaEm time.Time
+	// ExcluidaEm: lixeira. Só a exportação LGPD preenche.
+	ExcluidaEm *time.Time
 }
 
 // ContaEntrada são os campos aceitos na criação.

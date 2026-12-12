@@ -29,6 +29,8 @@ type Categoria struct {
 	Cor          *string
 	CriadaEm     time.Time
 	AtualizadaEm time.Time
+	// ExcluidaEm: lixeira. Só a exportação LGPD preenche.
+	ExcluidaEm *time.Time
 }
 
 // CategoriaEntrada são os campos aceitos na criação.

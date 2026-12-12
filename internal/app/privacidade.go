@@ -70,6 +70,7 @@ type OrcamentoExport struct {
 	LimiarAvisado int
 	CriadoEm      time.Time
 	AtualizadoEm  time.Time
+	ExcluidoEm    *time.Time
 }
 
 // SazonalExport representa uma despesa sazonal para exportação LGPD.
@@ -82,6 +83,25 @@ type SazonalExport struct {
 	Vencimento   string
 	CriadaEm     time.Time
 	AtualizadaEm time.Time
+	ExcluidaEm   *time.Time
+}
+
+// EncargosTransacao é a linha de cobrança de uma transação (contas a pagar).
+// Só entra no export quando algum valor difere do padrão.
+type EncargosTransacao struct {
+	TransacaoID    uuid.UUID
+	PagoEm         *time.Time
+	AgendadaPara   *time.Time
+	MultaBp        int
+	JurosMesBp     int
+	EncargosAtraso int64
+}
+
+// EncargosRecorrencia é a linha de cobrança de uma recorrência.
+type EncargosRecorrencia struct {
+	RecorrenciaID uuid.UUID
+	MultaBp       int
+	JurosMesBp    int
 }
 
 // ExportacaoDados reúne todos os dados do usuário no schema app.
@@ -95,6 +115,10 @@ type ExportacaoDados struct {
 	Recorrencias []RecorrenciaExport
 	Orcamentos   []OrcamentoExport
 	Sazonais     []SazonalExport
+	// EncargosTransacoes e EncargosRecorrencias: só linhas com algum valor fora
+	// do padrão, como o contrato pede.
+	EncargosTransacoes   []EncargosTransacao
+	EncargosRecorrencias []EncargosRecorrencia
 }
 
 // PrivacidadeService implementa exportação e exclusão LGPD.
@@ -118,15 +142,17 @@ func (s *PrivacidadeService) ComRemovedorDeLogin(r auth.RemovedorDeLogin) *Priva
 // ExportarDados devolve todos os registros do usuário autenticado (filtrado por RLS).
 func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (*ExportacaoDados, error) {
 	out := &ExportacaoDados{
-		Versao:       "1",
-		ExportadoEm:  time.Now().UTC(),
-		Contas:       make([]Conta, 0),
-		Categorias:   make([]Categoria, 0),
-		Transacoes:   make([]Transacao, 0),
-		Cartoes:      make([]Cartao, 0),
-		Recorrencias: make([]RecorrenciaExport, 0),
-		Orcamentos:   make([]OrcamentoExport, 0),
-		Sazonais:     make([]SazonalExport, 0),
+		Versao:               "1",
+		ExportadoEm:          time.Now().UTC(),
+		Contas:               make([]Conta, 0),
+		Categorias:           make([]Categoria, 0),
+		Transacoes:           make([]Transacao, 0),
+		Cartoes:              make([]Cartao, 0),
+		Recorrencias:         make([]RecorrenciaExport, 0),
+		Orcamentos:           make([]OrcamentoExport, 0),
+		Sazonais:             make([]SazonalExport, 0),
+		EncargosTransacoes:   make([]EncargosTransacao, 0),
+		EncargosRecorrencias: make([]EncargosRecorrencia, 0),
 	}
 
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -150,6 +176,12 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.Sazonais, err = listarSazonaisExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.EncargosTransacoes, err = listarEncargosTransacoesExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.EncargosRecorrencias, err = listarEncargosRecorrenciasExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil
@@ -191,9 +223,8 @@ var excluirDadosDoUsuario = func(ctx context.Context, pool *pgxpool.Pool, userID
 
 func listarContasExport(ctx context.Context, tx pgx.Tx) ([]Conta, error) {
 	rows, err := tx.Query(ctx, `
-		select id, name, kind, institution, opening_balance, archived, created_at, updated_at
+		select id, name, kind, institution, opening_balance, archived, created_at, updated_at, deleted_at
 		from app.accounts
-		where deleted_at is null
 		order by created_at, id
 	`)
 	if err != nil {
@@ -204,7 +235,7 @@ func listarContasExport(ctx context.Context, tx pgx.Tx) ([]Conta, error) {
 	out := make([]Conta, 0)
 	for rows.Next() {
 		var c Conta
-		if err := rows.Scan(&c.ID, &c.Nome, &c.Tipo, &c.Instituicao, &c.SaldoInicial, &c.Arquivada, &c.CriadaEm, &c.AtualizadaEm); err != nil {
+		if err := rows.Scan(&c.ID, &c.Nome, &c.Tipo, &c.Instituicao, &c.SaldoInicial, &c.Arquivada, &c.CriadaEm, &c.AtualizadaEm, &c.ExcluidaEm); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -214,9 +245,8 @@ func listarContasExport(ctx context.Context, tx pgx.Tx) ([]Conta, error) {
 
 func listarCategoriasExport(ctx context.Context, tx pgx.Tx) ([]Categoria, error) {
 	rows, err := tx.Query(ctx, `
-		select id, parent_id, name, kind, nature, color, created_at, updated_at
+		select id, parent_id, name, kind, nature, color, created_at, updated_at, deleted_at
 		from app.categories
-		where deleted_at is null
 		order by created_at, id
 	`)
 	if err != nil {
@@ -227,7 +257,7 @@ func listarCategoriasExport(ctx context.Context, tx pgx.Tx) ([]Categoria, error)
 	out := make([]Categoria, 0)
 	for rows.Next() {
 		var c Categoria
-		if err := rows.Scan(&c.ID, &c.PaiID, &c.Nome, &c.Tipo, &c.Natureza, &c.Cor, &c.CriadaEm, &c.AtualizadaEm); err != nil {
+		if err := rows.Scan(&c.ID, &c.PaiID, &c.Nome, &c.Tipo, &c.Natureza, &c.Cor, &c.CriadaEm, &c.AtualizadaEm, &c.ExcluidaEm); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -239,9 +269,9 @@ func listarTransacoesExport(ctx context.Context, tx pgx.Tx) ([]Transacao, error)
 	rows, err := tx.Query(ctx, `
 		select id, account_id, card_id, category_id, transfer_account_id, invoice_id,
 		       refund_of_id, recurrence_id, installment_plan_id,
-		       kind, status, amount, occurred_on, competencia, description, created_at, updated_at
+		       kind, status, amount, occurred_on, competencia, description,
+		       notes, necessity, cost_center_id, deleted_at, created_at, updated_at
 		from app.transactions
-		where deleted_at is null
 		order by occurred_on, id
 	`)
 	if err != nil {
@@ -255,7 +285,8 @@ func listarTransacoesExport(ctx context.Context, tx pgx.Tx) ([]Transacao, error)
 		if err := rows.Scan(
 			&t.ID, &t.ContaID, &t.CartaoID, &t.CategoriaID, &t.ContaDestinoID, &t.FaturaID,
 			&t.EstornoDeID, &t.RecorrenciaID, &t.PlanoParceladoID,
-			&t.Tipo, &t.Status, &t.Valor, &t.Data, &t.Competencia, &t.Descricao, &t.CriadaEm, &t.AtualizadaEm,
+			&t.Tipo, &t.Status, &t.Valor, &t.Data, &t.Competencia, &t.Descricao,
+			&t.Observacao, &t.Necessidade, &t.CentroID, &t.ExcluidaEm, &t.CriadaEm, &t.AtualizadaEm,
 		); err != nil {
 			return nil, err
 		}
@@ -270,7 +301,6 @@ func listarCartoesExport(ctx context.Context, tx pgx.Tx) ([]Cartao, error) {
 		       credit_limit, closing_day, due_day, closing_alert_days,
 		       created_at, updated_at, deleted_at
 		from app.cards
-		where deleted_at is null
 		order by created_at, id
 	`)
 	if err != nil {
@@ -300,7 +330,6 @@ func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]RecorrenciaExpo
 		select id, account_id, card_id, category_id, kind, amount, description,
 		       day_of_month, start_comp, end_comp, active, created_at, updated_at, deleted_at
 		from app.recurrences
-		where deleted_at is null
 		order by created_at, id
 	`)
 	if err != nil {
@@ -325,9 +354,8 @@ func listarRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]RecorrenciaExpo
 
 func listarOrcamentosExport(ctx context.Context, tx pgx.Tx) ([]OrcamentoExport, error) {
 	rows, err := tx.Query(ctx, `
-		select id, category_id, competencia, amount, rollover, alerted_threshold, created_at, updated_at
+		select id, category_id, competencia, amount, rollover, alerted_threshold, created_at, updated_at, deleted_at
 		from app.budgets
-		where deleted_at is null
 		order by competencia, created_at, id
 	`)
 	if err != nil {
@@ -339,7 +367,7 @@ func listarOrcamentosExport(ctx context.Context, tx pgx.Tx) ([]OrcamentoExport, 
 	for rows.Next() {
 		var o OrcamentoExport
 		if err := rows.Scan(&o.ID, &o.CategoriaID, &o.Competencia, &o.Valor, &o.Rollover,
-			&o.LimiarAvisado, &o.CriadoEm, &o.AtualizadoEm); err != nil {
+			&o.LimiarAvisado, &o.CriadoEm, &o.AtualizadoEm, &o.ExcluidoEm); err != nil {
 			return nil, err
 		}
 		out = append(out, o)
@@ -349,9 +377,8 @@ func listarOrcamentosExport(ctx context.Context, tx pgx.Tx) ([]OrcamentoExport, 
 
 func listarSazonaisExport(ctx context.Context, tx pgx.Tx) ([]SazonalExport, error) {
 	rows, err := tx.Query(ctx, `
-		select id, name, category_id, amount, inicio, vencimento, created_at, updated_at
+		select id, name, category_id, amount, inicio, vencimento, created_at, updated_at, deleted_at
 		from app.seasonal_expenses
-		where deleted_at is null
 		order by created_at, id
 	`)
 	if err != nil {
@@ -363,10 +390,61 @@ func listarSazonaisExport(ctx context.Context, tx pgx.Tx) ([]SazonalExport, erro
 	for rows.Next() {
 		var z SazonalExport
 		if err := rows.Scan(&z.ID, &z.Nome, &z.CategoriaID, &z.Valor, &z.Inicio, &z.Vencimento,
-			&z.CriadaEm, &z.AtualizadaEm); err != nil {
+			&z.CriadaEm, &z.AtualizadaEm, &z.ExcluidaEm); err != nil {
 			return nil, err
 		}
 		out = append(out, z)
+	}
+	return out, rows.Err()
+}
+
+// listarEncargosTransacoesExport devolve só transações com cobrança fora do
+// padrão (paga, agendada, multa/juros/encargos); o resto fica implícito.
+func listarEncargosTransacoesExport(ctx context.Context, tx pgx.Tx) ([]EncargosTransacao, error) {
+	rows, err := tx.Query(ctx, `
+		select id, paid_on, scheduled_for, late_fee_bp, interest_month_bp, late_charges
+		from app.transactions
+		where paid_on is not null or scheduled_for is not null
+		   or late_fee_bp <> 0 or interest_month_bp <> 0 or late_charges <> 0
+		order by id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]EncargosTransacao, 0)
+	for rows.Next() {
+		var e EncargosTransacao
+		if err := rows.Scan(&e.TransacaoID, &e.PagoEm, &e.AgendadaPara,
+			&e.MultaBp, &e.JurosMesBp, &e.EncargosAtraso); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// listarEncargosRecorrenciasExport: mesma regra, para recorrências.
+func listarEncargosRecorrenciasExport(ctx context.Context, tx pgx.Tx) ([]EncargosRecorrencia, error) {
+	rows, err := tx.Query(ctx, `
+		select id, late_fee_bp, interest_month_bp
+		from app.recurrences
+		where late_fee_bp <> 0 or interest_month_bp <> 0
+		order by id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]EncargosRecorrencia, 0)
+	for rows.Next() {
+		var e EncargosRecorrencia
+		if err := rows.Scan(&e.RecorrenciaID, &e.MultaBp, &e.JurosMesBp); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }

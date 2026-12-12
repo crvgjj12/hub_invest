@@ -1,0 +1,214 @@
+package app_test
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// TestExportCobreTodasAsColunas e a guarda do export LGPD: toda coluna do
+// schema app precisa de destino declarado. Guarda por COLUNA (foi coluna nova
+// que escapou do export), nao por tabela.
+//
+//   - exportadas: coluna -> campo do contrato UserDataExport;
+//   - excluidas:  coluna -> motivo (dado tecnico/derivado que nao e do titular);
+//   - pendentes:  tabela -> aula que ainda exporta (so H15, H16 e H17).
+func TestExportCobreTodasAsColunas(t *testing.T) {
+	exportadas := map[string]string{
+		"accounts.archived":                "archived",
+		"accounts.created_at":              "createdAt",
+		"accounts.deleted_at":              "deletedAt",
+		"accounts.id":                      "id",
+		"accounts.institution":             "institution",
+		"accounts.kind":                    "kind",
+		"accounts.name":                    "name",
+		"accounts.opening_balance":         "openingBalance",
+		"accounts.updated_at":              "updatedAt",
+		"budgets.alerted_threshold":        "budgets[].alertedThreshold",
+		"budgets.amount":                   "amount",
+		"budgets.category_id":              "categoryId",
+		"budgets.competencia":              "competencia",
+		"budgets.created_at":               "createdAt",
+		"budgets.deleted_at":               "deletedAt",
+		"budgets.id":                       "id",
+		"budgets.rollover":                 "rollover",
+		"budgets.updated_at":               "updatedAt",
+		"cards.brand":                      "brand",
+		"cards.closing_alert_days":         "closingAlertDays",
+		"cards.closing_day":                "closingDay",
+		"cards.created_at":                 "createdAt",
+		"cards.credit_limit":               "cards[].limit",
+		"cards.deleted_at":                 "deletedAt",
+		"cards.due_day":                    "dueDay",
+		"cards.holder_name":                "holderName",
+		"cards.id":                         "id",
+		"cards.name":                       "name",
+		"cards.parent_card_id":             "parentCardId",
+		"cards.payment_account_id":         "paymentAccountId",
+		"cards.updated_at":                 "updatedAt",
+		"categories.color":                 "color",
+		"categories.created_at":            "createdAt",
+		"categories.deleted_at":            "deletedAt",
+		"categories.id":                    "id",
+		"categories.kind":                  "kind",
+		"categories.name":                  "name",
+		"categories.nature":                "nature",
+		"categories.parent_id":             "parentId",
+		"categories.updated_at":            "updatedAt",
+		"recurrences.account_id":           "accountId",
+		"recurrences.active":               "active",
+		"recurrences.amount":               "amount",
+		"recurrences.card_id":              "cardId",
+		"recurrences.category_id":          "categoryId",
+		"recurrences.created_at":           "createdAt",
+		"recurrences.day_of_month":         "dayOfMonth",
+		"recurrences.deleted_at":           "deletedAt",
+		"recurrences.description":          "description",
+		"recurrences.end_comp":             "recurrences[].endCompetencia",
+		"recurrences.id":                   "id",
+		"recurrences.interest_month_bp":    "recurrenceCharges[].interestMonthBp",
+		"recurrences.kind":                 "kind",
+		"recurrences.late_fee_bp":          "recurrenceCharges[].lateFeeBp",
+		"recurrences.start_comp":           "recurrences[].startCompetencia",
+		"recurrences.updated_at":           "updatedAt",
+		"seasonal_expenses.amount":         "amount",
+		"seasonal_expenses.category_id":    "categoryId",
+		"seasonal_expenses.created_at":     "createdAt",
+		"seasonal_expenses.deleted_at":     "deletedAt",
+		"seasonal_expenses.id":             "id",
+		"seasonal_expenses.inicio":         "inicio",
+		"seasonal_expenses.name":           "name",
+		"seasonal_expenses.updated_at":     "updatedAt",
+		"seasonal_expenses.vencimento":     "vencimento",
+		"transactions.account_id":          "accountId",
+		"transactions.amount":              "amount",
+		"transactions.card_id":             "cardId",
+		"transactions.category_id":         "categoryId",
+		"transactions.competencia":         "competencia",
+		"transactions.cost_center_id":      "costCenterId",
+		"transactions.created_at":          "createdAt",
+		"transactions.deleted_at":          "deletedAt",
+		"transactions.description":         "description",
+		"transactions.id":                  "id",
+		"transactions.installment_plan_id": "installmentPlanId",
+		"transactions.interest_month_bp":   "transactionBilling[].interestMonthBp",
+		"transactions.invoice_id":          "invoiceId",
+		"transactions.kind":                "kind",
+		"transactions.late_charges":        "transactionBilling[].lateCharges",
+		"transactions.late_fee_bp":         "transactionBilling[].lateFeeBp",
+		"transactions.necessity":           "necessity",
+		"transactions.notes":               "notes",
+		"transactions.occurred_on":         "transactions[].date",
+		"transactions.paid_on":             "transactionBilling[].paidOn",
+		"transactions.recurrence_id":       "recurrenceId",
+		"transactions.refund_of_id":        "refundOfId",
+		"transactions.scheduled_for":       "transactionBilling[].scheduledFor",
+		"transactions.status":              "status",
+		"transactions.transfer_account_id": "transferAccountId",
+		"transactions.updated_at":          "updatedAt",
+	}
+
+	excluidas := map[string]string{
+		"accounts.user_id":                "dono do dado: o export e por usuario",
+		"budgets.user_id":                 "dono do dado: o export e por usuario",
+		"cards.user_id":                   "dono do dado: o export e por usuario",
+		"categories.user_id":              "dono do dado: o export e por usuario",
+		"category_corrections.user_id":    "dono do dado: o export e por usuario",
+		"category_rules.user_id":          "dono do dado: o export e por usuario",
+		"cost_centers.user_id":            "dono do dado: o export e por usuario",
+		"goal_contributions.user_id":      "dono do dado: o export e por usuario",
+		"goals.user_id":                   "dono do dado: o export e por usuario",
+		"idempotency_keys.chave":          "controle tecnico de idempotencia",
+		"idempotency_keys.concluida_em":   "controle tecnico de idempotencia",
+		"idempotency_keys.created_at":     "controle tecnico de idempotencia",
+		"idempotency_keys.id":             "controle tecnico de idempotencia",
+		"idempotency_keys.operacao":       "controle tecnico de idempotencia",
+		"idempotency_keys.resposta":       "controle tecnico de idempotencia",
+		"idempotency_keys.user_id":        "dono do dado: o export e por usuario",
+		"import_batches.user_id":          "dono do dado: o export e por usuario",
+		"import_profiles.user_id":         "dono do dado: o export e por usuario",
+		"imported_items.item_hash":        "controle de deduplicacao",
+		"imported_items.user_id":          "dono do dado: o export e por usuario",
+		"installment_plans.user_id":       "dono do dado: o export e por usuario",
+		"invoices.user_id":                "dono do dado: o export e por usuario",
+		"recurrences.user_id":             "dono do dado: o export e por usuario",
+		"seasonal_expenses.user_id":       "dono do dado: o export e por usuario",
+		"tags.user_id":                    "dono do dado: o export e por usuario",
+		"transaction_attachments.content": "binario do anexo; o contrato entrega downloadPath",
+		"transaction_attachments.user_id": "dono do dado: o export e por usuario",
+		"transaction_splits.user_id":      "dono do dado: o export e por usuario",
+		"transaction_tags.user_id":        "dono do dado: o export e por usuario",
+		"transactions.user_id":            "dono do dado: o export e por usuario",
+	}
+
+	pendentes := map[string]string{
+		"category_corrections":    "H16",
+		"category_rules":          "H16",
+		"cost_centers":            "H16",
+		"goal_contributions":      "H15",
+		"goals":                   "H15",
+		"import_batches":          "H17",
+		"import_profiles":         "H17",
+		"imported_items":          "H17",
+		"installment_plans":       "H15",
+		"invoices":                "H15",
+		"tags":                    "H16",
+		"transaction_attachments": "H17",
+		"transaction_splits":      "H16",
+		"transaction_tags":        "H16",
+	}
+
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	rows, err := amb.super.Query(ctx, `
+		select table_name, column_name
+		from information_schema.columns
+		where table_schema = 'app'
+		order by table_name, ordinal_position`)
+	if err != nil {
+		t.Fatalf("information_schema: %v", err)
+	}
+	defer rows.Close()
+
+	noBanco := make(map[string]bool)
+	for rows.Next() {
+		var tabela, coluna string
+		if err := rows.Scan(&tabela, &coluna); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		noBanco[tabela+"."+coluna] = true
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("rows: %v", err)
+	}
+
+	var faltando []string
+	for chave := range noBanco {
+		tabela, _, _ := strings.Cut(chave, ".")
+		if _, ok := exportadas[chave]; ok {
+			continue
+		}
+		if _, ok := excluidas[chave]; ok {
+			continue
+		}
+		if _, ok := pendentes[tabela]; ok {
+			continue
+		}
+		faltando = append(faltando, chave)
+	}
+	sort.Strings(faltando)
+	if len(faltando) > 0 {
+		t.Fatalf("colunas sem destino no export (%d):\n  %s",
+			len(faltando), strings.Join(faltando, "\n  "))
+	}
+
+	// Mapa com coluna que nao existe mais e guarda apodrecida: acusa tambem.
+	for _, mapa := range []map[string]string{exportadas, excluidas} {
+		for chave := range mapa {
+			if !noBanco[chave] {
+				t.Errorf("%s esta no mapa mas nao existe no schema app", chave)
+			}
+		}
+	}
+}
