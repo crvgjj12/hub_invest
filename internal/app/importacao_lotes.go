@@ -355,6 +355,12 @@ func (s *ImportacaoLotesService) DesfazerLote(ctx context.Context, userID string
 	var saida *LoteImportacao
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
+		// Serializa dois undos do mesmo lote: o segundo espera este lock e ja'
+		// enxerga undone_at (sem ele, os dois liam "nao desfeito" e corriam).
+		if _, err := tx.Exec(ctx,
+			"select id from app.import_batches where id = $1 for update", id); err != nil {
+			return err
+		}
 		lote, err := q.GetImportBatch(ctx, id)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
