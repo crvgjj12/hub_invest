@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -193,6 +194,20 @@ func TestDeleteUserData_Sucesso(t *testing.T) {
 	}
 	if !svc.excluiu || svc.ultimoUser != subA || svc.confirmacao != "EXCLUIR TUDO" {
 		t.Fatalf("chamada inesperada: excluiu=%v user=%q conf=%q", svc.excluiu, svc.ultimoUser, svc.confirmacao)
+	}
+}
+
+func TestDeleteUserData_LoginNaoRemovido(t *testing.T) {
+	svc := &privacidadeFalsa{erroDelete: fmt.Errorf("%w", app.ErrLoginNaoRemovido)}
+	h, amb := servidorComPrivacidade(t, svc, true)
+	tokenA := amb.token(t, subA, "aal2", time.Now())
+
+	rec := fazerComKey(t, h, http.MethodDelete, "/api/v1/privacy/account", tokenA, "chave-delete-12345678", `{"confirmation":"EXCLUIR TUDO"}`)
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("status = %d, quer 502: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"code":"login_nao_removido"`) {
+		t.Fatalf("código ausente: %s", rec.Body.String())
 	}
 }
 

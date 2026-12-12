@@ -50,6 +50,24 @@ func TestPublicConfigSoOPublico(t *testing.T) {
 	}
 }
 
+func TestPublicConfigInformaRemocaoDeLogin(t *testing.T) {
+	t.Setenv("SUPABASE_URL", "https://exemplo.supabase.co")
+	t.Setenv("SUPABASE_ANON_KEY", "chave-anon-ficticia")
+
+	for _, ativo := range []bool{true, false} {
+		rec := httptest.NewRecorder()
+		NewHandler(New().ComRemocaoDeLogin(ativo), Opcoes{}).ServeHTTP(rec,
+			httptest.NewRequest(http.MethodGet, "http://127.0.0.1:3333/api/config/public", nil))
+		esperado := `"loginRemoval":false`
+		if ativo {
+			esperado = `"loginRemoval":true`
+		}
+		if !strings.Contains(rec.Body.String(), esperado) {
+			t.Fatalf("loginRemoval=%v: corpo %s", ativo, rec.Body.String())
+		}
+	}
+}
+
 func TestHostEstranhoRecusado(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "http://evil.example/api/health", nil)
 	req.Host = "evil.example"

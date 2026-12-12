@@ -170,10 +170,10 @@ Redefinir a senha por e-mail não substitui o segundo fator.
 
 ## Privacidade e limites da exclusão (LGPD)
 
-Exportação e exclusão da conta estão no contrato da API, mas **ainda não foram implementadas**. O desenho aprovado para a exclusão está em [SEG-1](docs/brain/decisoes/SEG1-exclusao-lgpd.md), com estes limites:
+Exportação e exclusão da conta estão no contrato da API e implementadas no servidor. O desenho da exclusão está em [SEG-1](docs/brain/decisoes/SEG1-exclusao-lgpd.md), com estes limites:
 
 - A exclusão apaga os dados do usuário no schema `app`.
-- **Ela não apaga o usuário de login (`auth.users`) sozinha.** Pendência: aguarda a decisão D39 do CEO sobre a remoção pela Admin API do Supabase (com a chave `service_role` só no servidor, nunca no cliente nem em commit). Até lá, remova o usuário **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões.
+- **O login (`auth.users`) é removido pelo servidor** quando a chave `service_role` está configurada no servidor (decisão D39, opção A): primeiro os dados do schema `app`, depois o login, pela Admin API do Supabase. A chave nunca fica no cliente nem em commit. Sem a chave (modo local), remova o usuário **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões. O token antigo continua válido até expirar.
 - **Backups do provedor:** Se o plano contratado tiver backups, eles retêm os dados conforme a política do plano (confirme no painel); no plano gratuito o Supabase não guarda backup acessível — resta o que você mesmo exportou.
 - Arquivos que você mesmo tenha exportado ou copiado não são alcançados pela exclusão.
 

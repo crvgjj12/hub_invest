@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,8 +10,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/crvgjj12/hub_invest/internal/auth"
 	"github.com/crvgjj12/hub_invest/internal/store"
 )
+
+// ErrLoginNaoRemovido sinaliza que os dados já saíram, mas o login (auth.users)
+// não pôde ser removido: o handler responde 502 e o cliente pode tentar de novo.
+var ErrLoginNaoRemovido = errors.New("login não removido")
 
 // ConfirmacaoExclusaoConta é o texto exato exigido para confirmar a exclusão LGPD.
 const ConfirmacaoExclusaoConta = "EXCLUIR TUDO"
@@ -93,12 +99,20 @@ type ExportacaoDados struct {
 
 // PrivacidadeService implementa exportação e exclusão LGPD.
 type PrivacidadeService struct {
-	pool *pgxpool.Pool
+	pool      *pgxpool.Pool
+	removedor auth.RemovedorDeLogin
 }
 
 // NovoPrivacidadeService cria o serviço de privacidade com o pool do banco.
 func NovoPrivacidadeService(pool *pgxpool.Pool) *PrivacidadeService {
 	return &PrivacidadeService{pool: pool}
+}
+
+// ComRemovedorDeLogin liga a remoção de auth.users (D39-A). Sem ele, a conta
+// é apagada só no schema app e o modo local continua funcionando.
+func (s *PrivacidadeService) ComRemovedorDeLogin(r auth.RemovedorDeLogin) *PrivacidadeService {
+	s.removedor = r
+	return s
 }
 
 // ExportarDados devolve todos os registros do usuário autenticado (filtrado por RLS).
@@ -146,13 +160,30 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 	return out, nil
 }
 
-// ExcluirConta executa app.privacy_delete_my_account() na transação com SET LOCAL app.user_id.
-// Não remove o registro de auth.users (documentado em README.md e SEG-1).
+// ExcluirConta apaga os dados (app.privacy_delete_my_account) e, quando há
+// removedor configurado, apaga também o login (auth.users) — dados primeiro,
+// login depois (D39-A). Falha no login devolve ErrLoginNaoRemovido e a retentativa
+// funciona porque as duas etapas são idempotentes.
 func (s *PrivacidadeService) ExcluirConta(ctx context.Context, userID string, confirmacao string) error {
 	if confirmacao != ConfirmacaoExclusaoConta {
 		return fmt.Errorf("%w: confirmação deve ser exatamente %s", ErrCampoInvalido, ConfirmacaoExclusaoConta)
 	}
-	return store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	if err := excluirDadosDoUsuario(ctx, s.pool, userID); err != nil {
+		return err
+	}
+	if s.removedor == nil {
+		return nil
+	}
+	if err := s.removedor.RemoverLogin(ctx, userID); err != nil {
+		return fmt.Errorf("%w", ErrLoginNaoRemovido)
+	}
+	return nil
+}
+
+// excluirDadosDoUsuario é a etapa de banco numa variável para o teste de ordem
+// provar que ela roda (e fecha) antes de qualquer chamada HTTP.
+var excluirDadosDoUsuario = func(ctx context.Context, pool *pgxpool.Pool, userID string) error {
+	return store.WithUser(ctx, pool, userID, func(tx pgx.Tx) error {
 		var contagens []byte
 		return tx.QueryRow(ctx, "select app.privacy_delete_my_account()").Scan(&contagens)
 	})

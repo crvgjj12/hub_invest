@@ -57,6 +57,11 @@ func run(addr string) error {
 	// nunca vira porta aberta.
 	authCfg := configurarAuth()
 
+	removedor, err := configurarRemovedorDeLogin()
+	if err != nil {
+		return err
+	}
+
 	op := httpapi.Opcoes{
 		Auth: authCfg,
 		// Exclusão de conta exige login recente (MFA feito há ≤ 5 min).
@@ -80,7 +85,8 @@ func run(addr string) error {
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
 			app.NovoRecorrenciasService(pool),
-		).WithPrivacidade(app.NovoPrivacidadeService(pool)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool))
+		).WithPrivacidade(app.NovoPrivacidadeService(pool).ComRemovedorDeLogin(removedor)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool))
+		servidor.ComRemocaoDeLogin(removedor != nil)
 	} else {
 		servidor = httpapi.New()
 	}
@@ -167,8 +173,7 @@ func configurarAuth() httpapi.AuthConfig {
 	}
 }
 
-func lerAuthConfig() (auth.Config, bool) {
-	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
+func lerAuthConfig() (auth.Config, bool) {	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
 	if base == "" {
 		return auth.Config{}, false
 	}
@@ -191,4 +196,19 @@ func lerAuthConfig() (auth.Config, bool) {
 		Audience:    audiencia,
 		RequireAAL2: exigirMFA,
 	}, true
+}
+
+// configurarRemovedorDeLogin liga a remoção de auth.users (D39-A) só quando a
+// chave service_role existe no ambiente do servidor. Com a chave e sem URL
+// https, o servidor NÃO sobe: a mensagem nunca inclui o valor da chave.
+func configurarRemovedorDeLogin() (auth.RemovedorDeLogin, error) {
+	chave := os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
+	if strings.TrimSpace(chave) == "" {
+		return nil, nil
+	}
+	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
+	if !strings.HasPrefix(base, "https://") {
+		return nil, errors.New("SUPABASE_SERVICE_ROLE_KEY exige SUPABASE_URL https")
+	}
+	return auth.NovoRemovedorDeLogin(base, chave, slog.Default())
 }

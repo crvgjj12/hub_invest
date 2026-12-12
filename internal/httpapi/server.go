@@ -26,6 +26,7 @@ type Server struct {
 	transacoes       ServicoDeTransacoes
 	recorrencias     ServicoDeRecorrencias
 	privacidade      ServicoDePrivacidade
+	loginRemoval     bool
 	cartoes          ServicoDeCartoes
 	faturas          ServicoDeFaturas
 	orcamento        ServicoDeOrcamento
@@ -174,6 +175,13 @@ func (s *Server) WithPrivacidade(privacidade ServicoDePrivacidade) *Server {
 	return s
 }
 
+// ComRemocaoDeLogin informa ao /public-config se o servidor apaga auth.users
+// (D39-A). Só é true quando o removedor está configurado.
+func (s *Server) ComRemocaoDeLogin(ativo bool) *Server {
+	s.loginRemoval = ativo
+	return s
+}
+
 // ComCartoes anexa o serviço de cartões (B08). Sem ele, as rotas de cartão
 // respondem 501.
 func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
@@ -246,7 +254,12 @@ func (s *Server) GetPublicConfig(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusServiceUnavailable, "config_ausente", "configuração do Supabase não definida")
 		return
 	}
-	writeJSON(w, http.StatusOK, PublicConfig{SupabaseUrl: url, SupabaseAnonKey: anon})
+	remocao := s.loginRemoval
+	writeJSON(w, http.StatusOK, PublicConfig{
+		SupabaseUrl:     url,
+		SupabaseAnonKey: anon,
+		LoginRemoval:    &remocao,
+	})
 }
 
 // notImplemented responde a rota que existe no contrato mas ainda não tem

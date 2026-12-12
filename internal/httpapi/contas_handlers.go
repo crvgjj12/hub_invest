@@ -259,6 +259,11 @@ func responderErroApp(w http.ResponseWriter, err error) {
 		WriteError(w, http.StatusNotFound, "nao_encontrado", "registro não encontrado")
 	case errors.Is(err, app.ErrConflito):
 		WriteError(w, http.StatusConflict, "conflito", err.Error())
+	case errors.Is(err, app.ErrLoginNaoRemovido):
+		// Os dados já foram apagados; só o login ficou. 502 diz que a falha é
+		// do serviço de autenticação e que a operação pode ser repetida.
+		WriteError(w, http.StatusBadGateway, "login_nao_removido",
+			"os dados foram apagados, mas o login ainda não pôde ser removido; tente novamente")
 	default:
 		WriteError(w, http.StatusInternalServerError, "erro_interno", "erro ao processar a requisição")
 	}
