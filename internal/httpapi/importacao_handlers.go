@@ -52,7 +52,7 @@ func (s *Server) CreateImportProfile(w http.ResponseWriter, r *http.Request) {
 
 	var corpo ImportProfileCreate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if corpo.Format != Csv {
@@ -99,7 +99,7 @@ func (s *Server) UpdateImportProfile(w http.ResponseWriter, r *http.Request, id 
 
 	var corpo ImportProfileUpdate
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo invalido: "+err.Error())
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	edicao := app.PerfilEdicao{

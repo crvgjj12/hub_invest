@@ -134,7 +134,7 @@ func (s *Server) SimulateInvoice(w http.ResponseWriter, r *http.Request, id Id, 
 	var corpo InvoiceSimulateRequest
 	// Mensagem fixa: o erro do decoder repete nomes vindos do corpo (R8).
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 

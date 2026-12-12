@@ -22,6 +22,10 @@ func WriteError(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, e)
 }
 
+// codigoCorpoInvalido é o único lugar do pacote com o literal: o teste-guarda
+// em corpo_invalido_test.go recusa o código repetido fora daqui.
+const codigoCorpoInvalido = "corpo_invalido"
+
 // responderCorpoInvalido loga o erro do decoder no servidor e responde 400 com
 // mensagem fixa. O texto do decoder (err.Error()) nunca vai para o cliente.
 func responderCorpoInvalido(w http.ResponseWriter, r *http.Request, err error) {
@@ -30,7 +34,7 @@ func responderCorpoInvalido(w http.ResponseWriter, r *http.Request, err error) {
 		slog.String("rota", r.URL.Path),
 		slog.String("erro", err.Error()),
 	)
-	WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo JSON inválido")
+	WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "corpo JSON inválido")
 }
 
 // WriteErrorComCampos responde erro com a lista de campos inválidos.

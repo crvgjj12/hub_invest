@@ -32,11 +32,11 @@ func (s *Server) BatchTransactions(w http.ResponseWriter, r *http.Request) {
 
 	var corpo corpoDoLote
 	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	if !corpo.Op.Valid() {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido")
+		WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "corpo inválido")
 		return
 	}
 
@@ -44,7 +44,7 @@ func (s *Server) BatchTransactions(w http.ResponseWriter, r *http.Request) {
 	if corpo.Patch != nil {
 		patch, err := lerPatchDoLote(*corpo.Patch)
 		if err != nil {
-			WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo inválido")
+			WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "corpo inválido")
 			return
 		}
 		lote.Patch = patch

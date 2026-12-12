@@ -277,6 +277,30 @@ func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
 				return servidorComRecorrencias(t, &recorrenciaFalsa{}, true)
 			},
 		},
+		{
+			nome:   "criar perfil de importacao",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/imports/profiles",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComPerfis(t, &perfisFalsa{}, true)
+			},
+		},
+		{
+			nome:   "editar perfil de importacao",
+			metodo: http.MethodPatch,
+			rota:   "/api/v1/imports/profiles/" + id,
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComPerfis(t, &perfisFalsa{}, true)
+			},
+		},
+		{
+			nome:   "simular fatura",
+			metodo: http.MethodPost,
+			rota:   "/api/v1/cards/" + id + "/invoices/2026-03/simulate",
+			setup: func(t *testing.T) (http.Handler, string) {
+				return servidorComFaturas(t, &faturaFalsa{}, true)
+			},
+		},
 	}
 
 	for _, c := range casos {
