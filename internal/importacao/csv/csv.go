@@ -33,6 +33,7 @@ var (
 	ErrSemLinhas   = errors.New("csv: nenhum lancamento no arquivo")
 	ErrTamanho     = errors.New("csv: arquivo grande demais")
 	ErrValorZerado = errors.New("csv: lancamento com valor zero")
+	ErrCampos      = errors.New("csv: linha com mais campos que o cabecalho")
 )
 
 // Perfil e o mapeamento de colunas salvo em app.import_profiles.
@@ -84,7 +85,9 @@ func Parse(p Perfil, r io.Reader) ([]LinhaCSV, error) {
 	leitor := csv.NewReader(strings.NewReader(texto))
 	leitor.Comma = rune(p.Delimiter[0])
 	leitor.FieldsPerRecord = -1
-	leitor.TrimLeadingSpace = true
+	// Com tab o csv.Reader trata o espaco inicial como preenchimento do campo
+	// seguinte: "a\t\tb" viraria "a\t b". O TrimSpace de montar ja resolve.
+	leitor.TrimLeadingSpace = p.Delimiter != "\t"
 
 	registros, err := leitor.ReadAll()
 	if err != nil {
@@ -103,6 +106,11 @@ func Parse(p Perfil, r io.Reader) ([]LinhaCSV, error) {
 	for i, registro := range registros[p.SkipRows:] {
 		if vazia(registro) {
 			continue
+		}
+		// Coluna a mais desloca a leitura: melhor recusar do que importar o
+		// campo errado. Separador sobrando no fim gera campo vazio e passa.
+		if len(registro) > len(cabecalho) && !vazia(registro[len(cabecalho):]) {
+			return nil, fmt.Errorf("linha %d: %w", i+1, ErrCampos)
 		}
 		l, err := montar(p, indice, registro)
 		if err != nil {

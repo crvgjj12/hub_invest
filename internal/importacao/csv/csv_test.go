@@ -220,3 +220,84 @@ func TestParseValorMordida(t *testing.T) {
 		t.Fatalf("limite = %d, err = %v", got, err)
 	}
 }
+
+func perfilTab(cabecalho string) Perfil {
+	return Perfil{
+		Delimiter:  "\t",
+		Encoding:   "utf-8",
+		DateFormat: "DD/MM/YYYY",
+		DecimalSep: ",",
+		DateNome:   "Data",
+		DescNome:   "Desc",
+		AmountNome: "Valor",
+		SkipRows:   1,
+	}
+}
+
+// TestCSVTabCampoVazio: com tab, TrimLeadingSpace comia o campo vazio e
+// deslocava as colunas (o saldo entrava como receita).
+func TestCSVTabCampoVazio(t *testing.T) {
+	casos := []struct {
+		nome      string
+		cabecalho string
+		linha     string
+	}{
+		{"campo vazio no meio", "Data\tDesc\tDoc\tValor\tSaldo", "01/12/2026\tMercado\t\t-10,00\t5.000,00"},
+		{"linha comecando com tab", "Doc\tData\tDesc\tValor", "\t01/12/2026\tMercado\t-10,00"},
+		{"dois campos vazios", "Data\tDesc\tDoc\tRef\tValor\tSaldo", "01/12/2026\tMercado\t\t\t-10,00\t5.000,00"},
+	}
+	for _, c := range casos {
+		linhas, err := Parse(perfilTab(c.cabecalho), strings.NewReader(c.cabecalho+"\n"+c.linha+"\n"))
+		if err != nil {
+			t.Fatalf("%s: %v", c.nome, err)
+		}
+		if len(linhas) != 1 {
+			t.Fatalf("%s: linhas = %d", c.nome, len(linhas))
+		}
+		if linhas[0].Valor != 1000 || linhas[0].Kind != domain.KindExpense {
+			t.Errorf("%s: valor = %d, kind = %q; esperado 1000 expense", c.nome, linhas[0].Valor, linhas[0].Kind)
+		}
+	}
+}
+
+func perfilSimples(delim, decimal string) Perfil {
+	return Perfil{
+		Delimiter:  delim,
+		Encoding:   "utf-8",
+		DateFormat: "DD/MM/YYYY",
+		DecimalSep: decimal,
+		DateNome:   "Data",
+		DescNome:   "Desc",
+		AmountNome: "Valor",
+		SkipRows:   1,
+	}
+}
+
+// TestCSVCamposSobrando: campo a mais desloca a coluna lida e sumia com o
+// valor, sem erro. Separador sobrando no fim continua aceito.
+func TestCSVCamposSobrando(t *testing.T) {
+	casos := []struct {
+		nome      string
+		perfil    Perfil
+		cabecalho string
+		linha     string
+	}{
+		{"virgula", perfilSimples(",", ","), "Data,Desc,Valor", "01/12/2026,Mercado,-10,55"},
+		{"ponto e virgula", perfilSimples(";", ","), "Data;Desc;Valor;Saldo", "01/12/2026;Loja;12;-10,00;5.000,00"},
+	}
+	for _, c := range casos {
+		_, err := Parse(c.perfil, strings.NewReader(c.cabecalho+"\n"+c.linha+"\n"))
+		if !errors.Is(err, ErrCampos) {
+			t.Errorf("%s: err = %v; esperado ErrCampos", c.nome, err)
+		}
+	}
+
+	// Separador sobrando no fim gera campo vazio, nao coluna a mais.
+	linhas, err := Parse(perfilSimples(";", ","), strings.NewReader("Data;Desc;Valor\n01/12/2026;Mercado;-10,00;\n"))
+	if err != nil {
+		t.Fatalf("separador sobrando: %v", err)
+	}
+	if len(linhas) != 1 || linhas[0].Valor != 1000 || linhas[0].Kind != domain.KindExpense {
+		t.Fatalf("separador sobrando = %+v", linhas)
+	}
+}
