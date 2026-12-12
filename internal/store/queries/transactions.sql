@@ -62,14 +62,26 @@ where deleted_at is null
 group by kind;
 
 -- name: SumByCategoryCompetencia :many
-select category_id, coalesce(sum(amount), 0)::bigint as total
-from app.transactions
-where deleted_at is null
-  and competencia = $1
-  and status = $2
-  and kind = 'expense'
-  and category_id is not null
-group by category_id;
+select u.category_id, coalesce(sum(u.amount), 0)::bigint as total
+from (
+  select t.category_id, t.amount
+  from app.transactions t
+  where t.deleted_at is null
+    and t.competencia = $1
+    and t.status = $2
+    and t.kind = 'expense'
+    and t.category_id is not null
+  union all
+  select s.category_id, s.amount
+  from app.transactions t
+  join app.transaction_splits s
+    on s.transaction_id = t.id and s.user_id = t.user_id
+  where t.deleted_at is null
+    and t.competencia = $1
+    and t.status = $2
+    and t.kind = 'expense'
+) u
+group by u.category_id;
 
 -- name: CardUsage :many
 -- Limite usado por cartão: compras menos estornos, tudo que não foi pago,

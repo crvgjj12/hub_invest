@@ -42,18 +42,30 @@ func (q *Queries) AckBudget(ctx context.Context, arg AckBudgetParams) (AckBudget
 }
 
 const gastoAnoPorCategoria = `-- name: GastoAnoPorCategoria :many
-select t.category_id, c.name as category_name, t.competencia,
-       coalesce(sum(case t.kind when 'expense' then t.amount
-                                when 'refund' then -t.amount
+select u.category_id, c.name as category_name, u.competencia,
+       coalesce(sum(case u.kind when 'expense' then u.amount
+                                when 'refund' then -u.amount
                                 else 0 end), 0)::bigint as gasto
-from app.transactions t
-join app.categories c on c.id = t.category_id and c.user_id = t.user_id
-where t.deleted_at is null
-  and t.status = 'posted'
-  and t.kind in ('expense', 'refund')
-  and t.category_id is not null
-  and t.competencia between $1::text and $2::text
-group by t.category_id, c.name, t.competencia
+from (
+  select t.user_id, t.category_id, t.amount, t.kind, t.status, t.deleted_at, t.competencia
+  from app.transactions t
+  where t.deleted_at is null
+    and t.status = 'posted'
+    and t.kind in ('expense', 'refund')
+    and t.category_id is not null
+    and t.competencia between $1::text and $2::text
+  union all
+  select t.user_id, s.category_id, s.amount, t.kind, t.status, t.deleted_at, t.competencia
+  from app.transactions t
+  join app.transaction_splits s
+    on s.transaction_id = t.id and s.user_id = t.user_id
+  where t.deleted_at is null
+    and t.status = 'posted'
+    and t.kind in ('expense', 'refund')
+    and t.competencia between $1::text and $2::text
+) u
+join app.categories c on c.id = u.category_id and c.user_id = u.user_id
+group by u.category_id, c.name, u.competencia
 `
 
 type GastoAnoPorCategoriaParams struct {
@@ -97,8 +109,8 @@ func (q *Queries) GastoAnoPorCategoria(ctx context.Context, arg GastoAnoPorCateg
 
 const gastoPorCategoria = `-- name: GastoPorCategoria :many
 select b.category_id, t.competencia,
-       coalesce(sum(case t.kind when 'expense' then t.amount
-                                when 'refund' then -t.amount
+       coalesce(sum(case t.kind when 'expense' then coalesce(s.amount, t.amount)
+                                when 'refund' then -coalesce(s.amount, t.amount)
                                 else 0 end), 0)::bigint as gasto
 from app.budgets b
 join app.categories c
@@ -106,13 +118,16 @@ join app.categories c
  and (c.id = b.category_id or c.parent_id = b.category_id)
 join app.transactions t
   on t.user_id = b.user_id
- and t.category_id = c.id
  and t.competencia = b.competencia
+left join app.transaction_splits s
+  on s.transaction_id = t.id
+ and s.user_id = t.user_id
 where b.deleted_at is null
   and b.competencia between $1::text and $2::text
   and t.deleted_at is null
   and t.status = 'posted'
   and t.kind in ('expense', 'refund')
+  and coalesce(s.category_id, t.category_id) = c.id
 group by b.category_id, t.competencia
 `
 
