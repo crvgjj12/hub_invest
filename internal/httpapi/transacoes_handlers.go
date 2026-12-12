@@ -1,6 +1,9 @@
 package httpapi
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -93,6 +96,22 @@ func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 		Valor:     int64(corpo.Amount),
 		Data:      corpo.Date.Format("2006-01-02"),
 		Descricao: corpo.Description,
+
+		Observacao: corpo.Notes,
+	}
+	if corpo.Necessity != nil {
+		v := string(*corpo.Necessity)
+		entrada.Necessidade = &v
+	}
+	if corpo.CostCenterId != nil {
+		id := uuid.UUID(*corpo.CostCenterId)
+		entrada.CentroID = &id
+	}
+	if corpo.Tags != nil {
+		entrada.Tags = *corpo.Tags
+	}
+	if corpo.Splits != nil {
+		entrada.Divisao = divisaoDoContrato(*corpo.Splits)
 	}
 	if corpo.Competencia != nil {
 		entrada.Competencia = string(*corpo.Competencia)
@@ -173,13 +192,37 @@ func (s *Server) UpdateTransaction(w http.ResponseWriter, r *http.Request, id Id
 		return
 	}
 
+	// O corpo é lido uma vez: o tipo gerado não distingue campo ausente de
+	// `null`, então a presença vem do mapa cru.
+	bruto, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err != nil {
+		responderCorpoInvalido(w, r, err)
+		return
+	}
+	r.Body = io.NopCloser(bytes.NewReader(bruto))
+
 	var corpo TransactionUpdate
-	if err := DecodificarCorpo(r, &corpo, 1<<20); err != nil {
+	var presentes map[string]json.RawMessage
+	err = DecodificarCorpo(r, &corpo, 1<<20)
+	if err == nil {
+		err = json.Unmarshal(bruto, &presentes)
+	}
+	if err != nil {
 		responderCorpoInvalido(w, r, err)
 		return
 	}
 
-	edicao := app.TransacaoEdicao{Descricao: corpo.Description}
+	edicao := app.TransacaoEdicao{Descricao: corpo.Description, Observacao: corpo.Notes, Tags: corpo.Tags}
+	if _, ok := presentes["necessity"]; ok {
+		edicao.Necessidade = app.Opcional[string]{Presente: true, Valor: (*string)(corpo.Necessity)}
+	}
+	if _, ok := presentes["costCenterId"]; ok {
+		edicao.CentroID = app.Opcional[uuid.UUID]{Presente: true, Valor: (*uuid.UUID)(corpo.CostCenterId)}
+	}
+	if corpo.Splits != nil {
+		v := divisaoDoContrato(*corpo.Splits)
+		edicao.Divisao = &v
+	}
 	if corpo.Amount != nil {
 		v := int64(*corpo.Amount)
 		edicao.Valor = &v
@@ -234,6 +277,15 @@ func (s *Server) DeleteTransaction(w http.ResponseWriter, r *http.Request, id Id
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// divisaoDoContrato converte as partes recebidas; as regras ficam no serviço.
+func divisaoDoContrato(partes []TransactionSplit) []app.ParteDivisao {
+	out := make([]app.ParteDivisao, 0, len(partes))
+	for _, p := range partes {
+		out = append(out, app.ParteDivisao{CategoriaID: uuid.UUID(p.CategoryId), Valor: int64(p.Amount)})
+	}
+	return out
+}
+
 // transacaoParaContrato converte a visão de aplicação para o schema.
 func transacaoParaContrato(t app.Transacao) Transaction {
 	out := Transaction{
@@ -279,5 +331,22 @@ func transacaoParaContrato(t app.Transacao) Transaction {
 		v := Uuid(*t.PlanoParceladoID)
 		out.InstallmentPlanId = &v
 	}
+	out.Notes = t.Observacao
+	if t.Necessidade != nil {
+		v := Necessity(*t.Necessidade)
+		out.Necessity = &v
+	}
+	if t.CentroID != nil {
+		v := Uuid(*t.CentroID)
+		out.CostCenterId = &v
+	}
+	if len(t.Divisao) > 0 {
+		v := make([]TransactionSplit, 0, len(t.Divisao))
+		for _, p := range t.Divisao {
+			v = append(v, TransactionSplit{CategoryId: Uuid(p.CategoriaID), Amount: CentsPositive(p.Valor)})
+		}
+		out.Splits = &v
+	}
+	// ponytail: `tags` (id e nome) fica de fora até o serviço expor o id (#1943).
 	return out
 }

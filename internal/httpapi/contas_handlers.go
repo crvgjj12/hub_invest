@@ -227,7 +227,14 @@ func contaParaContrato(c app.Conta, saldo *int64) Account {
 func responderErroApp(w http.ResponseWriter, err error) {
 	var campoErr *erroDeCampo
 	var refErr *app.ErroDeReferencia
+	var validacao *app.ErroDeValidacao
 	switch {
+	case errors.As(err, &validacao):
+		WriteErrorComCampos(w, http.StatusUnprocessableEntity, validacao.Codigo, validacao.Mensagem,
+			[]struct {
+				Field   string `json:"field"`
+				Message string `json:"message"`
+			}{{Field: validacao.Campo, Message: validacao.Mensagem}})
 	case errors.As(err, &campoErr):
 		WriteErrorComCampos(w, http.StatusBadRequest, "campo_invalido",
 			campoErr.Error(),
