@@ -173,7 +173,8 @@ func configurarAuth() httpapi.AuthConfig {
 	}
 }
 
-func lerAuthConfig() (auth.Config, bool) {	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
+func lerAuthConfig() (auth.Config, bool) {
+	base := strings.TrimSuffix(os.Getenv("SUPABASE_URL"), "/")
 	if base == "" {
 		return auth.Config{}, false
 	}
