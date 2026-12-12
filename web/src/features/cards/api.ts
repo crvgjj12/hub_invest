@@ -115,3 +115,36 @@ export function usePayInvoice() {
       ]),
   });
 }
+
+export type ClosingAlertItem = components["schemas"]["ClosingAlertItem"];
+export type InvoiceSimulateRequest = components["schemas"]["InvoiceSimulateRequest"];
+export type InvoiceSimulateResponse = components["schemas"]["InvoiceSimulateResponse"];
+
+export function useClosingAlerts() {
+  return useQuery({
+    queryKey: ["cards", "closing-alerts"],
+    queryFn: async () => unwrap(await apiClient.GET("/api/v1/cards/closing-alerts")),
+    retry: shouldRetry,
+  });
+}
+
+/** Simulacao e' calculo puro no servidor: nada e' gravado, entao nao invalida cache. */
+export function useSimulateInvoice() {
+  return useMutation({
+    mutationFn: async ({
+      cardId,
+      competencia,
+      body,
+    }: {
+      cardId: string;
+      competencia: string;
+      body: InvoiceSimulateRequest;
+    }) =>
+      unwrap(
+        await apiClient.POST("/api/v1/cards/{id}/invoices/{competencia}/simulate", {
+          params: { path: { id: cardId, competencia } },
+          body,
+        }),
+      ),
+  });
+}

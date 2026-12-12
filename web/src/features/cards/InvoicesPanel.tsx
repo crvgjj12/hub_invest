@@ -13,6 +13,7 @@ import { useAccountsQuery } from "../accounts/api";
 import { Field } from "../accounts/Field";
 import { useInvoices, usePayInvoice, type Card, type Invoice } from "./api";
 import { erroDescrito, focarPrimeiro, hojeISO } from "./formA11y";
+import { InvoiceSimulator } from "./InvoiceSimulator";
 import { INVOICE_STATUS_LABELS } from "./labels";
 
 function emAberto(inv: Invoice): number {
@@ -23,6 +24,8 @@ export function InvoicesPanel({ card }: { card: Card }) {
   const query = useInvoices(card.id);
   const invoices = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
   const [pagando, setPagando] = useState<string | null>(null);
+  const [simulando, setSimulando] = useState<string | null>(null);
+  const adicional = Boolean(card.parentCardId);
   const tituloId = `invoices-${card.id}-title`;
 
   return (
@@ -83,6 +86,11 @@ export function InvoicesPanel({ card }: { card: Card }) {
                   <td className="py-2 pr-3">{INVOICE_STATUS_LABELS[inv.status]}</td>
                   <td className="py-2 pr-3 text-right">
                     <MoneyValue cents={inv.total} />
+                    {inv.additionalCardsTotal !== undefined && inv.additionalCardsTotal > 0 && (
+                      <span className="block text-xs text-muted">
+                        inclui adicionais <MoneyValue cents={inv.additionalCardsTotal} />
+                      </span>
+                    )}
                   </td>
                   <td className="py-2 pr-3 text-right">
                     <MoneyValue cents={inv.paidAmount} />
@@ -91,19 +99,34 @@ export function InvoicesPanel({ card }: { card: Card }) {
                     <MoneyValue cents={emAberto(inv)} />
                   </td>
                   <td className="py-2 text-right">
-                    {inv.status !== "paid" && emAberto(inv) > 0 && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Pagar fatura ${inv.competencia}`}
-                        aria-expanded={pagando === inv.competencia}
-                        onClick={() =>
-                          setPagando((atual) => (atual === inv.competencia ? null : inv.competencia))
-                        }
-                      >
-                        Pagar
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {emAberto(inv) > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Simular fatura ${inv.competencia}`}
+                          aria-expanded={simulando === inv.competencia}
+                          onClick={() =>
+                            setSimulando((atual) => (atual === inv.competencia ? null : inv.competencia))
+                          }
+                        >
+                          Simular
+                        </Button>
+                      )}
+                      {!adicional && inv.status !== "paid" && emAberto(inv) > 0 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          aria-label={`Pagar fatura ${inv.competencia}`}
+                          aria-expanded={pagando === inv.competencia}
+                          onClick={() =>
+                            setPagando((atual) => (atual === inv.competencia ? null : inv.competencia))
+                          }
+                        >
+                          Pagar
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -112,13 +135,22 @@ export function InvoicesPanel({ card }: { card: Card }) {
         </div>
       )}
 
-      {pagando && (
+      {pagando && !adicional && (
         <PayForm
           key={pagando}
           card={card}
           invoice={invoices.find((i) => i.competencia === pagando) ?? null}
           competencia={pagando}
           onDone={() => setPagando(null)}
+        />
+      )}
+
+      {simulando && (
+        <InvoiceSimulator
+          key={simulando}
+          card={card}
+          competencia={simulando}
+          onDone={() => setSimulando(null)}
         />
       )}
 
