@@ -37,6 +37,7 @@ type Server struct {
 	perfisImportacao ServicoDePerfisImportacao
 	anexos           AnexoStore
 	lotesImportacao  ServicoDeLotesImportacao
+	historico        ServicoDeHistorico
 }
 
 // ServicoDePerfisImportacao e o contrato dos perfis de importacao de CSV (HX12-03).
@@ -276,6 +277,18 @@ func (s *Server) ComPerfisImportacao(perfis ServicoDePerfisImportacao) *Server {
 // ComLotesImportacao liga a previa/confirmacao/undo dos extratos (HX12-04).
 func (s *Server) ComLotesImportacao(lotes ServicoDeLotesImportacao) *Server {
 	s.lotesImportacao = lotes
+	return s
+}
+
+// ServicoDeHistorico e o contrato do historico mensal (HX12-07).
+type ServicoDeHistorico interface {
+	LinhaDoTempo(ctx context.Context, userID, de, ate string, contaID, cartaoID *uuid.UUID) ([]app.MesHistorico, error)
+	ResumoDoMes(ctx context.Context, userID, competencia string) (*app.ResumoMes, error)
+}
+
+// ComHistorico liga a linha do tempo e o resumo do mes. Sem ele, 501.
+func (s *Server) ComHistorico(historico ServicoDeHistorico) *Server {
+	s.historico = historico
 	return s
 }
 
