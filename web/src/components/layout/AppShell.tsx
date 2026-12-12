@@ -17,7 +17,8 @@ import {
   Upload,
   Wallet,
 } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/contexts/auth";
@@ -38,6 +39,9 @@ const NAV_ITEMS = [
   { to: "/regras", label: "Regras", mobileLabel: "Regras", icon: ListChecks, end: false },
 ] as const;
 
+// Igual ao <title> de web/index.html.
+const DEFAULT_TITLE = "hub_invest — Finanças Pessoais";
+
 const AUTOLOCK_OPTIONS = [5, 10, 15, 30, 60] as const;
 
 export function AppShell() {
@@ -45,6 +49,18 @@ export function AppShell() {
   const { theme, cycleTheme } = useTheme();
   const { autoLockMinutes, setAutoLockMinutes, lockSession } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  // WCAG 2.4.2: só o nome da tela, nunca dado do usuário.
+  useEffect(() => {
+    const item = NAV_ITEMS.find(
+      ({ to, end }) => pathname === to || (!end && pathname.startsWith(`${to}/`)),
+    );
+    document.title = `${item?.label ?? "Página não encontrada"} — hub_invest`;
+    return () => {
+      document.title = DEFAULT_TITLE;
+    };
+  }, [pathname]);
 
   const healthQuery = useQuery({
     queryKey: ["health"],

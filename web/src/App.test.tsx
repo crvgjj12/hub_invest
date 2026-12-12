@@ -178,3 +178,33 @@ describe("AppShell, Auth e rotas F02", () => {
     spy.mockRestore();
   });
 });
+
+describe("título da aba por tela (#2003)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    setApiAccessToken(null);
+  });
+
+  it.each([
+    ["/", "Resumo — hub_invest"],
+    ["/orcamento", "Orçamento — hub_invest"],
+    ["/nao-existe", "Página não encontrada — hub_invest"],
+  ])("rota %s mostra o título certo", async (rota, titulo) => {
+    mockPublicAndHealth();
+    renderWithAuth(makeAuthValue(), [rota]);
+    await waitFor(() => expect(document.title).toBe(titulo));
+  });
+
+  it("troca o título ao mudar de rota e volta ao padrão ao desmontar", async () => {
+    mockPublicAndHealth();
+    const { unmount } = renderWithAuth(makeAuthValue(), ["/"]);
+    await waitFor(() => expect(document.title).toBe("Resumo — hub_invest"));
+
+    fireEvent.click(screen.getAllByRole("link", { name: "Transações" })[0]!);
+    await waitFor(() => expect(document.title).toBe("Transações — hub_invest"));
+
+    unmount();
+    expect(document.title).toBe("hub_invest — Finanças Pessoais");
+  });
+});
