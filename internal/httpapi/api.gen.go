@@ -1443,6 +1443,249 @@ type Error struct {
 	} `json:"error"`
 }
 
+// ExportAttachment defines model for ExportAttachment.
+type ExportAttachment struct {
+	ContentType   string    `json:"contentType"`
+	CreatedAt     Timestamp `json:"createdAt"`
+	DownloadPath  string    `json:"downloadPath"`
+	Id            Uuid      `json:"id"`
+	Sha256        string    `json:"sha256"`
+	Size          int64     `json:"size"`
+	TransactionId Uuid      `json:"transactionId"`
+}
+
+// ExportBudget defines model for ExportBudget.
+type ExportBudget struct {
+	AlertedThreshold int `json:"alertedThreshold"`
+
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount     Cents `json:"amount"`
+	CategoryId Uuid  `json:"categoryId"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+	CreatedAt   Timestamp   `json:"createdAt"`
+	DeletedAt   *time.Time  `json:"deletedAt,omitempty"`
+	Id          Uuid        `json:"id"`
+	Rollover    bool        `json:"rollover"`
+	UpdatedAt   Timestamp   `json:"updatedAt"`
+}
+
+// ExportCategoryCorrection defines model for ExportCategoryCorrection.
+type ExportCategoryCorrection struct {
+	Count        int       `json:"count"`
+	Dismissed    bool      `json:"dismissed"`
+	PatternNorm  string    `json:"patternNorm"`
+	ToCategoryId Uuid      `json:"toCategoryId"`
+	UpdatedAt    Timestamp `json:"updatedAt"`
+}
+
+// ExportCategoryRule defines model for ExportCategoryRule.
+type ExportCategoryRule struct {
+	CategoryId  Uuid      `json:"categoryId"`
+	CreatedAt   Timestamp `json:"createdAt"`
+	Id          Uuid      `json:"id"`
+	PatternNorm string    `json:"patternNorm"`
+}
+
+// ExportCostCenter defines model for ExportCostCenter.
+type ExportCostCenter struct {
+	CreatedAt Timestamp  `json:"createdAt"`
+	DeletedAt *time.Time `json:"deletedAt,omitempty"`
+	Id        Uuid       `json:"id"`
+	Name      string     `json:"name"`
+	UpdatedAt Timestamp  `json:"updatedAt"`
+}
+
+// ExportGoal defines model for ExportGoal.
+type ExportGoal struct {
+	AccountId *openapi_types.UUID `json:"accountId,omitempty"`
+	CreatedAt Timestamp           `json:"createdAt"`
+
+	// CurrentAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	CurrentAmount     Cents               `json:"currentAmount"`
+	Deadline          *openapi_types.Date `json:"deadline,omitempty"`
+	DeletedAt         *time.Time          `json:"deletedAt,omitempty"`
+	EmergencyMonths   *int                `json:"emergencyMonths,omitempty"`
+	Id                Uuid                `json:"id"`
+	Kind              string              `json:"kind"`
+	Name              string              `json:"name"`
+	RoundingStepCents int                 `json:"roundingStepCents"`
+
+	// TargetAmount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TargetAmount Cents     `json:"targetAmount"`
+	UpdatedAt    Timestamp `json:"updatedAt"`
+}
+
+// ExportGoalContribution defines model for ExportGoalContribution.
+type ExportGoalContribution struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount    Cents     `json:"amount"`
+	CreatedAt Timestamp `json:"createdAt"`
+	GoalId    Uuid      `json:"goalId"`
+	Id        Uuid      `json:"id"`
+	Kind      string    `json:"kind"`
+	Note      *string   `json:"note,omitempty"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn Data `json:"occurredOn"`
+}
+
+// ExportImportBatch defines model for ExportImportBatch.
+type ExportImportBatch struct {
+	AccountId     *openapi_types.UUID `json:"accountId,omitempty"`
+	CardId        *openapi_types.UUID `json:"cardId,omitempty"`
+	CreatedAt     Timestamp           `json:"createdAt"`
+	FileName      *string             `json:"fileName,omitempty"`
+	Format        string              `json:"format"`
+	Id            Uuid                `json:"id"`
+	ImportedCount int                 `json:"importedCount"`
+	PeriodEnd     *openapi_types.Date `json:"periodEnd,omitempty"`
+	PeriodStart   *openapi_types.Date `json:"periodStart,omitempty"`
+	SkippedCount  int                 `json:"skippedCount"`
+	TargetKind    string              `json:"targetKind"`
+	UndoneAt      *time.Time          `json:"undoneAt,omitempty"`
+}
+
+// ExportImportProfile defines model for ExportImportProfile.
+type ExportImportProfile struct {
+	AmountColumn      *string    `json:"amountColumn,omitempty"`
+	CreatedAt         Timestamp  `json:"createdAt"`
+	CreditColumn      *string    `json:"creditColumn,omitempty"`
+	DateColumn        *string    `json:"dateColumn,omitempty"`
+	DateFormat        *string    `json:"dateFormat,omitempty"`
+	DebitColumn       *string    `json:"debitColumn,omitempty"`
+	DecimalSep        string     `json:"decimalSep"`
+	DeletedAt         *time.Time `json:"deletedAt,omitempty"`
+	Delimiter         string     `json:"delimiter"`
+	DescriptionColumn *string    `json:"descriptionColumn,omitempty"`
+	Encoding          string     `json:"encoding"`
+	Id                Uuid       `json:"id"`
+	Name              string     `json:"name"`
+	SkipRows          int        `json:"skipRows"`
+	UpdatedAt         Timestamp  `json:"updatedAt"`
+}
+
+// ExportImportedItem defines model for ExportImportedItem.
+type ExportImportedItem struct {
+	BatchId       *openapi_types.UUID `json:"batchId,omitempty"`
+	CreatedAt     Timestamp           `json:"createdAt"`
+	Id            Uuid                `json:"id"`
+	Origem        string              `json:"origem"`
+	TransactionId *openapi_types.UUID `json:"transactionId,omitempty"`
+}
+
+// ExportInstallmentPlan defines model for ExportInstallmentPlan.
+type ExportInstallmentPlan struct {
+	CardId      Uuid                `json:"cardId"`
+	CategoryId  *openapi_types.UUID `json:"categoryId,omitempty"`
+	Count       int                 `json:"count"`
+	CreatedAt   Timestamp           `json:"createdAt"`
+	DeletedAt   *time.Time          `json:"deletedAt,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Id          Uuid                `json:"id"`
+	StartNumber int                 `json:"startNumber"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total     Cents     `json:"total"`
+	UpdatedAt Timestamp `json:"updatedAt"`
+}
+
+// ExportInvoice defines model for ExportInvoice.
+type ExportInvoice struct {
+	CardId Uuid `json:"cardId"`
+
+	// ClosingDate Data no formato `YYYY-MM-DD`.
+	ClosingDate Data `json:"closingDate"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+	CreatedAt   Timestamp   `json:"createdAt"`
+
+	// DueDate Data no formato `YYYY-MM-DD`.
+	DueDate   Data      `json:"dueDate"`
+	Id        Uuid      `json:"id"`
+	Status    string    `json:"status"`
+	UpdatedAt Timestamp `json:"updatedAt"`
+}
+
+// ExportRecurrenceCharges defines model for ExportRecurrenceCharges.
+type ExportRecurrenceCharges struct {
+	InterestMonthBp int  `json:"interestMonthBp"`
+	LateFeeBp       int  `json:"lateFeeBp"`
+	RecurrenceId    Uuid `json:"recurrenceId"`
+}
+
+// ExportSeasonalExpense defines model for ExportSeasonalExpense.
+type ExportSeasonalExpense struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount     Cents      `json:"amount"`
+	CategoryId Uuid       `json:"categoryId"`
+	CreatedAt  Timestamp  `json:"createdAt"`
+	DeletedAt  *time.Time `json:"deletedAt,omitempty"`
+	Id         Uuid       `json:"id"`
+
+	// Inicio Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Inicio    Competencia `json:"inicio"`
+	Name      string      `json:"name"`
+	UpdatedAt Timestamp   `json:"updatedAt"`
+
+	// Vencimento Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Vencimento Competencia `json:"vencimento"`
+}
+
+// ExportTag defines model for ExportTag.
+type ExportTag struct {
+	CreatedAt Timestamp `json:"createdAt"`
+	Id        Uuid      `json:"id"`
+	Name      string    `json:"name"`
+}
+
+// ExportTransactionBilling defines model for ExportTransactionBilling.
+type ExportTransactionBilling struct {
+	InterestMonthBp int `json:"interestMonthBp"`
+
+	// LateCharges Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	LateCharges   Cents               `json:"lateCharges"`
+	LateFeeBp     int                 `json:"lateFeeBp"`
+	PaidOn        *openapi_types.Date `json:"paidOn,omitempty"`
+	ScheduledFor  *openapi_types.Date `json:"scheduledFor,omitempty"`
+	TransactionId Uuid                `json:"transactionId"`
+}
+
+// ExportTransactionSplit defines model for ExportTransactionSplit.
+type ExportTransactionSplit struct {
+	// Amount Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Amount        Cents     `json:"amount"`
+	CategoryId    Uuid      `json:"categoryId"`
+	CreatedAt     Timestamp `json:"createdAt"`
+	Id            Uuid      `json:"id"`
+	TransactionId Uuid      `json:"transactionId"`
+}
+
+// ExportTransactionTag defines model for ExportTransactionTag.
+type ExportTransactionTag struct {
+	CreatedAt     Timestamp `json:"createdAt"`
+	TagId         Uuid      `json:"tagId"`
+	TransactionId Uuid      `json:"transactionId"`
+}
+
 // GoalAllocation defines model for GoalAllocation.
 type GoalAllocation struct {
 	GoalId Uuid   `json:"goalId"`
@@ -2085,6 +2328,8 @@ type PreviewLine struct {
 
 // PublicConfig defines model for PublicConfig.
 type PublicConfig struct {
+	// LoginRemoval true quando o servidor também apaga o usuário de login.
+	LoginRemoval    *bool  `json:"loginRemoval,omitempty"`
 	SupabaseAnonKey string `json:"supabaseAnonKey"`
 	SupabaseUrl     string `json:"supabaseUrl"`
 }
@@ -2435,15 +2680,35 @@ type TransactionUpdate struct {
 }
 
 // UserDataExport Exportação completa. Contém dado pessoal: é texto aberto e deve ser
-// apagado depois de usado.
+// apagado depois de usado. Lista ausente = ainda não exportada. Itens com
+// `deletedAt` estão na lixeira, mas ainda guardados. Anexos vão como
+// metadado + `downloadPath`.
 type UserDataExport struct {
-	Accounts     []Account     `json:"accounts"`
-	Cards        []Card        `json:"cards"`
-	Categories   []Category    `json:"categories"`
-	ExportedAt   Timestamp     `json:"exportedAt"`
-	Recurrences  []Recurrence  `json:"recurrences"`
-	Transactions []Transaction `json:"transactions"`
-	Version      string        `json:"version"`
+	Accounts            []Account                   `json:"accounts"`
+	Attachments         *[]ExportAttachment         `json:"attachments,omitempty"`
+	Budgets             *[]ExportBudget             `json:"budgets,omitempty"`
+	Cards               []Card                      `json:"cards"`
+	Categories          []Category                  `json:"categories"`
+	CategoryCorrections *[]ExportCategoryCorrection `json:"categoryCorrections,omitempty"`
+	CategoryRules       *[]ExportCategoryRule       `json:"categoryRules,omitempty"`
+	CostCenters         *[]ExportCostCenter         `json:"costCenters,omitempty"`
+	ExportedAt          Timestamp                   `json:"exportedAt"`
+	GoalContributions   *[]ExportGoalContribution   `json:"goalContributions,omitempty"`
+	Goals               *[]ExportGoal               `json:"goals,omitempty"`
+	ImportBatches       *[]ExportImportBatch        `json:"importBatches,omitempty"`
+	ImportProfiles      *[]ExportImportProfile      `json:"importProfiles,omitempty"`
+	ImportedItems       *[]ExportImportedItem       `json:"importedItems,omitempty"`
+	InstallmentPlans    *[]ExportInstallmentPlan    `json:"installmentPlans,omitempty"`
+	Invoices            *[]ExportInvoice            `json:"invoices,omitempty"`
+	RecurrenceCharges   *[]ExportRecurrenceCharges  `json:"recurrenceCharges,omitempty"`
+	Recurrences         []Recurrence                `json:"recurrences"`
+	SeasonalExpenses    *[]ExportSeasonalExpense    `json:"seasonalExpenses,omitempty"`
+	Tags                *[]ExportTag                `json:"tags,omitempty"`
+	TransactionBilling  *[]ExportTransactionBilling `json:"transactionBilling,omitempty"`
+	TransactionSplits   *[]ExportTransactionSplit   `json:"transactionSplits,omitempty"`
+	TransactionTags     *[]ExportTransactionTag     `json:"transactionTags,omitempty"`
+	Transactions        []Transaction               `json:"transactions"`
+	Version             string                      `json:"version"`
 }
 
 // Uuid defines model for Uuid.

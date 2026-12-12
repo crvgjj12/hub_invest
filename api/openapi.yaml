@@ -2113,6 +2113,9 @@ components:
           format: uri
         supabaseAnonKey:
           type: string
+        loginRemoval:
+          type: boolean
+          description: true quando o servidor também apaga o usuário de login.
 
     Error:
       type: object
@@ -3611,7 +3614,9 @@ components:
       required: [version, exportedAt, accounts, categories, transactions, cards, recurrences]
       description: |
         Exportação completa. Contém dado pessoal: é texto aberto e deve ser
-        apagado depois de usado.
+        apagado depois de usado. Lista ausente = ainda não exportada. Itens com
+        `deletedAt` estão na lixeira, mas ainda guardados. Anexos vão como
+        metadado + `downloadPath`.
       properties:
         version:
           type: string
@@ -3637,6 +3642,461 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Recurrence"
+        budgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportBudget"
+        seasonalExpenses:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportSeasonalExpense"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportGoal"
+        goalContributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportGoalContribution"
+        invoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportInvoice"
+        installmentPlans:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportInstallmentPlan"
+        transactionBilling:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTransactionBilling"
+        recurrenceCharges:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportRecurrenceCharges"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTag"
+        transactionTags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTransactionTag"
+        transactionSplits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTransactionSplit"
+        costCenters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportCostCenter"
+        categoryRules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportCategoryRule"
+        categoryCorrections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportCategoryCorrection"
+        importBatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportImportBatch"
+        importProfiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportImportProfile"
+        importedItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportImportedItem"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportAttachment"
+
+    ExportBudget:
+      type: object
+      additionalProperties: false
+      required: [id, categoryId, competencia, amount, rollover, alertedThreshold, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        amount:
+          $ref: "#/components/schemas/Cents"
+        rollover:
+          type: boolean
+        alertedThreshold:
+          type: integer
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportSeasonalExpense:
+      type: object
+      additionalProperties: false
+      required: [id, categoryId, name, amount, inicio, vencimento, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        amount:
+          $ref: "#/components/schemas/Cents"
+        inicio:
+          $ref: "#/components/schemas/Competencia"
+        vencimento:
+          $ref: "#/components/schemas/Competencia"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportGoal:
+      type: object
+      additionalProperties: false
+      required: [id, kind, name, targetAmount, currentAmount, roundingStepCents, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        accountId:
+          type: [string, "null"]
+          format: uuid
+        kind:
+          type: string
+        name:
+          type: string
+        targetAmount:
+          $ref: "#/components/schemas/Cents"
+        currentAmount:
+          $ref: "#/components/schemas/Cents"
+        deadline:
+          type: [string, "null"]
+          format: date
+        emergencyMonths:
+          type: [integer, "null"]
+        roundingStepCents:
+          type: integer
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportGoalContribution:
+      type: object
+      additionalProperties: false
+      required: [id, goalId, kind, amount, occurredOn, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        goalId:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          type: string
+        amount:
+          $ref: "#/components/schemas/Cents"
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        note:
+          type: [string, "null"]
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportInvoice:
+      type: object
+      additionalProperties: false
+      required: [id, cardId, competencia, status, closingDate, dueDate, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        status:
+          type: string
+        closingDate:
+          $ref: "#/components/schemas/Data"
+        dueDate:
+          $ref: "#/components/schemas/Data"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportInstallmentPlan:
+      type: object
+      additionalProperties: false
+      required: [id, cardId, total, count, startNumber, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          type: [string, "null"]
+          format: uuid
+        total:
+          $ref: "#/components/schemas/Cents"
+        count:
+          type: integer
+        startNumber:
+          type: integer
+        description:
+          type: [string, "null"]
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportTransactionBilling:
+      type: object
+      additionalProperties: false
+      required: [transactionId, lateFeeBp, interestMonthBp, lateCharges]
+      properties:
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        paidOn:
+          type: [string, "null"]
+          format: date
+        scheduledFor:
+          type: [string, "null"]
+          format: date
+        lateFeeBp:
+          type: integer
+        interestMonthBp:
+          type: integer
+        lateCharges:
+          $ref: "#/components/schemas/Cents"
+
+    ExportRecurrenceCharges:
+      type: object
+      additionalProperties: false
+      required: [recurrenceId, lateFeeBp, interestMonthBp]
+      properties:
+        recurrenceId:
+          $ref: "#/components/schemas/Uuid"
+        lateFeeBp:
+          type: integer
+        interestMonthBp:
+          type: integer
+
+    ExportTag:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportTransactionTag:
+      type: object
+      additionalProperties: false
+      required: [transactionId, tagId, createdAt]
+      properties:
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        tagId:
+          $ref: "#/components/schemas/Uuid"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportTransactionSplit:
+      type: object
+      additionalProperties: false
+      required: [id, transactionId, categoryId, amount, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        amount:
+          $ref: "#/components/schemas/Cents"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportCostCenter:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportCategoryRule:
+      type: object
+      additionalProperties: false
+      required: [id, patternNorm, categoryId, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        patternNorm:
+          type: string
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportCategoryCorrection:
+      type: object
+      additionalProperties: false
+      required: [patternNorm, toCategoryId, count, dismissed, updatedAt]
+      properties:
+        patternNorm:
+          type: string
+        toCategoryId:
+          $ref: "#/components/schemas/Uuid"
+        count:
+          type: integer
+        dismissed:
+          type: boolean
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportImportBatch:
+      type: object
+      additionalProperties: false
+      required: [id, targetKind, format, importedCount, skippedCount, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        targetKind:
+          type: string
+        accountId:
+          type: [string, "null"]
+          format: uuid
+        cardId:
+          type: [string, "null"]
+          format: uuid
+        format:
+          type: string
+        fileName:
+          type: [string, "null"]
+        periodStart:
+          type: [string, "null"]
+          format: date
+        periodEnd:
+          type: [string, "null"]
+          format: date
+        importedCount:
+          type: integer
+        skippedCount:
+          type: integer
+        undoneAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportImportProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, delimiter, encoding, decimalSep, skipRows, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        delimiter:
+          type: string
+        encoding:
+          type: string
+        dateFormat:
+          type: [string, "null"]
+        decimalSep:
+          type: string
+        dateColumn:
+          type: [string, "null"]
+        descriptionColumn:
+          type: [string, "null"]
+        amountColumn:
+          type: [string, "null"]
+        debitColumn:
+          type: [string, "null"]
+        creditColumn:
+          type: [string, "null"]
+        skipRows:
+          type: integer
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    ExportImportedItem:
+      type: object
+      additionalProperties: false
+      required: [id, origem, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        origem:
+          type: string
+        transactionId:
+          type: [string, "null"]
+          format: uuid
+        batchId:
+          type: [string, "null"]
+          format: uuid
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportAttachment:
+      type: object
+      additionalProperties: false
+      required: [id, transactionId, contentType, size, sha256, downloadPath, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        contentType:
+          type: string
+        size:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+        downloadPath:
+          type: string
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
 
     DeleteUserDataRequest:
       type: object

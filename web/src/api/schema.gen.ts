@@ -1352,6 +1352,8 @@ export interface components {
             /** Format: uri */
             supabaseUrl: string;
             supabaseAnonKey: string;
+            /** @description true quando o servidor também apaga o usuário de login. */
+            loginRemoval?: boolean;
         };
         Error: {
             error: {
@@ -2012,7 +2014,9 @@ export interface components {
         };
         /**
          * @description Exportação completa. Contém dado pessoal: é texto aberto e deve ser
-         *     apagado depois de usado.
+         *     apagado depois de usado. Lista ausente = ainda não exportada. Itens com
+         *     `deletedAt` estão na lixeira, mas ainda guardados. Anexos vão como
+         *     metadado + `downloadPath`.
          */
         UserDataExport: {
             version: string;
@@ -2022,6 +2026,207 @@ export interface components {
             transactions: components["schemas"]["Transaction"][];
             cards: components["schemas"]["Card"][];
             recurrences: components["schemas"]["Recurrence"][];
+            budgets?: components["schemas"]["ExportBudget"][];
+            seasonalExpenses?: components["schemas"]["ExportSeasonalExpense"][];
+            goals?: components["schemas"]["ExportGoal"][];
+            goalContributions?: components["schemas"]["ExportGoalContribution"][];
+            invoices?: components["schemas"]["ExportInvoice"][];
+            installmentPlans?: components["schemas"]["ExportInstallmentPlan"][];
+            transactionBilling?: components["schemas"]["ExportTransactionBilling"][];
+            recurrenceCharges?: components["schemas"]["ExportRecurrenceCharges"][];
+            tags?: components["schemas"]["ExportTag"][];
+            transactionTags?: components["schemas"]["ExportTransactionTag"][];
+            transactionSplits?: components["schemas"]["ExportTransactionSplit"][];
+            costCenters?: components["schemas"]["ExportCostCenter"][];
+            categoryRules?: components["schemas"]["ExportCategoryRule"][];
+            categoryCorrections?: components["schemas"]["ExportCategoryCorrection"][];
+            importBatches?: components["schemas"]["ExportImportBatch"][];
+            importProfiles?: components["schemas"]["ExportImportProfile"][];
+            importedItems?: components["schemas"]["ExportImportedItem"][];
+            attachments?: components["schemas"]["ExportAttachment"][];
+        };
+        ExportBudget: {
+            id: components["schemas"]["Uuid"];
+            categoryId: components["schemas"]["Uuid"];
+            competencia: components["schemas"]["Competencia"];
+            amount: components["schemas"]["Cents"];
+            rollover: boolean;
+            alertedThreshold: number;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportSeasonalExpense: {
+            id: components["schemas"]["Uuid"];
+            categoryId: components["schemas"]["Uuid"];
+            name: string;
+            amount: components["schemas"]["Cents"];
+            inicio: components["schemas"]["Competencia"];
+            vencimento: components["schemas"]["Competencia"];
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportGoal: {
+            id: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            accountId?: string | null;
+            kind: string;
+            name: string;
+            targetAmount: components["schemas"]["Cents"];
+            currentAmount: components["schemas"]["Cents"];
+            /** Format: date */
+            deadline?: string | null;
+            emergencyMonths?: number | null;
+            roundingStepCents: number;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportGoalContribution: {
+            id: components["schemas"]["Uuid"];
+            goalId: components["schemas"]["Uuid"];
+            kind: string;
+            amount: components["schemas"]["Cents"];
+            occurredOn: components["schemas"]["Data"];
+            note?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportInvoice: {
+            id: components["schemas"]["Uuid"];
+            cardId: components["schemas"]["Uuid"];
+            competencia: components["schemas"]["Competencia"];
+            status: string;
+            closingDate: components["schemas"]["Data"];
+            dueDate: components["schemas"]["Data"];
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        ExportInstallmentPlan: {
+            id: components["schemas"]["Uuid"];
+            cardId: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            categoryId?: string | null;
+            total: components["schemas"]["Cents"];
+            count: number;
+            startNumber: number;
+            description?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportTransactionBilling: {
+            transactionId: components["schemas"]["Uuid"];
+            /** Format: date */
+            paidOn?: string | null;
+            /** Format: date */
+            scheduledFor?: string | null;
+            lateFeeBp: number;
+            interestMonthBp: number;
+            lateCharges: components["schemas"]["Cents"];
+        };
+        ExportRecurrenceCharges: {
+            recurrenceId: components["schemas"]["Uuid"];
+            lateFeeBp: number;
+            interestMonthBp: number;
+        };
+        ExportTag: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportTransactionTag: {
+            transactionId: components["schemas"]["Uuid"];
+            tagId: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportTransactionSplit: {
+            id: components["schemas"]["Uuid"];
+            transactionId: components["schemas"]["Uuid"];
+            categoryId: components["schemas"]["Uuid"];
+            amount: components["schemas"]["Cents"];
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportCostCenter: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportCategoryRule: {
+            id: components["schemas"]["Uuid"];
+            patternNorm: string;
+            categoryId: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportCategoryCorrection: {
+            patternNorm: string;
+            toCategoryId: components["schemas"]["Uuid"];
+            count: number;
+            dismissed: boolean;
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        ExportImportBatch: {
+            id: components["schemas"]["Uuid"];
+            targetKind: string;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            cardId?: string | null;
+            format: string;
+            fileName?: string | null;
+            /** Format: date */
+            periodStart?: string | null;
+            /** Format: date */
+            periodEnd?: string | null;
+            importedCount: number;
+            skippedCount: number;
+            /** Format: date-time */
+            undoneAt?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportImportProfile: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            delimiter: string;
+            encoding: string;
+            dateFormat?: string | null;
+            decimalSep: string;
+            dateColumn?: string | null;
+            descriptionColumn?: string | null;
+            amountColumn?: string | null;
+            debitColumn?: string | null;
+            creditColumn?: string | null;
+            skipRows: number;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            deletedAt?: string | null;
+        };
+        ExportImportedItem: {
+            id: components["schemas"]["Uuid"];
+            origem: string;
+            /** Format: uuid */
+            transactionId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            createdAt: components["schemas"]["Timestamp"];
+        };
+        ExportAttachment: {
+            id: components["schemas"]["Uuid"];
+            transactionId: components["schemas"]["Uuid"];
+            contentType: string;
+            /** Format: int64 */
+            size: number;
+            sha256: string;
+            downloadPath: string;
+            createdAt: components["schemas"]["Timestamp"];
         };
         DeleteUserDataRequest: {
             /**

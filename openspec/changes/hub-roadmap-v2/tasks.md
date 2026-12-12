@@ -20,7 +20,16 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] B10 dashboard (API + tela) · B09 parcelamentos (API + tela) · Gate
 
 ## Fase 3 — Privacidade e banco real
-- [ ] #137 LGPD export/delete + `auth.users` · #101 b08-supabase-endurecimento · validação no Supabase real · Gate
+- [x] H13 (backend) LGPD - contrato do export completo (18 listas novas) · fila #1910
+- [ ] H14 (backend) LGPD - export: corrigir o que ja existe e teste-guarda por coluna · fila #1911
+- [ ] H15 (backend) LGPD - export: metas, aportes, faturas e parcelamentos · fila #1912
+- [ ] H16 (backend) LGPD - export: tags, divisoes, centros de custo e regras · fila #1913
+- [ ] H17 (backend) LGPD - export: importacoes, anexos e versao 2 · fila #1914
+- [ ] H18 (frontend) LGPD - tela /privacidade: baixar meus dados · fila #1915
+- [ ] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917
+- [ ] H20 (backend) LGPD - apagar tambem o login (auth.users) pelo servidor (D39) · fila #1916
+- [ ] H21 (backend) b08 - fechar checklist, corrigir README e roteiro do banco real · fila #1918
+- [ ] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919
 
 ## Fase 4 — Sair da planilha
 - [ ] B11–B13 importação do legado com prévia e desfazer · Gate
