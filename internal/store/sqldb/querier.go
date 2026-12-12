@@ -317,6 +317,7 @@ type Querier interface {
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
+	// Anexo de lancamento excluido nao e mais acessivel, entao nao conta na cota.
 	SomaBytesDoUsuario(ctx context.Context) (int64, error)
 	// Quanto ja foi estornado de uma transacao. Usado para impedir que a soma dos
 	// estornos passe do valor original.
@@ -328,6 +329,10 @@ type Querier interface {
 	// Total por tipo numa competência. Uma consulta só: o dashboard não faz uma
 	// consulta por categoria.
 	SumByCompetencia(ctx context.Context, arg SumByCompetenciaParams) ([]SumByCompetenciaRow, error)
+	// Serializa os uploads do mesmo usuario ate o fim da transacao: sem isto, em
+	// READ COMMITTED, uploads simultaneos contam antes uns dos outros gravarem e
+	// furam o limite por lancamento e a cota.
+	TravarAnexosDoUsuario(ctx context.Context, userID string) error
 	// Desfazer e idempotente: so marca o lote ainda nao desfeito.
 	UndoImportBatch(ctx context.Context, id uuid.UUID) (int64, error)
 	// Idempotente: zera mesmo que já esteja nulo (0 ou 1 linha não é erro).

@@ -167,14 +167,29 @@ func (q *Queries) ListarAnexos(ctx context.Context, transactionID uuid.UUID) ([]
 }
 
 const somaBytesDoUsuario = `-- name: SomaBytesDoUsuario :one
-select coalesce(sum(size_bytes), 0)::bigint as total
-from app.transaction_attachments
+select coalesce(sum(a.size_bytes), 0)::bigint as total
+from app.transaction_attachments a
+join app.transactions t on t.id = a.transaction_id
+where t.deleted_at is null
 `
 
 // Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
+// Anexo de lancamento excluido nao e mais acessivel, entao nao conta na cota.
 func (q *Queries) SomaBytesDoUsuario(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, somaBytesDoUsuario)
 	var total int64
 	err := row.Scan(&total)
 	return total, err
+}
+
+const travarAnexosDoUsuario = `-- name: TravarAnexosDoUsuario :exec
+select pg_advisory_xact_lock(hashtext('app.transaction_attachments'), hashtext($1::text))
+`
+
+// Serializa os uploads do mesmo usuario ate o fim da transacao: sem isto, em
+// READ COMMITTED, uploads simultaneos contam antes uns dos outros gravarem e
+// furam o limite por lancamento e a cota.
+func (q *Queries) TravarAnexosDoUsuario(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, travarAnexosDoUsuario, userID)
+	return err
 }

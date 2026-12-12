@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/textproto"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -333,5 +334,99 @@ func TestAnexosLimitesETipoPorBytes(t *testing.T) {
 	h.ServeHTTP(rec, reqList)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("list apos excluir lancamento = %d; esperado 404", rec.Code)
+	}
+}
+
+// uploadsSimultaneos dispara um upload por URL, todos liberados ao mesmo tempo,
+// e devolve quantas respostas houve de cada status.
+func uploadsSimultaneos(t *testing.T, h http.Handler, token string, urls []string, conteudo []byte) map[int]int {
+	t.Helper()
+	reqs := make([]*http.Request, len(urls))
+	for i, u := range urls {
+		reqs[i] = reqMultipartAnexo(t, u, token, "c.pdf", "application/pdf", conteudo)
+	}
+	largada := make(chan struct{})
+	codigos := make(chan int, len(reqs))
+	for _, req := range reqs {
+		go func() {
+			<-largada
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			codigos <- rec.Code
+		}()
+	}
+	close(largada)
+	total := map[int]int{}
+	for range reqs {
+		total[<-codigos]++
+	}
+	return total
+}
+
+func TestAnexosConcorrenciaECota(t *testing.T) {
+	ctx := context.Background()
+	pool := subirPostgresAnexo(t, ctx)
+	amb := novoAmbienteAuthLog(t)
+	tokenA := amb.token(t, anexoUserA, "aal2", time.Now())
+	srv := httpapi.New().ComAnexos(httpapi.NovoPostgresAnexoStore(pool))
+	h := httpapi.NewHandler(srv, httpapi.Opcoes{Auth: amb.cfg(t, true)})
+
+	novaURL := func() (uuid.UUID, string) {
+		id := criarTransacaoTeste(t, ctx, pool, anexoUserA)
+		return id, "http://127.0.0.1/api/v1/transactions/" + id.String() + "/attachments"
+	}
+	cheio := make([]byte, domain.MaxAnexoBytes)
+	copy(cheio, []byte("%PDF-1.4"))
+
+	// 8 uploads simultâneos no mesmo lançamento: só 3 entram.
+	primeiroID, primeiro := novaURL()
+	mesma := make([]string, 8)
+	for i := range mesma {
+		mesma[i] = primeiro
+	}
+	got := uploadsSimultaneos(t, h, tokenA, mesma, cheio)
+	if got[http.StatusCreated] != 3 || got[http.StatusUnprocessableEntity] != 5 {
+		t.Fatalf("mesmo lancamento = %v; esperado 3x201 e 5x422", got)
+	}
+
+	// Completa 45 MB (9 arquivos de 5 MB).
+	for range 2 {
+		_, u := novaURL()
+		for range 3 {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, reqMultipartAnexo(t, u, tokenA, "c.pdf", "application/pdf", cheio))
+			if rec.Code != http.StatusCreated {
+				t.Fatalf("semear cota = %d; esperado 201", rec.Code)
+			}
+		}
+	}
+
+	// Sobra 5 MB: 8 uploads simultâneos em lançamentos distintos, só 1 entra.
+	distintas := make([]string, 8)
+	for i := range distintas {
+		_, distintas[i] = novaURL()
+	}
+	got = uploadsSimultaneos(t, h, tokenA, distintas, cheio)
+	if got[http.StatusCreated] != 1 || got[http.StatusUnprocessableEntity] != 7 {
+		t.Fatalf("cota concorrente = %v; esperado 1x201 e 7x422", got)
+	}
+
+	// Exatamente 50 MB usados: qualquer byte a mais é recusado pela cota.
+	_, extra := novaURL()
+	pdf := []byte("%PDF-1.4\n%%EOF")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqMultipartAnexo(t, extra, tokenA, "c.pdf", "application/pdf", pdf))
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "cota_anexos") {
+		t.Fatalf("acima de 50MB = %d %s; esperado 422 cota_anexos", rec.Code, rec.Body.String())
+	}
+
+	// Lançamento excluído libera a cota dos anexos dele.
+	if err := app.NovoTransacoesService(pool).ExcluirTransacao(ctx, anexoUserA, primeiroID); err != nil {
+		t.Fatalf("excluir transacao: %v", err)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqMultipartAnexo(t, extra, tokenA, "c.pdf", "application/pdf", pdf))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("apos excluir lancamento = %d %s; esperado 201", rec.Code, rec.Body.String())
 	}
 }

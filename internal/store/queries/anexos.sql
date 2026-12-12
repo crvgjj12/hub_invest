@@ -17,10 +17,19 @@ select id, user_id, transaction_id, mime, size_bytes, sha256, content, created_a
 from app.transaction_attachments
 where id = sqlc.arg('id');
 
+-- name: TravarAnexosDoUsuario :exec
+-- Serializa os uploads do mesmo usuario ate o fim da transacao: sem isto, em
+-- READ COMMITTED, uploads simultaneos contam antes uns dos outros gravarem e
+-- furam o limite por lancamento e a cota.
+select pg_advisory_xact_lock(hashtext('app.transaction_attachments'), hashtext(sqlc.arg('user_id')::text));
+
 -- name: SomaBytesDoUsuario :one
 -- Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
-select coalesce(sum(size_bytes), 0)::bigint as total
-from app.transaction_attachments;
+-- Anexo de lancamento excluido nao e mais acessivel, entao nao conta na cota.
+select coalesce(sum(a.size_bytes), 0)::bigint as total
+from app.transaction_attachments a
+join app.transactions t on t.id = a.transaction_id
+where t.deleted_at is null;
 
 -- name: ContarAnexosDoLancamento :one
 -- Maximo de 3 por lancamento: o limite e checado no servico.

@@ -103,6 +103,10 @@ func (p *PostgresAnexoStore) Salvar(ctx context.Context, userID string, txID uui
 	var saida AnexoMeta
 	err = store.WithUser(ctx, p.pool, userID, func(tx pgx.Tx) error {
 		q := sqldb.New(tx)
+		// Antes de qualquer leitura de limite; o lock cai no commit/rollback.
+		if err := q.TravarAnexosDoUsuario(ctx, uid.String()); err != nil {
+			return err
+		}
 		if _, err := q.GetTransaction(ctx, txID); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return app.ErrNaoEncontrado
