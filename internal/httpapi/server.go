@@ -35,6 +35,7 @@ type Server struct {
 	regrasCategoria  ServicoDeRegrasCategoria
 	centros          ServicoDeCentros
 	perfisImportacao ServicoDePerfisImportacao
+	anexos           AnexoStore
 }
 
 // ServicoDePerfisImportacao e o contrato dos perfis de importacao de CSV (HX12-03).
@@ -223,6 +224,12 @@ func (s *Server) ComMetas(metas ServicoDeMetas) *Server {
 // orçamento respondem 501.
 func (s *Server) ComOrcamento(orcamento ServicoDeOrcamento) *Server {
 	s.orcamento = orcamento
+	return s
+}
+
+// ComAnexos anexa o store de anexos de comprovante (HX1-06).
+func (s *Server) ComAnexos(anexos AnexoStore) *Server {
+	s.anexos = anexos
 	return s
 }
 

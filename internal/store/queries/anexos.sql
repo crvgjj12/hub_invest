@@ -27,3 +27,12 @@ from app.transaction_attachments;
 select count(*)::bigint as total
 from app.transaction_attachments
 where transaction_id = sqlc.arg('transaction_id');
+
+-- name: InserirAnexo :one
+insert into app.transaction_attachments (user_id, transaction_id, mime, size_bytes, sha256, content)
+values (sqlc.arg('user_id'), sqlc.arg('transaction_id'), sqlc.arg('mime'), sqlc.arg('size_bytes'), sqlc.arg('sha256'), sqlc.arg('content'))
+returning id, user_id, transaction_id, mime, size_bytes, sha256, created_at;
+
+-- name: ApagarAnexo :execrows
+delete from app.transaction_attachments
+where id = sqlc.arg('id') and transaction_id = sqlc.arg('transaction_id');

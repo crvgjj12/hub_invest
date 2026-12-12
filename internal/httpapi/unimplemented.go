@@ -66,19 +66,3 @@ func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, compete
 // regras_categoria_handlers.go (HX2-04).
 
 // HX1 (lançamentos+): contrato da HX1-00; comportamento nas HX1-01..06.
-
-func (s *Server) ListTransactionAttachments(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) UploadTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
-func (s *Server) GetTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId) {
-	notImplemented(w)
-}
-
-func (s *Server) DeleteTransactionAttachment(w http.ResponseWriter, r *http.Request, id Id, attId AttachmentId) {
-	notImplemented(w)
-}

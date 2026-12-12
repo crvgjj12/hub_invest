@@ -106,7 +106,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX1-03 (backend) anexos - migration no Postgres (D116), RLS e cota
 - [ ] HX1-04 (backend) lançamentos+ - serviço e API de obs, tags, divisão, centros, necessidade
 - [x] HX1-05 (backend) lançamentos+ - edição e exclusão em lote atômica
-- [ ] HX1-06 (backend) anexos - enviar, listar, baixar e apagar
+- [x] HX1-06 (backend) anexos - enviar, listar, baixar e apagar
 - [x] HX1-07 (frontend) lançamentos+ - formulário com campos novos e aviso de duplicado
 - [x] HX1-08 (frontend) lançamentos+ - lista com seleção em lote e anexos
 - [ ] HX1-09 (revisao) gate do épico Lançamentos+ (HX1, fila #823)

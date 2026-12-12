@@ -24,6 +24,7 @@ type Querier interface {
 	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
 	// mês da competência (28/29 em fevereiro, 30 em abril).
 	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
+	ApagarAnexo(ctx context.Context, arg ApagarAnexoParams) (int64, error)
 	// DELETE do contrato e arquivamento, nao apagar: as transacoes antigas
 	// continuam apontando para o centro.
 	ArchiveCostCenter(ctx context.Context, id uuid.UUID) (int64, error)
@@ -145,6 +146,7 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
+	InserirAnexo(ctx context.Context, arg InserirAnexoParams) (InserirAnexoRow, error)
 	// Geração idempotente: o índice único (user_id, recurrence_id, competencia)
 	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.
 	InserirOcorrencia(ctx context.Context, arg InserirOcorrenciaParams) (int64, error)

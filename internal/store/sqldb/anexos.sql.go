@@ -12,6 +12,24 @@ import (
 	"github.com/google/uuid"
 )
 
+const apagarAnexo = `-- name: ApagarAnexo :execrows
+delete from app.transaction_attachments
+where id = $1 and transaction_id = $2
+`
+
+type ApagarAnexoParams struct {
+	ID            uuid.UUID `json:"id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+}
+
+func (q *Queries) ApagarAnexo(ctx context.Context, arg ApagarAnexoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, apagarAnexo, arg.ID, arg.TransactionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const contarAnexosDoLancamento = `-- name: ContarAnexosDoLancamento :one
 select count(*)::bigint as total
 from app.transaction_attachments
@@ -24,6 +42,53 @@ func (q *Queries) ContarAnexosDoLancamento(ctx context.Context, transactionID uu
 	var total int64
 	err := row.Scan(&total)
 	return total, err
+}
+
+const inserirAnexo = `-- name: InserirAnexo :one
+insert into app.transaction_attachments (user_id, transaction_id, mime, size_bytes, sha256, content)
+values ($1, $2, $3, $4, $5, $6)
+returning id, user_id, transaction_id, mime, size_bytes, sha256, created_at
+`
+
+type InserirAnexoParams struct {
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	Mime          string    `json:"mime"`
+	SizeBytes     int32     `json:"size_bytes"`
+	Sha256        string    `json:"sha256"`
+	Content       []byte    `json:"content"`
+}
+
+type InserirAnexoRow struct {
+	ID            uuid.UUID `json:"id"`
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	Mime          string    `json:"mime"`
+	SizeBytes     int32     `json:"size_bytes"`
+	Sha256        string    `json:"sha256"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+func (q *Queries) InserirAnexo(ctx context.Context, arg InserirAnexoParams) (InserirAnexoRow, error) {
+	row := q.db.QueryRow(ctx, inserirAnexo,
+		arg.UserID,
+		arg.TransactionID,
+		arg.Mime,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.Content,
+	)
+	var i InserirAnexoRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TransactionID,
+		&i.Mime,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const lerAnexo = `-- name: LerAnexo :one
