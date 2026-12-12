@@ -37,6 +37,14 @@ type Server struct {
 	perfisImportacao ServicoDePerfisImportacao
 	anexos           AnexoStore
 	lotesImportacao  ServicoDeLotesImportacao
+	parcelamentos    ServicoDeParcelamentos
+}
+
+// ServicoDeParcelamentos é o contrato do serviço de parcelamentos (B09).
+type ServicoDeParcelamentos interface {
+	Previa(total int64, count, startNumber int, firstDate time.Time) ([]app.Parcela, error)
+	Criar(ctx context.Context, userID string, in app.ParcelamentoEntrada) (*app.Parcelamento, error)
+	Cancelar(ctx context.Context, userID string, planID uuid.UUID) error
 }
 
 // ServicoDePerfisImportacao e o contrato dos perfis de importacao de CSV (HX12-03).
@@ -219,6 +227,13 @@ func (s *Server) ComCartoes(cartoes ServicoDeCartoes) *Server {
 // respondem 501.
 func (s *Server) ComFaturas(faturas ServicoDeFaturas) *Server {
 	s.faturas = faturas
+	return s
+}
+
+// ComParcelamentos anexa o serviço de parcelamentos (B09). Sem ele, as rotas
+// de parcelamento respondem 501.
+func (s *Server) ComParcelamentos(parcelamentos ServicoDeParcelamentos) *Server {
+	s.parcelamentos = parcelamentos
 	return s
 }
 
