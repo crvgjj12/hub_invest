@@ -3152,12 +3152,16 @@ components:
     LegacyImportRequest:
       type: object
       additionalProperties: false
-      required: [referencia, legacy]
+      required: [referencia, accountId, legacy]
       properties:
         referencia:
-          $ref: "#/components/schemas/Competencia"
+          allOf:
+            - $ref: "#/components/schemas/Competencia"
+          description: Mês da planilha; todos os itens do arquivo entram nele.
         accountId:
-          $ref: "#/components/schemas/Uuid"
+          allOf:
+            - $ref: "#/components/schemas/Uuid"
+          description: Conta que recebe o salário, as contas fixas e as gerais, e que paga os cartões novos.
         legacy:
           type: object
           additionalProperties: true
@@ -3168,6 +3172,7 @@ components:
             `myFuel`, `myMarket`, `myNaofixos`).
         cards:
           type: array
+          maxItems: 2
           description: Configuração de Inter e MP informada pelo usuário.
           items:
             $ref: "#/components/schemas/LegacyCardConfig"
@@ -3175,11 +3180,15 @@ components:
     LegacyCardConfig:
       type: object
       additionalProperties: false
-      required: [source, limit, closingDay, dueDay]
+      required: [source]
       properties:
         source:
           type: string
           enum: [inter, mp]
+        cardId:
+          allOf:
+            - $ref: "#/components/schemas/Uuid"
+          description: Usa um cartão que já existe; sem ele, `limit`, `closingDay` e `dueDay` são obrigatórios e o servidor responde 400 se faltarem.
         limit:
           $ref: "#/components/schemas/Cents"
         closingDay:
@@ -3211,6 +3220,10 @@ components:
         detail:
           type: string
           maxLength: 500
+        description:
+          type: string
+          maxLength: 500
+          description: Nome do item como vai aparecer no lançamento.
 
     # ---------- orçamento (HX3) ----------
     Ano:
@@ -3606,6 +3619,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LegacyImportItem"
+        batchId:
+          allOf:
+            - $ref: "#/components/schemas/Uuid"
+          description: Lote criado, usado para desfazer; ausente quando nada foi criado.
 
     # ---------- privacidade (LGPD) ----------
     UserDataExport:

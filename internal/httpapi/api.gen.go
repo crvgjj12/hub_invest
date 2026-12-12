@@ -2174,12 +2174,14 @@ type InvoiceStatus string
 
 // LegacyCardConfig defines model for LegacyCardConfig.
 type LegacyCardConfig struct {
-	ClosingDay int `json:"closingDay"`
-	DueDay     int `json:"dueDay"`
+	// CardId Usa um cartão que já existe; sem ele, `limit`, `closingDay` e `dueDay` são obrigatórios e o servidor responde 400 se faltarem.
+	CardId     *Uuid `json:"cardId,omitempty"`
+	ClosingDay *int  `json:"closingDay,omitempty"`
+	DueDay     *int  `json:"dueDay,omitempty"`
 
 	// Limit Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
 	// JavaScript (`-9007199254740991` a `9007199254740991`).
-	Limit  Cents                  `json:"limit"`
+	Limit  *Cents                 `json:"limit,omitempty"`
 	Source LegacyCardConfigSource `json:"source"`
 }
 
@@ -2197,7 +2199,10 @@ type LegacyImportItem struct {
 	// Competencia Mês de referência no formato `YYYY-MM`.
 	//
 	// Examples: 2026-03
-	Competencia *Competencia           `json:"competencia,omitempty"`
+	Competencia *Competencia `json:"competencia,omitempty"`
+
+	// Description Nome do item como vai aparecer no lançamento.
+	Description *string                `json:"description,omitempty"`
 	Detail      *string                `json:"detail,omitempty"`
 	Kind        *TransactionKind       `json:"kind,omitempty"`
 	Origem      LegacyImportItemOrigem `json:"origem"`
@@ -2217,7 +2222,8 @@ type LegacyImportPreview struct {
 
 // LegacyImportRequest defines model for LegacyImportRequest.
 type LegacyImportRequest struct {
-	AccountId *Uuid `json:"accountId,omitempty"`
+	// AccountId Conta que recebe o salário, as contas fixas e as gerais, e que paga os cartões novos.
+	AccountId Uuid `json:"accountId"`
 
 	// Cards Configuração de Inter e MP informada pelo usuário.
 	Cards *[]LegacyCardConfig `json:"cards,omitempty"`
@@ -2228,14 +2234,14 @@ type LegacyImportRequest struct {
 	// `myFuel`, `myMarket`, `myNaofixos`).
 	Legacy map[string]interface{} `json:"legacy"`
 
-	// Referencia Mês de referência no formato `YYYY-MM`.
-	//
-	// Examples: 2026-03
+	// Referencia Mês da planilha; todos os itens do arquivo entram nele.
 	Referencia Competencia `json:"referencia"`
 }
 
 // LegacyImportResult defines model for LegacyImportResult.
 type LegacyImportResult struct {
+	// BatchId Lote criado, usado para desfazer; ausente quando nada foi criado.
+	BatchId     *Uuid              `json:"batchId,omitempty"`
 	Created     int                `json:"created"`
 	Divergences []LegacyImportItem `json:"divergences"`
 	Skipped     int                `json:"skipped"`

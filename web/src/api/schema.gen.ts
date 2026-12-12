@@ -1813,8 +1813,10 @@ export interface components {
             balance: components["schemas"]["Cents"];
         };
         LegacyImportRequest: {
+            /** @description Mês da planilha; todos os itens do arquivo entram nele. */
             referencia: components["schemas"]["Competencia"];
-            accountId?: components["schemas"]["Uuid"];
+            /** @description Conta que recebe o salário, as contas fixas e as gerais, e que paga os cartões novos. */
+            accountId: components["schemas"]["Uuid"];
             /**
              * @description JSON exportado pelo HTML antigo. É dado não confiável: cada valor é
              *     validado antes de virar transação. Aceita apenas as chaves
@@ -1830,9 +1832,11 @@ export interface components {
         LegacyCardConfig: {
             /** @enum {string} */
             source: "inter" | "mp";
-            limit: components["schemas"]["Cents"];
-            closingDay: number;
-            dueDay: number;
+            /** @description Usa um cartão que já existe; sem ele, `limit`, `closingDay` e `dueDay` são obrigatórios e o servidor responde 400 se faltarem. */
+            cardId?: components["schemas"]["Uuid"];
+            limit?: components["schemas"]["Cents"];
+            closingDay?: number;
+            dueDay?: number;
         };
         LegacyImportItem: {
             /** @enum {string} */
@@ -1843,6 +1847,8 @@ export interface components {
             amount?: components["schemas"]["Cents"];
             competencia?: components["schemas"]["Competencia"];
             detail?: string;
+            /** @description Nome do item como vai aparecer no lançamento. */
+            description?: string;
         };
         /** @description Ano com quatro dígitos. */
         Ano: number;
@@ -2011,6 +2017,8 @@ export interface components {
             created: number;
             skipped: number;
             divergences: components["schemas"]["LegacyImportItem"][];
+            /** @description Lote criado, usado para desfazer; ausente quando nada foi criado. */
+            batchId?: components["schemas"]["Uuid"];
         };
         /**
          * @description Exportação completa. Contém dado pessoal: é texto aberto e deve ser

@@ -32,7 +32,8 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919
 
 ## Fase 4 — Sair da planilha
-- [ ] B11–B13 importação do legado com prévia e desfazer · Gate
+- [x] B11 exportador `web/tools/exportar-planilha.js` (HTML antigo → JSON do legado)
+- [ ] H31..H36 importação da planilha antiga: contrato da prévia, gravação, desfazer, formatos e tela · aulas H31–H36 · Gate
 
 ## Fase 5 — Acessível e bonito
 - [x] `d79-login-h1`, `a11y-task29` (já na main: 3f8173e, 46a9b72, da46012)
