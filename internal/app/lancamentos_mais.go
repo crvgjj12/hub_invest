@@ -192,6 +192,7 @@ func completarLancamentos(ctx context.Context, q *sqldb.Queries, lista []*Transa
 	for _, row := range tags {
 		if t := porID[row.TransactionID]; t != nil {
 			t.Tags = append(t.Tags, row.Name)
+			t.TagsDetalhe = append(t.TagsDetalhe, TagLancamento{ID: row.ID, Nome: row.Name})
 		}
 	}
 

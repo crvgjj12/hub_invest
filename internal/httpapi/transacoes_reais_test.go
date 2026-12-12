@@ -59,15 +59,23 @@ func TestLancamentosMaisHTTPReal(t *testing.T) {
 	base := `{"kind":"expense","amount":1000,"date":"2026-03-15","accountId":"` + conta.ID.String() + `"`
 	parte := `"splits":[{"categoryId":"` + cat.ID.String() + `","amount":400},{"categoryId":"` + outra.ID.String() + `","amount":`
 	criado := chamar(t, h, token, "POST", "/api/v1/transactions",
-		base+`,"notes":"obs","necessity":"essencial",`+parte+`600}]}`, 201)
+		base+`,"notes":"obs","necessity":"essencial","tags":["viagem"],`+parte+`600}]}`, 201)
 	rota := "/api/v1/transactions/" + criado["id"].(string)
 	lido := chamar(t, h, token, "GET", rota, "", 200)
-	for _, campo := range []string{"notes", "necessity", "splits"} {
+	for _, campo := range []string{"notes", "necessity", "tags", "splits"} {
 		a, _ := json.Marshal(criado[campo])
 		b, _ := json.Marshal(lido[campo])
 		if string(a) == "null" || string(a) != string(b) {
 			t.Fatalf("%s: criado %s, lido %s", campo, a, b)
 		}
+	}
+	// o id devolvido pela API tem que ser o da tabela de tags.
+	var idTag string
+	if err := banco.super.QueryRow(ctx, `select id::text from app.tags where name = 'viagem'`).Scan(&idTag); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := json.Marshal(lido["tags"]); string(got) != `[{"id":"`+idTag+`","name":"viagem"}]` {
+		t.Fatalf("tags = %s, esperado id %s", got, idTag)
 	}
 
 	erro := chamar(t, h, token, "POST", "/api/v1/transactions", base+`,`+parte+`500}]}`, 422)

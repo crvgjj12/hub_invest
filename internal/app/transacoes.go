@@ -41,9 +41,16 @@ type Transacao struct {
 	Necessidade      *string
 	CentroID         *uuid.UUID
 	Tags             []string
+	TagsDetalhe      []TagLancamento
 	Divisao          []ParteDivisao
 	CriadaEm         time.Time
 	AtualizadaEm     time.Time
+}
+
+// TagLancamento é uma tag ligada a um lançamento, com o id dela.
+type TagLancamento struct {
+	ID   uuid.UUID
+	Nome string
 }
 
 // TransacaoEntrada são os campos aceitos na criação.

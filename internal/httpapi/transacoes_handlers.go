@@ -347,6 +347,12 @@ func transacaoParaContrato(t app.Transacao) Transaction {
 		}
 		out.Splits = &v
 	}
-	// ponytail: `tags` (id e nome) fica de fora até o serviço expor o id (#1943).
+	if len(t.TagsDetalhe) > 0 {
+		v := make([]Tag, 0, len(t.TagsDetalhe))
+		for _, tag := range t.TagsDetalhe {
+			v = append(v, Tag{Id: Uuid(tag.ID), Name: tag.Nome})
+		}
+		out.Tags = &v
+	}
 	return out
 }
