@@ -287,7 +287,7 @@ func (s *Server) UploadTransactionAttachment(w http.ResponseWriter, r *http.Requ
 			WriteError(w, http.StatusRequestEntityTooLarge, "arquivo_grande", "arquivo excede o limite de 5 MB")
 			return
 		}
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "requisição multipart inválida")
+		WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "requisição multipart inválida")
 		return
 	}
 
@@ -304,7 +304,7 @@ func (s *Server) UploadTransactionAttachment(w http.ResponseWriter, r *http.Requ
 				WriteError(w, http.StatusRequestEntityTooLarge, "arquivo_grande", "arquivo excede o limite de 5 MB")
 				return
 			}
-			WriteError(w, http.StatusBadRequest, "corpo_invalido", "erro ao ler arquivo multipart")
+			WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "erro ao ler arquivo multipart")
 			return
 		}
 		if part.FormName() != "file" {
@@ -319,7 +319,7 @@ func (s *Server) UploadTransactionAttachment(w http.ResponseWriter, r *http.Requ
 				WriteError(w, http.StatusRequestEntityTooLarge, "arquivo_grande", "arquivo excede o limite de 5 MB")
 				return
 			}
-			WriteError(w, http.StatusBadRequest, "corpo_invalido", "erro ao ler arquivo")
+			WriteError(w, http.StatusBadRequest, codigoCorpoInvalido, "erro ao ler arquivo")
 			return
 		}
 		data = lido
