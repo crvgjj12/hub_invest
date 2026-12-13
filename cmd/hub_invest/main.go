@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -22,13 +23,29 @@ import (
 )
 
 func main() {
-	addr := flag.String("addr", defaultAddr(), "endereço de escuta (somente loopback)")
-	flag.Parse()
+	addr, mostrarVersao := lerFlags(os.Args[1:])
+	if mostrarVersao {
+		fmt.Print(formatarVersao("hub_invest", version))
+		return
+	}
 
-	if err := run(*addr); err != nil {
+	if err := run(addr); err != nil {
 		slog.Error("falha ao iniciar", "err", err)
 		os.Exit(1)
 	}
+}
+
+// lerFlags lê os argumentos sem depender do flag global: é o que permite
+// testar `-version` sem subir o servidor.
+func lerFlags(args []string) (addr string, mostrarVersao bool) {
+	fs := flag.NewFlagSet("hub_invest", flag.ContinueOnError)
+	endereco := fs.String("addr", defaultAddr(), "endereço de escuta (somente loopback)")
+	versao := fs.Bool("version", false, "imprime a versão e sai")
+	if err := fs.Parse(args); err != nil {
+		// Mesmo desfecho do flag.Parse: argumento inválido termina em 2.
+		os.Exit(2)
+	}
+	return *endereco, *versao
 }
 
 func defaultAddr() string {

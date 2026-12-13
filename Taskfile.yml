@@ -56,15 +56,33 @@ tasks:
         platforms: [windows, linux, darwin]
 
   build:
-    desc: Compila o binário com o front embutido
+    desc: Compila os binários com o front embutido (VERSION=dev por padrão)
     deps: [gen]
+    vars:
+      VERSION: '{{.VERSION | default "dev"}}'
     cmds:
+      # O vite usa emptyOutDir=false para preservar o .gitignore; sem limpar
+      # antes, sobra JS de build antigo dentro do binário.
+      - cmd: find internal/webui/dist -mindepth 1 -maxdepth 1 ! -name .gitignore -exec rm -rf {} +
+        platforms: [linux, darwin]
+      - cmd: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Path internal/webui/dist -Force | Where-Object { $_.Name -ne '.gitignore' } | Remove-Item -Recurse -Force"
+        platforms: [windows]
       - cmd: cd web && pnpm build
         platforms: [windows, linux, darwin]
-      - cmd: go build -trimpath -ldflags "-s -w" -o bin/hub_invest.exe ./cmd/hub_invest
+      - cmd: go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/hub_invest.exe ./cmd/hub_invest
         platforms: [windows]
-      - cmd: go build -trimpath -ldflags "-s -w" -o bin/hub_invest ./cmd/hub_invest
+      - cmd: go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/hub_invest ./cmd/hub_invest
         platforms: [linux, darwin]
+      - cmd: go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/hubctl.exe ./cmd/hubctl
+        platforms: [windows]
+      - cmd: go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/hubctl ./cmd/hubctl
+        platforms: [linux, darwin]
+
+  package:
+    desc: Gera dist-release/hub_invest-<versão>-windows-amd64.zip e roda os 4 smokes
+    cmds:
+      - cmd: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/empacotar-release.ps1 -Version {{.VERSION | default "dev"}}
+        platforms: [windows]
 
   dev:
     desc: Sobe a API local (o front roda com cd web && pnpm dev)

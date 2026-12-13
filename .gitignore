@@ -25,6 +25,8 @@ coverage/
 out/
 bin/
 tmp/
+# Pacote de release local (H27): zip e hashes nunca versionados
+dist-release/
 *.exe
 *.log
 

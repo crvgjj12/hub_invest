@@ -43,7 +43,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 
 ## Fase 6 — Operação
 - [x] H26 backup/restore local (scripts + prova em Docker)
-- [ ] release empacotada, `docs/STATE.md` vivo, poda de branches · Gate final
+- [x] release empacotada, `docs/STATE.md` vivo, poda de branches · Gate final
 
 ## HX3 — Orçamento por categoria
 - [x] HX3-00 (backend) contrato OpenAPI + stubs 501 + regras R1-R8 do épico
@@ -128,5 +128,3 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX10-03 (backend) assinaturas - serviço da lista, totais e alertas
 - [ ] HX10-04 (backend) assinaturas - handlers HTTP (troca os 501)
 - [x] HX10-05 (frontend) assinaturas - tela /assinaturas
-
-

@@ -47,6 +47,9 @@ func main() {
 		err = cmdCheck(ctx, os.Args[2:])
 	case "config":
 		err = cmdConfig(ctx, os.Args[2:])
+	case "version":
+		fmt.Print(formatarVersao("hubctl", version))
+		return
 	case "help", "-h", "--help":
 		uso()
 		return
@@ -70,6 +73,7 @@ func uso() {
   hubctl status  --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   lista pendentes
   hubctl check   --dsn-env HUB_APP_DSN --ca-file NOME        confere conexão
   hubctl config                                              grava a DSN do app
+  hubctl version                                             imprime a versão
 
 Toda conexão exige sslmode=verify-full e a CA do servidor em --ca-file (ou na
 variável HUB_DB_CA_FILE).
