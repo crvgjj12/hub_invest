@@ -24,7 +24,12 @@ type Querier interface {
 	// Dia do mês novo: recalcula a data das `planned`. Dia 31 cai no último dia do
 	// mês da competência (28/29 em fevereiro, 30 em abril).
 	AjustarDiaOcorrenciasPlanejadas(ctx context.Context, arg AjustarDiaOcorrenciasPlanejadasParams) (int64, error)
+	// R7: metadado sem `content`; o binario so vem no download do anexo.
+	AnexosDeLancamentos(ctx context.Context, transactionIds []uuid.UUID) ([]AnexosDeLancamentosRow, error)
 	ApagarAnexo(ctx context.Context, arg ApagarAnexoParams) (int64, error)
+	ApagarDocumentoIR(ctx context.Context, transactionID uuid.UUID) (int64, error)
+	// `inherit` apaga a marca propria e volta a herdar da mae.
+	ApagarMarcaCategoriaIR(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	// DELETE do contrato e arquivamento, nao apagar: as transacoes antigas
 	// continuam apontando para o centro.
 	ArchiveCostCenter(ctx context.Context, id uuid.UUID) (int64, error)
@@ -120,6 +125,8 @@ type Querier interface {
 	// Uma linha por mes com dado; a service conta as linhas para monthsWithData.
 	DespesasPostadasPorMes(ctx context.Context, arg DespesasPostadasPorMesParams) ([]DespesasPostadasPorMesRow, error)
 	DismissCategoryCorrection(ctx context.Context, arg DismissCategoryCorrectionParams) (int64, error)
+	// Documentos de IR nao somam (I7); so listam. Apagado nao aparece.
+	DocumentosDoAno(ctx context.Context, ano int32) ([]DocumentosDoAnoRow, error)
 	// Cria a tag se ainda nao existir e devolve a linha (a mesma tag normalizada
 	// e sempre a mesma linha). O upsert existe para o RETURNING; nao altera nada.
 	EnsureTag(ctx context.Context, arg EnsureTagParams) (AppTag, error)
@@ -172,8 +179,10 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
+	GravarDocumentoIR(ctx context.Context, arg GravarDocumentoIRParams) error
 	// Upsert por (usuario, chave). O banco recusa status fora dos tres da aula.
 	GravarMarcaAssinatura(ctx context.Context, arg GravarMarcaAssinaturaParams) (GravarMarcaAssinaturaRow, error)
+	GravarMarcaCategoriaIR(ctx context.Context, arg GravarMarcaCategoriaIRParams) error
 	// Despesa por categoria e competência. A divisão (splits) manda no lugar da
 	// categoria da transação, como no dashboard; despesa soma, estorno desconta.
 	HistoryCategoryTotals(ctx context.Context, arg HistoryCategoryTotalsParams) ([]HistoryCategoryTotalsRow, error)
@@ -194,8 +203,13 @@ type Querier interface {
 	InsertRecurrenceOccurrence(ctx context.Context, arg InsertRecurrenceOccurrenceParams) (int64, error)
 	InsertTransactionSplit(ctx context.Context, arg InsertTransactionSplitParams) error
 	InsertTransactionTag(ctx context.Context, arg InsertTransactionTagParams) error
+	// I2 a I5: uma linha por parte (divisao ou lancamento inteiro), com o grupo
+	// efetivo da categoria: a marca propria vence; sem marca, herda a da mae (a
+	// cadeia sobe ate a raiz); `none` exclui a linha. `de` e `ate` sao inclusivos.
+	LancamentosDedutiveis(ctx context.Context, arg LancamentosDedutiveisParams) ([]LancamentosDedutiveisRow, error)
 	// R7: download so do dono; o `content` vem apenas quando alguem pede o arquivo.
 	LerAnexo(ctx context.Context, id uuid.UUID) (AppTransactionAttachment, error)
+	LerDocumentoIR(ctx context.Context, transactionID uuid.UUID) (LerDocumentoIRRow, error)
 	// Contas e categorias.
 	//
 	// Consultas parametrizadas; nada de interpolação de texto. O filtro por
@@ -322,6 +336,17 @@ type Querier interface {
 	// refund_of_id; cobranca zerada some.
 	ListarCobrancasParaAssinatura(ctx context.Context, arg ListarCobrancasParaAssinaturaParams) ([]ListarCobrancasParaAssinaturaRow, error)
 	ListarMarcasAssinatura(ctx context.Context) ([]ListarMarcasAssinaturaRow, error)
+	// Marcas de Imposto de Renda (HX11-01).
+	//
+	// Como nas outras consultas, o filtro por usuario NAO aparece aqui: quem filtra
+	// e a politica de RLS, a partir de `app.user_id`. Valores em centavos.
+	//
+	// Regras do epico (HX11-00): a pessoa marca; o app so junta e soma. Categoria
+	// marcada entra, filha sem marca herda a da mae, `none` tira a filha. Lancamento
+	// `expense` `posted` nao apagado conta pela data do gasto (`occurred_on`).
+	// Estorno (`refund`) abate, negativo, na categoria e no ano dele. Dividido conta
+	// so a parte que esta em categoria marcada.
+	ListarMarcasCategoriaIR(ctx context.Context) ([]ListarMarcasCategoriaIRRow, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc). O id
 	// desempata recorrências criadas no mesmo instante.
 	ListarRecorrencias(ctx context.Context, arg ListarRecorrenciasParams) ([]AppRecurrence, error)

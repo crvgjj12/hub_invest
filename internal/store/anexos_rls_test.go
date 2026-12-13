@@ -38,6 +38,7 @@ func semearAnexo(t *testing.T, ctx context.Context, amb *ambiente, userID, sufix
 // Ao acrescentar uma migration, some mais um par Down + delete aqui.
 func desfazerMigrationsRecentes(t *testing.T, ctx context.Context, amb *ambiente) {
 	t.Helper()
+	desfazer(t, ctx, amb, "migrations/00023_marcas_ir.sql", 23)
 	desfazer(t, ctx, amb, "migrations/00022_assinaturas_marcas.sql", 22)
 	desfazer(t, ctx, amb, "migrations/00021_importacao_legado.sql", 21)
 	desfazer(t, ctx, amb, "migrations/00020_import_profiles_colunas.sql", 20)

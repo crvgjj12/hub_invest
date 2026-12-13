@@ -17,6 +17,7 @@ func TestMigration00021LegacyKey(t *testing.T) {
 	conferir00021(t, ctx, amb, true)
 
 	// Down: coluna, índice e o formato 'legacy' somem.
+	desfazer(t, ctx, amb, "migrations/00023_marcas_ir.sql", 23)
 	desfazer(t, ctx, amb, "migrations/00022_assinaturas_marcas.sql", 22)
 	desfazer(t, ctx, amb, "migrations/00021_importacao_legado.sql", 21)
 	conferir00021(t, ctx, amb, false)

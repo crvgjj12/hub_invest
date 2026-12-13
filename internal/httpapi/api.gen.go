@@ -2066,6 +2066,20 @@ type ExportTag struct {
 	Name      string    `json:"name"`
 }
 
+// ExportTaxCategoryMark defines model for ExportTaxCategoryMark.
+type ExportTaxCategoryMark struct {
+	CategoryId Uuid      `json:"categoryId"`
+	Group      TaxGroup  `json:"group"`
+	UpdatedAt  Timestamp `json:"updatedAt"`
+}
+
+// ExportTaxDocument defines model for ExportTaxDocument.
+type ExportTaxDocument struct {
+	TransactionId Uuid      `json:"transactionId"`
+	UpdatedAt     Timestamp `json:"updatedAt"`
+	Year          TaxYear   `json:"year"`
+}
+
 // ExportTransactionBilling defines model for ExportTransactionBilling.
 type ExportTransactionBilling struct {
 	InterestMonthBp int `json:"interestMonthBp"`
@@ -3365,6 +3379,8 @@ type UserDataExport struct {
 	SeasonalExpenses    *[]ExportSeasonalExpense    `json:"seasonalExpenses,omitempty"`
 	SubscriptionMarks   *[]ExportSubscriptionMark   `json:"subscriptionMarks,omitempty"`
 	Tags                *[]ExportTag                `json:"tags,omitempty"`
+	TaxCategoryMarks    *[]ExportTaxCategoryMark    `json:"taxCategoryMarks,omitempty"`
+	TaxDocuments        *[]ExportTaxDocument        `json:"taxDocuments,omitempty"`
 	TransactionBilling  *[]ExportTransactionBilling `json:"transactionBilling,omitempty"`
 	TransactionSplits   *[]ExportTransactionSplit   `json:"transactionSplits,omitempty"`
 	TransactionTags     *[]ExportTransactionTag     `json:"transactionTags,omitempty"`

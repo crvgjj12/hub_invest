@@ -84,6 +84,7 @@ func TestAssinaturasMigration00022UpDownUp(t *testing.T) {
 		t.Fatal("up: app.subscription_marks nao existe")
 	}
 
+	desfazer(t, ctx, amb, "migrations/00023_marcas_ir.sql", 23)
 	desfazer(t, ctx, amb, "migrations/00022_assinaturas_marcas.sql", 22)
 	if existe() {
 		t.Fatal("down: app.subscription_marks continuou no banco")

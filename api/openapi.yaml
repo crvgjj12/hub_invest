@@ -4151,6 +4151,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExportSubscriptionMark"
+        taxCategoryMarks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTaxCategoryMark"
+        taxDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTaxDocument"
         importBatches:
           type: array
           items:
@@ -4450,6 +4458,30 @@ components:
         status:
           type: string
           enum: [normal, unused, ignored]
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportTaxCategoryMark:
+      type: object
+      additionalProperties: false
+      required: [categoryId, group, updatedAt]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        group:
+          $ref: "#/components/schemas/TaxGroup"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportTaxDocument:
+      type: object
+      additionalProperties: false
+      required: [transactionId, year, updatedAt]
+      properties:
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        year:
+          $ref: "#/components/schemas/TaxYear"
         updatedAt:
           $ref: "#/components/schemas/Timestamp"
 

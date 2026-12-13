@@ -251,6 +251,20 @@ type AppTag struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type AppTaxCategoryMark struct {
+	UserID     uuid.UUID `json:"user_id"`
+	CategoryID uuid.UUID `json:"category_id"`
+	TaxGroup   string    `json:"tax_group"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+type AppTaxDocument struct {
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	TaxYear       int32     `json:"tax_year"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
 type AppTransaction struct {
 	ID                uuid.UUID          `json:"id"`
 	UserID            uuid.UUID          `json:"user_id"`

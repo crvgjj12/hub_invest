@@ -111,8 +111,8 @@ func TestMigration00001RodaComAdminSemSuperusuario(t *testing.T) {
 		where table_schema = 'app' and table_type = 'BASE TABLE'`).Scan(&tabelas); err != nil {
 		t.Fatalf("contar tabelas: %v", err)
 	}
-	if tabelas != 23 {
-		t.Errorf("tabelas em app = %d, quer 23", tabelas)
+	if tabelas != 25 {
+		t.Errorf("tabelas em app = %d, quer 25", tabelas)
 	}
 
 	var dono string

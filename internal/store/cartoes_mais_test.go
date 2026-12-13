@@ -197,6 +197,7 @@ func TestCartoesMaisMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("up inicial: colunas %v, quer as 3 da 00019", got)
 	}
 
+	desfazer(t, ctx, amb, "migrations/00023_marcas_ir.sql", 23)
 	desfazer(t, ctx, amb, "migrations/00022_assinaturas_marcas.sql", 22)
 	desfazer(t, ctx, amb, "migrations/00021_importacao_legado.sql", 21)
 

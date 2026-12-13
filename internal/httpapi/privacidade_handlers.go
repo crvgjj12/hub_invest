@@ -125,6 +125,22 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 			UpdatedAt:   m.AtualizadoEm,
 		})
 	}
+	marcasIR := make([]ExportTaxCategoryMark, 0, len(dados.MarcasCategoriaIR))
+	for _, m := range dados.MarcasCategoriaIR {
+		marcasIR = append(marcasIR, ExportTaxCategoryMark{
+			CategoryId: m.CategoriaID,
+			Group:      TaxGroup(m.Grupo),
+			UpdatedAt:  m.AtualizadoEm,
+		})
+	}
+	documentosIR := make([]ExportTaxDocument, 0, len(dados.DocumentosIR))
+	for _, d := range dados.DocumentosIR {
+		documentosIR = append(documentosIR, ExportTaxDocument{
+			TransactionId: d.TransacaoID,
+			Year:          d.Ano,
+			UpdatedAt:     d.AtualizadoEm,
+		})
+	}
 
 	lotes := make([]ExportImportBatch, 0, len(dados.LotesImportacao))
 	for _, x := range dados.LotesImportacao {
@@ -172,6 +188,8 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 		ImportedItems:       &itens,
 		Attachments:         &anexos,
 		SubscriptionMarks:   &marcas,
+		TaxCategoryMarks:    &marcasIR,
+		TaxDocuments:        &documentosIR,
 	})
 }
 

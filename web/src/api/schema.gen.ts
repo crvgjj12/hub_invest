@@ -2325,6 +2325,8 @@ export interface components {
             categoryRules?: components["schemas"]["ExportCategoryRule"][];
             categoryCorrections?: components["schemas"]["ExportCategoryCorrection"][];
             subscriptionMarks?: components["schemas"]["ExportSubscriptionMark"][];
+            taxCategoryMarks?: components["schemas"]["ExportTaxCategoryMark"][];
+            taxDocuments?: components["schemas"]["ExportTaxDocument"][];
             importBatches?: components["schemas"]["ExportImportBatch"][];
             importProfiles?: components["schemas"]["ExportImportProfile"][];
             importedItems?: components["schemas"]["ExportImportedItem"][];
@@ -2461,6 +2463,16 @@ export interface components {
             patternNorm: string;
             /** @enum {string} */
             status: "normal" | "unused" | "ignored";
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        ExportTaxCategoryMark: {
+            categoryId: components["schemas"]["Uuid"];
+            group: components["schemas"]["TaxGroup"];
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        ExportTaxDocument: {
+            transactionId: components["schemas"]["Uuid"];
+            year: components["schemas"]["TaxYear"];
             updatedAt: components["schemas"]["Timestamp"];
         };
         ExportImportBatch: {

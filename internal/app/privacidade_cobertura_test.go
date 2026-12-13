@@ -210,6 +210,12 @@ func TestExportCobreTodasAsColunas(t *testing.T) {
 		"subscription_marks.pattern_norm":        "subscriptionMarks[].patternNorm",
 		"subscription_marks.status":              "subscriptionMarks[].status",
 		"subscription_marks.updated_at":          "subscriptionMarks[].updatedAt",
+		"tax_category_marks.category_id":         "taxCategoryMarks[].categoryId",
+		"tax_category_marks.tax_group":           "taxCategoryMarks[].group",
+		"tax_category_marks.updated_at":          "taxCategoryMarks[].updatedAt",
+		"tax_documents.tax_year":                 "taxDocuments[].year",
+		"tax_documents.transaction_id":           "taxDocuments[].transactionId",
+		"tax_documents.updated_at":               "taxDocuments[].updatedAt",
 	}
 
 	excluidas := map[string]string{
@@ -241,6 +247,8 @@ func TestExportCobreTodasAsColunas(t *testing.T) {
 		"recurrences.user_id":             "dono do dado: o export e por usuario",
 		"seasonal_expenses.user_id":       "dono do dado: o export e por usuario",
 		"subscription_marks.user_id":      "dono do dado: o export e por usuario",
+		"tax_category_marks.user_id":      "dono do dado: o export e por usuario",
+		"tax_documents.user_id":           "dono do dado: o export e por usuario",
 		"tags.user_id":                    "dono do dado: o export e por usuario",
 		"transaction_attachments.content": "binario do anexo; o contrato entrega downloadPath",
 		"transaction_attachments.user_id": "dono do dado: o export e por usuario",
