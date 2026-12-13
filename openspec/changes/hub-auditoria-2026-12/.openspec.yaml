@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-13
+# Roadmap da auditoria completa (13/12/2026): sem delta specs novos ate a execucao das tasks.
+skip_specs: true
