@@ -81,9 +81,6 @@ func PlanejarBase(dividas []DividaDoPlano) (PlanoQuitacao, error) {
 	// contrato devolve `order` vazio.
 	estado := fazerEstado(noPlano)
 	for mes := 1; ; mes++ {
-		if mes > maxMesesPlano {
-			return PlanoQuitacao{}, ErrPrazoInvalido
-		}
 		abertas := 0
 		for i := range estado {
 			if estado[i].saldo == 0 {
@@ -111,6 +108,10 @@ func PlanejarBase(dividas []DividaDoPlano) (PlanoQuitacao, error) {
 		}
 		if abertas == 0 {
 			break
+		}
+		// D8: o teto vale para o mês seguinte; quitar exatamente no 600 é válido.
+		if mes > maxMesesPlano {
+			return PlanoQuitacao{}, ErrPrazoInvalido
 		}
 		plano.Meses = mes
 	}
@@ -141,10 +142,8 @@ func PlanejarQuitacao(dividas []DividaDoPlano, extraMensal Cents, estrategia Est
 	estado := fazerEstado(noPlano)
 	quitadas := make(map[string]bool, len(estado))
 	for mes := 1; ; mes++ {
-		if mes > maxMesesPlano {
-			return PlanoQuitacao{}, ErrPrazoInvalido
-		}
 		abertas := 0
+		var sobra Cents
 
 		// Juros e parcelas mínimas de todo mundo.
 		for i := range estado {
@@ -167,9 +166,14 @@ func PlanejarQuitacao(dividas []DividaDoPlano, extraMensal Cents, estrategia Est
 			plano.TotalJuros = total
 			pago := min(estado[i].parcela, saldo)
 			estado[i].saldo = saldo - pago
+			sobra += estado[i].parcela - pago
 		}
 		if abertas == 0 {
 			break
+		}
+		// D8: o teto vale para o mês seguinte; quitar exatamente no 600 é válido.
+		if mes > maxMesesPlano {
+			return PlanoQuitacao{}, ErrPrazoInvalido
 		}
 
 		// Orçamento: o extra mais as parcelas que já foram liberadas.
@@ -181,6 +185,11 @@ func PlanejarQuitacao(dividas []DividaDoPlano, extraMensal Cents, estrategia Est
 					return PlanoQuitacao{}, ErrOverflow
 				}
 			}
+		}
+		// D7: no mês da quitação a parcela mínima não é gasta inteira; a sobra
+		// também entra no orçamento, em vez de sumir.
+		if orcamento, err = addChecked(orcamento, sobra); err != nil {
+			return PlanoQuitacao{}, ErrOverflow
 		}
 		// Da primeira ainda aberta para baixo, na ordem do primeiro dia.
 		for i := range estado {

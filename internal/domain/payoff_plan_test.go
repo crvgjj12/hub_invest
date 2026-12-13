@@ -210,3 +210,60 @@ func TestEstrategiaInvalidaEhErro(t *testing.T) {
 		t.Fatalf("extra negativo: err = %v, quer ErrInvalidAmount", err)
 	}
 }
+
+// TestTetoDe600MesesAceitaExatamente600: D8 vale para o mes seguinte, entao um
+// plano que quita no mes 600 e valido; 601 meses estoura ErrPrazoInvalido.
+func TestTetoDe600MesesAceitaExatamente600(t *testing.T) {
+	noLimite := []domain.DividaDoPlano{{ID: "x", Saldo: 1000000, Parcela: 1720, TaxaBp: 1}}
+	passou := []domain.DividaDoPlano{{ID: "x", Saldo: 1000000, Parcela: 1715, TaxaBp: 1}}
+
+	base, err := domain.PlanejarBase(noLimite)
+	if err != nil {
+		t.Fatalf("base em 600 meses: %v", err)
+	}
+	if base.Meses != 600 {
+		t.Fatalf("base em 600 meses = %d, quer 600", base.Meses)
+	}
+	for _, estrategia := range []domain.Estrategia{domain.EstrategiaBolaDeNeve, domain.EstrategiaAvalanche} {
+		plano, err := domain.PlanejarQuitacao(noLimite, 0, estrategia)
+		if err != nil {
+			t.Fatalf("estrategia %d em 600 meses: %v", estrategia, err)
+		}
+		if plano.Meses != 600 {
+			t.Fatalf("estrategia %d em 600 meses = %d, quer 600", estrategia, plano.Meses)
+		}
+		if _, err := domain.PlanejarQuitacao(passou, 0, estrategia); !errors.Is(err, domain.ErrPrazoInvalido) {
+			t.Fatalf("estrategia %d em 601 meses: err = %v, quer ErrPrazoInvalido", estrategia, err)
+		}
+	}
+	if _, err := domain.PlanejarBase(passou); !errors.Is(err, domain.ErrPrazoInvalido) {
+		t.Fatalf("base em 601 meses: err = %v, quer ErrPrazoInvalido", err)
+	}
+}
+
+// TestSobraDaParcelaNoMesDaQuitacaoVaiParaAProxima: D7 tem orcamento fixo. A
+// divida "pequena" fecha no mes 1 gastando so 101 de uma parcela de 10.000; os
+// 9.899 de sobra precisam abater a "grande" no mesmo mes, senao o plano leva 10
+// meses e 5.623 de juros em vez de 9 e 4.772.
+func TestSobraDaParcelaNoMesDaQuitacaoVaiParaAProxima(t *testing.T) {
+	dividas := []domain.DividaDoPlano{
+		{ID: "pequena", Saldo: 100, Parcela: 10000, TaxaBp: 100},
+		{ID: "grande", Saldo: 100000, Parcela: 2500, TaxaBp: 100},
+	}
+	for _, estrategia := range []domain.Estrategia{domain.EstrategiaBolaDeNeve, domain.EstrategiaAvalanche} {
+		plano, err := domain.PlanejarQuitacao(dividas, 0, estrategia)
+		if err != nil {
+			t.Fatalf("estrategia %d: %v", estrategia, err)
+		}
+		meses := map[string]int{}
+		for _, q := range plano.Quitacoes {
+			meses[q.DividaID] = q.Mes
+		}
+		if meses["pequena"] != 1 || meses["grande"] != 9 {
+			t.Fatalf("estrategia %d quitacoes = %v, quer pequena em 1 e grande em 9", estrategia, meses)
+		}
+		if plano.Meses != 9 || plano.TotalJuros != 4772 {
+			t.Fatalf("estrategia %d = %d meses/%d juros, quer 9/4772", estrategia, plano.Meses, plano.TotalJuros)
+		}
+	}
+}
