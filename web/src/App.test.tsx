@@ -226,3 +226,57 @@ describe("título da aba por tela (#2003)", () => {
     expect(document.title).toBe("hub_invest — Finanças Pessoais");
   });
 });
+
+describe("HAUD-02: nav mobile, sidebar agrupada e zero a button (#2538)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    setApiAccessToken(null);
+  });
+
+  it("barra mobile tem 5 itens em 1 linha, abre gaveta Mais com Privacidade e Bloqueio e fecha com Escape", async () => {
+    mockPublicAndHealth(200);
+    renderWithAuth(makeAuthValue(), ["/"]);
+
+    const mobileNav = screen.getByRole("navigation", { name: "Navegação móvel" });
+    expect(mobileNav.className).toContain("grid-cols-5");
+    expect(mobileNav.className).toContain("h-16");
+    expect(mobileNav.querySelectorAll("a, button")).toHaveLength(5);
+
+    const maisBtn = screen.getByRole("button", { name: "Mais opções" });
+    expect(maisBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(maisBtn);
+    expect(maisBtn).toHaveAttribute("aria-expanded", "true");
+
+    const dialog = screen.getByRole("dialog", { name: "Mais opções e navegação" });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.querySelector('a[href="/privacidade"]')).not.toBeNull();
+    expect(screen.getByLabelText("Bloqueio automático")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Mais opções e navegação" })).toBeNull();
+  });
+
+  it("sidebar desktop agrupa rotas em Dia a dia, Planejamento e Ferramentas", () => {
+    mockPublicAndHealth(200);
+    renderWithAuth(makeAuthValue(), ["/"]);
+
+    const desktopNav = screen.getByRole("navigation", { name: "Navegação principal" });
+    expect(desktopNav).toHaveTextContent("Dia a dia");
+    expect(desktopNav).toHaveTextContent("Planejamento");
+    expect(desktopNav).toHaveTextContent("Ferramentas");
+  });
+
+  it("não aninha button dentro de link (zero 'a button') no Dashboard e na página 404", async () => {
+    mockPublicAndHealth(200);
+    const { container } = renderWithAuth(makeAuthValue(), ["/"]);
+    await screen.findByText("Saldo em contas");
+    expect(container.querySelectorAll("a button")).toHaveLength(0);
+
+    cleanup();
+    const notFound = renderWithAuth(makeAuthValue(), ["/rota-inexistente"]);
+    expect(await screen.findByText("Página não encontrada (404)")).toBeInTheDocument();
+    expect(notFound.container.querySelectorAll("a button")).toHaveLength(0);
+  });
+});

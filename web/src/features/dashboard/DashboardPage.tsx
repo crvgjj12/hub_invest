@@ -12,7 +12,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { Link } from "react-router";
-import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
@@ -103,11 +102,12 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <Link to="/contas">
-            <Button variant="secondary" size="sm">
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-              Gerenciar contas
-            </Button>
+          <Link
+            to="/contas"
+            className="inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors cursor-pointer bg-surface text-fg border border-border hover:bg-surface-elevated min-h-10 sm:min-h-8 px-3 text-sm"
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Gerenciar contas
           </Link>
         </div>
       </div>
@@ -167,8 +167,11 @@ export default function DashboardPage() {
               title="Nenhum lançamento neste mês"
               description="Cadastre suas contas ou importe seu planejamento para começar a acompanhar o fluxo mensal."
               action={
-                <Link to="/importar">
-                  <Button variant="primary">Importar planejamento</Button>
+                <Link
+                  to="/importar"
+                  className="inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors cursor-pointer bg-accent text-accent-fg hover:opacity-95 border border-transparent min-h-11 sm:min-h-9 px-4 text-sm"
+                >
+                  Importar planejamento
                 </Link>
               }
             />
