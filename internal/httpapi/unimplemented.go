@@ -32,3 +32,10 @@ func (s *Server) CommitLegacyImport(w http.ResponseWriter, r *http.Request, para
 // regras_categoria_handlers.go (HX2-04).
 
 // HX1 (lançamentos+): contrato da HX1-00; comportamento nas HX1-01..06.
+// HX10 (assinaturas): contrato da HX10-00; comportamento nas HX10-01..05.
+func (s *Server) ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams) {
+	notImplemented(w)
+}
+func (s *Server) SetSubscriptionMark(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}

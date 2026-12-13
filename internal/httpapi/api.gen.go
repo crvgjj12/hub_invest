@@ -681,6 +681,66 @@ func (e Necessity) Valid() bool {
 	}
 }
 
+// Defines values for SubscriptionStatus.
+const (
+	SubscriptionStatusIgnored SubscriptionStatus = "ignored"
+	SubscriptionStatusNormal  SubscriptionStatus = "normal"
+	SubscriptionStatusUnused  SubscriptionStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionStatus enum.
+func (e SubscriptionStatus) Valid() bool {
+	switch e {
+	case SubscriptionStatusIgnored:
+		return true
+	case SubscriptionStatusNormal:
+		return true
+	case SubscriptionStatusUnused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionAlertCode.
+const (
+	CobrancaDuplicada SubscriptionAlertCode = "cobranca_duplicada"
+	Reajuste          SubscriptionAlertCode = "reajuste"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionAlertCode enum.
+func (e SubscriptionAlertCode) Valid() bool {
+	switch e {
+	case CobrancaDuplicada:
+		return true
+	case Reajuste:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionMarkStatus.
+const (
+	SubscriptionMarkStatusIgnored SubscriptionMarkStatus = "ignored"
+	SubscriptionMarkStatusNormal  SubscriptionMarkStatus = "normal"
+	SubscriptionMarkStatusUnused  SubscriptionMarkStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionMarkStatus enum.
+func (e SubscriptionMarkStatus) Valid() bool {
+	switch e {
+	case SubscriptionMarkStatusIgnored:
+		return true
+	case SubscriptionMarkStatusNormal:
+		return true
+	case SubscriptionMarkStatusUnused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TransactionBatchOp.
 const (
 	Delete TransactionBatchOp = "delete"
@@ -2499,6 +2559,78 @@ type SimulationInstallmentItem struct {
 	Number   int   `json:"number"`
 }
 
+// Subscription Cobrança que se repete, identificada pela descrição normalizada (`key`).
+// Dinheiro em centavos e percentual em pontos-base inteiros (A9).
+type Subscription struct {
+	AccountId     *Uuid               `json:"accountId,omitempty"`
+	Alerts        []SubscriptionAlert `json:"alerts"`
+	Ativa         bool                `json:"ativa"`
+	CardId        *Uuid               `json:"cardId,omitempty"`
+	CategoryId    *Uuid               `json:"categoryId,omitempty"`
+	Key           string              `json:"key"`
+	MesesCobrados int                 `json:"mesesCobrados"`
+	Rotulo        string              `json:"rotulo"`
+	Status        SubscriptionStatus  `json:"status"`
+
+	// UltimaCobranca Data no formato `YYYY-MM-DD`.
+	UltimaCobranca Data `json:"ultimaCobranca"`
+
+	// UltimoValor Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	UltimoValor Cents `json:"ultimoValor"`
+
+	// ValorAnterior Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	ValorAnterior *Cents `json:"valorAnterior,omitempty"`
+}
+
+// SubscriptionStatus defines model for Subscription.Status.
+type SubscriptionStatus string
+
+// SubscriptionAlert defines model for SubscriptionAlert.
+type SubscriptionAlert struct {
+	Code SubscriptionAlertCode `json:"code"`
+
+	// Quantidade Só no código `cobranca_duplicada`: cobranças no mês.
+	Quantidade *int `json:"quantidade,omitempty"`
+
+	// VariacaoBp Só no código `reajuste`: variação em pontos-base inteiros.
+	VariacaoBp *int `json:"variacaoBp,omitempty"`
+}
+
+// SubscriptionAlertCode defines model for SubscriptionAlert.Code.
+type SubscriptionAlertCode string
+
+// SubscriptionList defines model for SubscriptionList.
+type SubscriptionList struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia    `json:"competencia"`
+	Items       []Subscription `json:"items"`
+
+	// TotalAnual Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalAnual Cents `json:"totalAnual"`
+
+	// TotalMensal Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalMensal Cents `json:"totalMensal"`
+
+	// TotalSemUso Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	TotalSemUso Cents `json:"totalSemUso"`
+}
+
+// SubscriptionMark defines model for SubscriptionMark.
+type SubscriptionMark struct {
+	Key    string                 `json:"key"`
+	Status SubscriptionMarkStatus `json:"status"`
+}
+
+// SubscriptionMarkStatus defines model for SubscriptionMark.Status.
+type SubscriptionMarkStatus string
+
 // Tag R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
 // colapsados) e tem de 1 a 30 caracteres.
 type Tag struct {
@@ -2883,6 +3015,12 @@ type ListSeasonalExpensesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSubscriptionsParams defines parameters for ListSubscriptions.
+type ListSubscriptionsParams struct {
+	// Competencia Mês de referência no formato `YYYY-MM`; ausente usa o mês atual.
+	Competencia *Competencia `form:"competencia,omitempty" json:"competencia,omitempty"`
+}
+
 // ListTransactionsParams defines parameters for ListTransactions.
 type ListTransactionsParams struct {
 	// Cursor Cursor opaco da página anterior.
@@ -3018,6 +3156,9 @@ type CreateSeasonalExpenseJSONRequestBody = SeasonalExpenseCreate
 
 // UpdateSeasonalExpenseJSONRequestBody defines body for UpdateSeasonalExpense for application/json ContentType.
 type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
+
+// SetSubscriptionMarkJSONRequestBody defines body for SetSubscriptionMark for application/json ContentType.
+type SetSubscriptionMarkJSONRequestBody = SubscriptionMark
 
 // CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
 type CreateTransactionJSONRequestBody = TransactionCreate
@@ -3282,6 +3423,12 @@ type ServerInterface interface {
 	// UpdateSeasonalExpense Edita despesa sazonal
 	// (PATCH /api/v1/seasonal-expenses/{id})
 	UpdateSeasonalExpense(w http.ResponseWriter, r *http.Request, id Id)
+	// ListSubscriptions Lista as cobranças que se repetem
+	// (GET /api/v1/subscriptions)
+	ListSubscriptions(w http.ResponseWriter, r *http.Request, params ListSubscriptionsParams)
+	// SetSubscriptionMark Marca uma assinatura como em uso, sem uso ou ignorada
+	// (PUT /api/v1/subscriptions/marks)
+	SetSubscriptionMark(w http.ResponseWriter, r *http.Request)
 	// ListTags Lista as tags do usuário
 	// (GET /api/v1/tags)
 	ListTags(w http.ResponseWriter, r *http.Request)
@@ -5583,6 +5730,53 @@ func (siw *ServerInterfaceWrapper) UpdateSeasonalExpense(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// ListSubscriptions operation middleware
+func (siw *ServerInterfaceWrapper) ListSubscriptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSubscriptionsParams
+
+	// ------------- Optional query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSubscriptions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSubscriptionMark operation middleware
+func (siw *ServerInterfaceWrapper) SetSubscriptionMark(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSubscriptionMark(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Request) {
 
@@ -6177,6 +6371,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments", wrapper.UploadTransactionAttachment)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments/{attId}", wrapper.DeleteTransactionAttachment)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments/{attId}", wrapper.GetTransactionAttachment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.ListSubscriptions)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/subscriptions/marks", wrapper.SetSubscriptionMark)
 
 	return m
 }

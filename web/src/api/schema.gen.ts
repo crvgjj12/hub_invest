@@ -1301,6 +1301,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as cobranças que se repetem
+         * @description Agrupa os lançamentos `expense` com a mesma descrição normalizada (A1 e
+         *     A2). `competencia` ausente usa o mês atual. Nada aqui cancela uma
+         *     assinatura nem promete economia: o app só aponta.
+         */
+        get: operations["listSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca uma assinatura como em uso, sem uso ou ignorada
+         * @description A marca é por usuário e por `key` (A8). `key` é texto da pessoa: vai no
+         *     corpo, nunca na URL nem no log. `ignored` sai dos três totais e dos
+         *     alertas, mas continua na lista para poder desfazer.
+         */
+        put: operations["setSubscriptionMark"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2631,6 +2675,45 @@ export interface components {
         };
         AttachmentList: {
             items: components["schemas"]["Attachment"][];
+        };
+        SubscriptionList: {
+            competencia: components["schemas"]["Competencia"];
+            totalMensal: components["schemas"]["Cents"];
+            totalAnual: components["schemas"]["Cents"];
+            totalSemUso: components["schemas"]["Cents"];
+            items: components["schemas"]["Subscription"][];
+        };
+        /**
+         * @description Cobrança que se repete, identificada pela descrição normalizada (`key`).
+         *     Dinheiro em centavos e percentual em pontos-base inteiros (A9).
+         */
+        Subscription: {
+            key: string;
+            rotulo: string;
+            ultimoValor: components["schemas"]["Cents"];
+            valorAnterior?: components["schemas"]["Cents"];
+            ultimaCobranca: components["schemas"]["Data"];
+            mesesCobrados: number;
+            ativa: boolean;
+            /** @enum {string} */
+            status: "normal" | "unused" | "ignored";
+            categoryId?: components["schemas"]["Uuid"];
+            accountId?: components["schemas"]["Uuid"];
+            cardId?: components["schemas"]["Uuid"];
+            alerts: components["schemas"]["SubscriptionAlert"][];
+        };
+        SubscriptionAlert: {
+            /** @enum {string} */
+            code: "reajuste" | "cobranca_duplicada";
+            /** @description Só no código `reajuste`: variação em pontos-base inteiros. */
+            variacaoBp?: number;
+            /** @description Só no código `cobranca_duplicada`: cobranças no mês. */
+            quantidade?: number;
+        };
+        SubscriptionMark: {
+            key: string;
+            /** @enum {string} */
+            status: "normal" | "unused" | "ignored";
         };
     };
     responses: {
@@ -5058,6 +5141,53 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Anexo apagado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query?: {
+                /** @description Mês de referência no formato `YYYY-MM`; ausente usa o mês atual. */
+                competencia?: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assinaturas do usuário */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setSubscriptionMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionMark"];
+            };
+        };
+        responses: {
+            /** @description Marca gravada */
             204: {
                 headers: {
                     [name: string]: unknown;

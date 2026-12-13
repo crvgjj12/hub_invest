@@ -42,6 +42,7 @@ tags:
   - name: history
   - name: cost-centers
   - name: tags
+  - name: subscriptions
 
 paths:
   /api/health:
@@ -1951,6 +1952,51 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /api/v1/subscriptions:
+    get:
+      operationId: listSubscriptions
+      tags: [subscriptions]
+      summary: Lista as cobranças que se repetem
+      description: |
+        Agrupa os lançamentos `expense` com a mesma descrição normalizada (A1 e
+        A2). `competencia` ausente usa o mês atual. Nada aqui cancela uma
+        assinatura nem promete economia: o app só aponta.
+      parameters:
+        - name: competencia
+          in: query
+          required: false
+          description: Mês de referência no formato `YYYY-MM`; ausente usa o mês atual.
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Assinaturas do usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionList"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/subscriptions/marks:
+    put:
+      operationId: setSubscriptionMark
+      tags: [subscriptions]
+      summary: Marca uma assinatura como em uso, sem uso ou ignorada
+      description: |
+        A marca é por usuário e por `key` (A8). `key` é texto da pessoa: vai no
+        corpo, nunca na URL nem no log. `ignored` sai dos três totais e dos
+        alertas, mas continua na lista para poder desfazer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionMark"
+      responses:
+        "204":
+          description: Marca gravada
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     bearerAuth:
@@ -5040,4 +5086,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Attachment"
+    SubscriptionList:
+      type: object
+      additionalProperties: false
+      required: [competencia, totalMensal, totalAnual, totalSemUso, items]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        totalMensal:
+          $ref: "#/components/schemas/Cents"
+        totalAnual:
+          $ref: "#/components/schemas/Cents"
+        totalSemUso:
+          $ref: "#/components/schemas/Cents"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subscription"
+    Subscription:
+      type: object
+      additionalProperties: false
+      description: |
+        Cobrança que se repete, identificada pela descrição normalizada (`key`).
+        Dinheiro em centavos e percentual em pontos-base inteiros (A9).
+      required: [key, rotulo, ultimoValor, ultimaCobranca, mesesCobrados, ativa, status, alerts]
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 500
+        rotulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        ultimoValor:
+          $ref: "#/components/schemas/Cents"
+        valorAnterior:
+          $ref: "#/components/schemas/Cents"
+        ultimaCobranca:
+          $ref: "#/components/schemas/Data"
+        mesesCobrados:
+          type: integer
+          minimum: 3
+          maximum: 13
+        ativa:
+          type: boolean
+        status:
+          type: string
+          enum: [normal, unused, ignored]
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        accountId:
+          $ref: "#/components/schemas/Uuid"
+        cardId:
+          $ref: "#/components/schemas/Uuid"
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionAlert"
+    SubscriptionAlert:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [reajuste, cobranca_duplicada]
+        variacaoBp:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: "Só no código `reajuste`: variação em pontos-base inteiros."
+        quantidade:
+          type: integer
+          minimum: 2
+          description: "Só no código `cobranca_duplicada`: cobranças no mês."
+    SubscriptionMark:
+      type: object
+      additionalProperties: false
+      required: [key, status]
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 500
+        status:
+          type: string
+          enum: [normal, unused, ignored]
 
