@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/google/uuid"
@@ -151,6 +152,37 @@ func TestOrcamentoEnvelopeCarregaSobraSoComRollover(t *testing.T) {
 	}
 	if it := itemDe(t, m, cinema); it.SobraAnterior != 0 {
 		t.Errorf("cinema sobra = %d, quer 0 (rollover desligado)", it.SobraAnterior)
+	}
+}
+
+// TestOrcamentoCadeiaParaNoTetoDe13Meses: 15 meses seguidos com rollover; a
+// cadeia para nos 13 mais recentes e a sobra do mês mais antigo não entra.
+func TestOrcamentoCadeiaParaNoTetoDe13Meses(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := orcamentos(amb)
+
+	conta := criarConta(t, ctx, amb, "Corrente")
+	cat := novaCategoria(t, ctx, amb, "Mercado", "expense", nil)
+	// Cada mês orça 10000, gasta 4000 e carrega a sobra: 6000 por mês.
+	for i := 0; i < 15; i++ {
+		ano, mes := 2025, 10+i
+		ano += (mes - 1) / 12
+		mes = (mes-1)%12 + 1
+		comp := fmt.Sprintf("%04d-%02d", ano, mes)
+		if err := svc.Gravar(ctx, userA, comp, cat, 10000, true); err != nil {
+			t.Fatalf("gravar %s: %v", comp, err)
+		}
+		lancar(t, ctx, amb, conta, &cat, "expense", "posted", 4000, comp)
+	}
+
+	m, err := svc.Mes(ctx, userA, "2026-12")
+	if err != nil {
+		t.Fatalf("mês: %v", err)
+	}
+	it := itemDe(t, m, cat)
+	if it.SobraAnterior != 72000 || it.Disponivel != 78000 {
+		t.Errorf("item = %+v, quer sobra 72000 (12 meses de 6000) e disponível 78000", it)
 	}
 }
 

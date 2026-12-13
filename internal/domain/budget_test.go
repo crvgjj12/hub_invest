@@ -1,6 +1,7 @@
 package domain_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/crvgjj12/hub_invest/internal/domain"
@@ -71,6 +72,36 @@ func TestEnvelopeCasosDoPlano(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestEnvelopeTetoDe13Meses: com 15 meses seguidos de rollover e sobra, só os
+// 13 mais recentes entram; a sobra do mês mais antigo não é carregada.
+func TestEnvelopeTetoDe13Meses(t *testing.T) {
+	meses := make([]domain.BudgetMonth, 0, 15)
+	for i := 0; i < 15; i++ {
+		ano, mes := 2025, 10+i
+		ano += (mes - 1) / 12
+		mes = (mes-1)%12 + 1
+		meses = append(meses, domain.BudgetMonth{
+			Competencia: fmt.Sprintf("%04d-%02d", ano, mes),
+			Orcado:      10000,
+			Gasto:       4000,
+			Rollover:    true,
+		})
+	}
+	got, err := domain.Envelope(meses)
+	if err != nil {
+		t.Fatalf("erro: %v", err)
+	}
+	if len(got) != 13 {
+		t.Fatalf("len = %d, quer 13 (teto do envelope)", len(got))
+	}
+	if got[0].Competencia != "2025-12" || got[0].SobraAnterior != 0 || got[0].Disponivel != 6000 {
+		t.Errorf("primeiro = %+v, quer 2025-12 com sobra 0 e disponível 6000", got[0])
+	}
+	if ultimo := got[12]; ultimo.Competencia != "2026-12" || ultimo.SobraAnterior != 72000 || ultimo.Disponivel != 78000 {
+		t.Errorf("último = %+v, quer 2026-12 com sobra 72000 e disponível 78000", ultimo)
 	}
 }
 
