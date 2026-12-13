@@ -197,6 +197,8 @@ func TestCartoesMaisMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("up inicial: colunas %v, quer as 3 da 00019", got)
 	}
 
+	desfazer(t, ctx, amb, "migrations/00021_importacao_legado.sql", 21)
+
 	// A 00020 veio depois da 00019; o goose recusa reaplicar a 19 com a 20 no
 	// banco ("out-of-order"). Desce a 20 primeiro e deixa o Migrate refazer as
 	// duas em ordem.

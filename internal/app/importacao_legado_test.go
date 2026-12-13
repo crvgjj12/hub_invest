@@ -149,7 +149,9 @@ func TestPreviaLegadoReconheceJaImportado(t *testing.T) {
 	}
 }
 
-// TestPreviaLegadoIsolaUsuarios: o que A importou não aparece para B.
+// TestPreviaLegadoIsolaUsuarios: o que A importou não aparece para B. B usa a
+// própria conta, para a prévia chegar até a consulta de imported_items: quem
+// filtra ali é só a RLS.
 func TestPreviaLegadoIsolaUsuarios(t *testing.T) {
 	ctx := context.Background()
 	amb := subirPostgres(t, ctx)
@@ -162,17 +164,40 @@ func TestPreviaLegadoIsolaUsuarios(t *testing.T) {
 	}
 	gravarItem(t, ctx, amb, "salary", itens[0].Chave, itens[0].Hash)
 
-	previa, err := svc.Previa(ctx, userB, app.EntradaPreviaLegado{
+	contaB, err := app.NovoContasService(amb.app).CriarConta(ctx, userB, app.ContaEntrada{
+		Nome: "Conta de B", Tipo: "checking",
+	})
+	if err != nil {
+		t.Fatalf("conta de B: %v", err)
+	}
+
+	// A conta de A continua invisível para B.
+	_, err = svc.Previa(ctx, userB, app.EntradaPreviaLegado{
 		Referencia: "2026-03",
 		ContaID:    conta.ID,
 		Legacy:     mapaLegado(),
 		Cartoes:    cartoesDoMapa(),
 	})
-	if err == nil {
-		t.Fatalf("conta de A visível para B: previa = %+v", previa)
-	}
 	if !errors.Is(err, app.ErrNaoEncontrado) {
 		t.Fatalf("erro = %v, quer ErrNaoEncontrado", err)
+	}
+
+	previa, err := svc.Previa(ctx, userB, app.EntradaPreviaLegado{
+		Referencia: "2026-03",
+		ContaID:    contaB.ID,
+		Legacy:     mapaLegado(),
+		Cartoes:    cartoesDoMapa(),
+	})
+	if err != nil {
+		t.Fatalf("previa de B: %v", err)
+	}
+	if len(previa.Itens) != 3 {
+		t.Fatalf("itens de B = %d, quer 3: %+v", len(previa.Itens), previa.Itens)
+	}
+	for _, item := range previa.Itens {
+		if item.Acao != "criar" {
+			t.Errorf("item de B = %+v, quer criar: o import de A vazou", item)
+		}
 	}
 }
 

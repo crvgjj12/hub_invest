@@ -205,6 +205,9 @@ func TestMigration00015UpDownUp(t *testing.T) {
 		t.Fatal("up: imported_items.batch_id nao existe")
 	}
 
+	// Mais novas primeiro: a 00021 altera tabela que a 00015 cria.
+	desfazerMigrationsRecentes(t, ctx, amb)
+
 	down, err := store.LerDownDaMigration("migrations/00015_extratos_historico.sql")
 	if err != nil {
 		t.Fatalf("ler Down da 00015: %v", err)
@@ -221,7 +224,6 @@ func TestMigration00015UpDownUp(t *testing.T) {
 		t.Error("down: imported_items.batch_id continuou existindo")
 	}
 
-	desfazerMigrationsRecentes(t, ctx, amb)
 	desfazerLancamentos00017(t, ctx, amb)
 	if _, err := amb.pool.Exec(ctx,
 		"delete from goose_db_version where version_id in (15, 16)"); err != nil {
