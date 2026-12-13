@@ -161,8 +161,9 @@ func fazer(t *testing.T, h http.Handler, method, caminho, token, corpo string) *
 }
 
 func TestListarContas(t *testing.T) {
+	saldo := int64(12300)
 	svc := &contaFalsa{contas: []app.Conta{
-		{ID: uuid.New(), Nome: "Conta A", Tipo: "checking"},
+		{ID: uuid.New(), Nome: "Conta A", Tipo: "checking", Saldo: &saldo},
 		{ID: uuid.New(), Nome: "Conta B", Tipo: "savings"},
 	}}
 	h, token := servidorComContas(t, svc, true)
@@ -178,6 +179,13 @@ func TestListarContas(t *testing.T) {
 	}
 	if len(page.Items) != 2 {
 		t.Fatalf("devolveu %d contas, quer 2", len(page.Items))
+	}
+	// O saldo calculado chega ao contrato; a conta sem saldo continua omitindo.
+	if page.Items[0].Balance == nil || int64(*page.Items[0].Balance) != 12300 {
+		t.Fatalf("balance = %v, quer 12300", page.Items[0].Balance)
+	}
+	if page.Items[1].Balance != nil {
+		t.Fatalf("balance sem saldo = %v, quer ausente", page.Items[1].Balance)
 	}
 	// O user_id que chegou ao serviço é o do token, não outro.
 	if svc.ultimoUser != subA {

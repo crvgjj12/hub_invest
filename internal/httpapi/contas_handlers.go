@@ -60,7 +60,7 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request, params Lis
 
 	itens := make([]Account, 0, len(contas))
 	for _, c := range contas {
-		itens = append(itens, contaParaContrato(c, nil))
+		itens = append(itens, contaParaContrato(c, c.Saldo))
 	}
 	writeJSON(w, http.StatusOK, AccountPage{Items: itens, Page: metaDePagina(proximo)})
 }

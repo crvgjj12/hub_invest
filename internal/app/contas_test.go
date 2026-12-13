@@ -43,6 +43,46 @@ func TestCriarEListarConta(t *testing.T) {
 	}
 }
 
+// TestListarContasDevolveSaldo prova que a listagem calcula o saldo a partir
+// das transações efetivadas, como ObterConta já fazia (H-BUG-03).
+func TestListarContasDevolveSaldo(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := amb.servico()
+	transacoes := amb.transacoes()
+
+	conta, err := svc.CriarConta(ctx, userA, app.ContaEntrada{
+		Nome: "Corrente", Tipo: "checking", SaldoInicial: 100000,
+	})
+	if err != nil {
+		t.Fatalf("criar: %v", err)
+	}
+	if _, err := transacoes.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "income", Valor: 50000, Data: "2026-03-05", ContaID: &conta.ID,
+	}); err != nil {
+		t.Fatalf("receita: %v", err)
+	}
+	if _, err := transacoes.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 20000, Data: "2026-03-10", ContaID: &conta.ID,
+	}); err != nil {
+		t.Fatalf("despesa: %v", err)
+	}
+
+	lista, _, err := svc.ListarContas(ctx, userA, app.Pagina{}, app.FiltrosConta{})
+	if err != nil {
+		t.Fatalf("listar: %v", err)
+	}
+	if len(lista) != 1 {
+		t.Fatalf("listou %d, quer 1", len(lista))
+	}
+	if lista[0].Saldo == nil {
+		t.Fatal("saldo ausente na listagem")
+	}
+	if *lista[0].Saldo != 130000 {
+		t.Fatalf("saldo = %d, quer 130000", *lista[0].Saldo)
+	}
+}
+
 func TestObterConta(t *testing.T) {
 	ctx := context.Background()
 	amb := subirPostgres(t, ctx)

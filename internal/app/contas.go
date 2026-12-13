@@ -64,6 +64,8 @@ type Conta struct {
 	Arquivada    bool
 	CriadaEm     time.Time
 	AtualizadaEm time.Time
+	// Saldo: calculado a partir das transações. Só a listagem preenche.
+	Saldo *int64
 	// ExcluidaEm: lixeira. Só a exportação LGPD preenche.
 	ExcluidaEm *time.Time
 }
@@ -130,6 +132,23 @@ func (s *ContasService) ListarContas(ctx context.Context, userID string, pagina 
 				CriadaEm:     l.CreatedAt,
 				AtualizadaEm: l.UpdatedAt,
 			})
+		}
+		// Uma consulta só para a página inteira: o saldo nunca é gravado.
+		if len(saida) > 0 {
+			saldos, err := sqldb.New(tx).DashboardSaldoPorConta(ctx)
+			if err != nil {
+				return err
+			}
+			porConta := make(map[uuid.UUID]int64, len(saldos))
+			for _, s := range saldos {
+				porConta[s.AccountID] = s.Saldo
+			}
+			for i := range saida {
+				if v, ok := porConta[saida[i].ID]; ok {
+					saldo := v
+					saida[i].Saldo = &saldo
+				}
+			}
 		}
 		return nil
 	})
