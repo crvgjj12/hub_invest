@@ -125,10 +125,11 @@ func (s *HistoricoService) ResumoDoMes(ctx context.Context, userID, competencia 
 	}
 	de := competenciaDeslocada(competencia, -3)
 	var (
-		doMes    MesHistorico
-		anterior *MesHistorico
-		tres     []MesHistorico
-		porCat   []TotalCategoria
+		doMes      MesHistorico
+		anterior   *MesHistorico
+		tres       []MesHistorico
+		porCat     []TotalCategoria
+		catValores = map[uuid.UUID][]int64{}
 	)
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		totais, err := sqldb.New(tx).HistoryMonthTotals(ctx, sqldb.HistoryMonthTotalsParams{De: de, Ate: competencia})
@@ -157,18 +158,21 @@ func (s *HistoricoService) ResumoDoMes(ctx context.Context, userID, competencia 
 		for _, c := range categorias {
 			if c.Competencia == competencia {
 				porCat = append(porCat, TotalCategoria{ID: c.CategoryID.Bytes, Nome: textoOpcional(c.Name), Cor: textoOpcional(c.Color), Valor: c.Total})
+				continue
 			}
+			// Cada valor mensal guardado: a recorrência olha mês a mês, não a média.
+			catValores[c.CategoryID.Bytes] = append(catValores[c.CategoryID.Bytes], c.Total)
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return montarResumo(competencia, doMes, anterior, tres, porCat), nil
+	return montarResumo(competencia, doMes, anterior, tres, porCat, catValores), nil
 }
 
 // montarResumo é a parte pura: nada de banco, dá para testar sem Docker.
-func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria) *ResumoMes {
+func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catValores map[uuid.UUID][]int64) *ResumoMes {
 	porCategoria = ordenarCategorias(porCategoria)
 	media := MediaMeses{}
 	for _, m := range tres {
@@ -196,7 +200,116 @@ func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico
 		PorCategoria: porCategoria,
 		Insights:     []Insight{},
 	}
+	resumo.Insights = montarInsights(doMes, tres, porCategoria, catValores)
 	return resumo
+}
+
+// montarInsights aplica as regras locais, nesta ordem: variação por categoria,
+// gasto acima do padrão e recorrência provável. Tudo inteiro (centavos).
+func montarInsights(doMes MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catValores map[uuid.UUID][]int64) []Insight {
+	saida := []Insight{}
+	const minimoParaFalar = int64(500) // R$ 5,00: abaixo disso o percentual engana.
+	meses := int64(len(tres))
+	if meses == 0 {
+		return saida
+	}
+	somaMeses := func(id uuid.UUID) int64 {
+		var soma int64
+		for _, v := range catValores[id] {
+			soma += v
+		}
+		return soma
+	}
+
+	// 1) Categoria que subiu ou caiu pelo menos 30% contra a média do trimestre.
+	var variacoes []Insight
+	for _, c := range porCategoria {
+		media := somaMeses(c.ID) / meses
+		if media < minimoParaFalar || c.Valor == 0 {
+			continue
+		}
+		bp := variacaoBp(c.Valor, media)
+		if bp >= 3000 || bp <= -3000 {
+			verbo, tipo := "subiu", "negativo"
+			if bp < 0 {
+				verbo, tipo = "caiu", "positivo"
+				bp = -bp
+			}
+			variacoes = append(variacoes, Insight{
+				Code:  "categoria_variacao",
+				Texto: fmt.Sprintf("%s %s %d%% vs média dos últimos 3 meses", nomeDaCategoria(c), verbo, (bp+50)/100),
+				Tipo:  tipo,
+			})
+		}
+		if len(variacoes) == 2 {
+			break
+		}
+	}
+	saida = append(saida, variacoes...)
+
+	// 2) Despesa total acima da média + 2 desvios do trimestre. Inteiro: com a
+	// despesa acima da média, (d-média)^2 > 4*variancia equivale a d > média+2s.
+	if len(tres) >= 2 {
+		var soma, somaQuadrados int64
+		for _, m := range tres {
+			soma += m.Despesas
+			somaQuadrados += m.Despesas * m.Despesas
+		}
+		n := int64(len(tres))
+		media := soma / n
+		variancia := somaQuadrados/n - media*media
+		if variancia > 0 && doMes.Despesas > media {
+			d := doMes.Despesas - media
+			if d*d > 4*variancia {
+				acima := variacaoBp(doMes.Despesas, media)
+				saida = append(saida, Insight{
+					Code:  "despesa_acima_do_padrao",
+					Texto: fmt.Sprintf("Seus gastos ficaram %d%% acima da média dos últimos 3 meses", (acima+50)/100),
+					Tipo:  "negativo",
+				})
+			}
+		}
+	}
+
+	// 3) Categoria presente nos 3 meses anteriores com CADA valor a no máximo
+	// 25% do mês atual. Contar meses (ou olhar a média) não basta: R$ 30000 num
+	// mês e zero nos outros dá a média de R$ 10000 todo mês e não é recorrência.
+	if meses >= 3 {
+		for _, c := range porCategoria {
+			valores := catValores[c.ID]
+			if len(valores) < 3 || c.Valor <= 0 {
+				continue
+			}
+			parecido := true
+			for _, v := range valores {
+				d := v - c.Valor
+				if d < 0 {
+					d = -d
+				}
+				if d*4 > c.Valor {
+					parecido = false
+					break
+				}
+			}
+			if !parecido {
+				continue
+			}
+			saida = append(saida, Insight{
+				Code:  "recorrencia_provavel",
+				Texto: fmt.Sprintf("%s parece recorrente: aparece todos os meses com valor parecido", nomeDaCategoria(c)),
+				Tipo:  "neutro",
+			})
+			break
+		}
+	}
+	return saida
+}
+
+func nomeDaCategoria(c TotalCategoria) string {
+	if c.Nome != nil && *c.Nome != "" {
+		return *c.Nome
+	}
+	return "Sem categoria"
 }
 
 // variacaoBp devolve a variação em basis points, arredondada. Base zero (ou
