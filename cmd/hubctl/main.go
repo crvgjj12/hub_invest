@@ -2,6 +2,7 @@
 //
 // Subcomandos:
 //
+//	preparar  passos de administrador antes e depois do primeiro migrate
 //	migrate   aplica as migrations pendentes (usa hub_migrator)
 //	status    lista as migrations pendentes, sem aplicar
 //	check     confere que o banco está acessível e com o esquema esperado
@@ -41,6 +42,8 @@ func main() {
 	switch os.Args[1] {
 	case "migrate":
 		err = cmdMigrate(ctx, os.Args[2:])
+	case "preparar":
+		err = cmdPreparar(ctx, os.Args[2:])
 	case "status":
 		err = cmdStatus(ctx, os.Args[2:])
 	case "check":
@@ -69,6 +72,8 @@ func main() {
 func uso() {
 	fmt.Fprint(os.Stderr, `hubctl — manutenção do hub_invest
 
+  hubctl preparar --fase antes|depois --dsn-env HUB_MIGRATOR_DSN --ca-file NOME
+                 banco novo: rodar "antes" e "depois" do primeiro migrate
   hubctl migrate --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   aplica migrations
   hubctl status  --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   lista pendentes
   hubctl check   --dsn-env HUB_APP_DSN --ca-file NOME        confere conexão
