@@ -5551,10 +5551,19 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": unknown;
+                "application/json": components["schemas"]["SubscriptionMark"];
             };
         };
-        responses: never;
+        responses: {
+            /** @description Marca gravada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
     };
     listTaxCategoryMarks: {
         parameters: {

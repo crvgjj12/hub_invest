@@ -1993,6 +1993,12 @@ paths:
         content:
           application/json:
             schema:
+              $ref: "#/components/schemas/SubscriptionMark"
+      responses:
+        "204":
+          description: Marca gravada
+        default:
+          $ref: "#/components/responses/Error"
 
   # ---------- imposto de renda (HX11) ----------
   /api/v1/tax/category-marks:

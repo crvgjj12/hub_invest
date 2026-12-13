@@ -683,19 +683,19 @@ func (e Necessity) Valid() bool {
 
 // Defines values for SubscriptionStatus.
 const (
-	Ignored SubscriptionStatus = "ignored"
-	Normal  SubscriptionStatus = "normal"
-	Unused  SubscriptionStatus = "unused"
+	SubscriptionStatusIgnored SubscriptionStatus = "ignored"
+	SubscriptionStatusNormal  SubscriptionStatus = "normal"
+	SubscriptionStatusUnused  SubscriptionStatus = "unused"
 )
 
 // Valid indicates whether the value is a known member of the SubscriptionStatus enum.
 func (e SubscriptionStatus) Valid() bool {
 	switch e {
-	case Ignored:
+	case SubscriptionStatusIgnored:
 		return true
-	case Normal:
+	case SubscriptionStatusNormal:
 		return true
-	case Unused:
+	case SubscriptionStatusUnused:
 		return true
 	default:
 		return false
@@ -714,6 +714,27 @@ func (e SubscriptionAlertCode) Valid() bool {
 	case CobrancaDuplicada:
 		return true
 	case Reajuste:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionMarkStatus.
+const (
+	SubscriptionMarkStatusIgnored SubscriptionMarkStatus = "ignored"
+	SubscriptionMarkStatusNormal  SubscriptionMarkStatus = "normal"
+	SubscriptionMarkStatusUnused  SubscriptionMarkStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionMarkStatus enum.
+func (e SubscriptionMarkStatus) Valid() bool {
+	switch e {
+	case SubscriptionMarkStatusIgnored:
+		return true
+	case SubscriptionMarkStatusNormal:
+		return true
+	case SubscriptionMarkStatusUnused:
 		return true
 	default:
 		return false
@@ -2998,6 +3019,15 @@ type SubscriptionList struct {
 	TotalSemUso Cents `json:"totalSemUso"`
 }
 
+// SubscriptionMark defines model for SubscriptionMark.
+type SubscriptionMark struct {
+	Key    string                 `json:"key"`
+	Status SubscriptionMarkStatus `json:"status"`
+}
+
+// SubscriptionMarkStatus defines model for SubscriptionMark.Status.
+type SubscriptionMarkStatus string
+
 // Tag R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
 // colapsados) e tem de 1 a 30 caracteres.
 type Tag struct {
@@ -3581,9 +3611,6 @@ type ListSubscriptionsParams struct {
 	Competencia *Competencia `form:"competencia,omitempty" json:"competencia,omitempty"`
 }
 
-// SetSubscriptionMarkJSONBody defines parameters for SetSubscriptionMark.
-type SetSubscriptionMarkJSONBody interface{}
-
 // GetTaxReportParams defines parameters for GetTaxReport.
 type GetTaxReportParams struct {
 	Year TaxYear `form:"year" json:"year"`
@@ -3731,7 +3758,7 @@ type CreateSeasonalExpenseJSONRequestBody = SeasonalExpenseCreate
 type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
 
 // SetSubscriptionMarkJSONRequestBody defines body for SetSubscriptionMark for application/json ContentType.
-type SetSubscriptionMarkJSONRequestBody SetSubscriptionMarkJSONBody
+type SetSubscriptionMarkJSONRequestBody = SubscriptionMark
 
 // SetTaxCategoryMarkJSONRequestBody defines body for SetTaxCategoryMark for application/json ContentType.
 type SetTaxCategoryMarkJSONRequestBody = TaxCategoryMarkUpdate
