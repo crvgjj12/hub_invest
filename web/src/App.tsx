@@ -26,6 +26,7 @@ const CategoryRulesPage = lazy(() => import("@/features/category-rules/CategoryR
 const HistoryPage = lazy(() => import("@/features/history/HistoryPage"));
 const SubscriptionsPage = lazy(() => import("@/features/subscriptions/SubscriptionsPage"));
 const TaxPage = lazy(() => import("@/features/tax/TaxPage"));
+const PrivacyPage = lazy(() => import("@/features/privacy/PrivacyPage"));
 const NotFoundPage = lazy(() => import("@/features/not-found/NotFoundPage"));
 
 export function AppRoutes() {
@@ -49,6 +50,7 @@ export function AppRoutes() {
             <Route path="/historico" element={<HistoryPage />} />
             <Route path="/assinaturas" element={<SubscriptionsPage />} />
             <Route path="/imposto-de-renda" element={<TaxPage />} />
+            <Route path="/privacidade" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

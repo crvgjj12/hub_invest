@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import DashboardPage from "@/features/dashboard/DashboardPage";
+import PrivacyPage from "@/features/privacy/PrivacyPage";
 
 /**
  * Task #29 — item 5: alvos de 44px abaixo de `sm` no botao de olho do hero.
@@ -22,14 +23,14 @@ vi.mock("@/api/client", () => ({
 
 afterEach(cleanup);
 
-function renderPage() {
+function renderPage(Page = DashboardPage) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
         <DiscreteModeProvider>
           <ToastProvider>
-            <DashboardPage />
+            <Page />
           </ToastProvider>
         </DiscreteModeProvider>
       </MemoryRouter>
@@ -44,5 +45,11 @@ describe("alvos de toque (Task #29 item 5)", () => {
     const cls = olho.className;
     expect(cls).toMatch(/min-h-11/);
     expect(cls).toMatch(/min-w-11/);
+  });
+
+  it("o botao de baixar dados em /privacidade tem 44px", () => {
+    renderPage(PrivacyPage);
+    const botao = screen.getByRole("button", { name: "Baixar meus dados" });
+    expect(botao.className).toMatch(/min-h-11/);
   });
 });

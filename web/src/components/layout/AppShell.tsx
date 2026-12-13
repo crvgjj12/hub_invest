@@ -62,7 +62,8 @@ export function AppShell() {
     const item = NAV_ITEMS.find(
       ({ to, end }) => pathname === to || (!end && pathname.startsWith(`${to}/`)),
     );
-    document.title = `${item?.label ?? "Página não encontrada"} — hub_invest`;
+    const titulo = pathname === "/privacidade" ? "Privacidade" : item?.label;
+    document.title = `${titulo ?? "Página não encontrada"} — hub_invest`;
     return () => {
       document.title = DEFAULT_TITLE;
     };
@@ -130,6 +131,9 @@ export function AppShell() {
         </nav>
 
         <div className="border-t border-border p-4 text-xs text-muted space-y-2">
+          <NavLink to="/privacidade" className="flex min-h-11 items-center underline hover:text-fg">
+            Privacidade
+          </NavLink>
           <div role="status" className="flex items-center gap-2">
             <span
               className={cn(
@@ -229,6 +233,15 @@ export function AppShell() {
           className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-8 max-w-5xl w-full mx-auto"
         >
           <Outlet />
+          {/* No celular a barra está cheia: o link fica no fim da página Contas. */}
+          {pathname === "/contas" && (
+            <NavLink
+              to="/privacidade"
+              className="mt-6 flex min-h-11 items-center text-sm underline lg:hidden"
+            >
+              Privacidade
+            </NavLink>
+          )}
         </main>
       </div>
 

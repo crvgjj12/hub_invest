@@ -30,6 +30,7 @@ const TELAS = [
   { rota: "/historico", buscaDados: true, temDinheiro: true },
   { rota: "/assinaturas", buscaDados: true, temDinheiro: true },
   { rota: "/imposto-de-renda", buscaDados: true, temDinheiro: true },
+  { rota: "/privacidade", buscaDados: false, temDinheiro: false },
 ];
 
 const ROTAS_SEM_LOGIN = ["/login", "/redefinir-senha", "*"];
