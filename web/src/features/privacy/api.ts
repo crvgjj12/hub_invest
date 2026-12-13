@@ -18,3 +18,19 @@ export function useExportData() {
     gcTime: 0,
   });
 }
+
+export const FRASE_DE_EXCLUSAO = "EXCLUIR TUDO";
+
+/** Exclusão irreversível: sem retentativa automática e chave nova a cada tentativa. */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await apiClient.DELETE("/api/v1/privacy/account", {
+          params: { header: { "Idempotency-Key": crypto.randomUUID() } },
+          body: { confirmation: FRASE_DE_EXCLUSAO },
+        }),
+      ),
+    retry: false,
+  });
+}

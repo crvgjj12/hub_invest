@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/contexts/toast";
 import { downloadAttachment } from "@/features/transactions/api";
 import { formatBytes } from "@/features/transactions/attachments";
+import { DeleteAccountCard } from "./DeleteAccountCard";
 import { useExportData, type ExportAttachment, type UserDataExport } from "./api";
 
 const EXTENSOES: Record<string, string> = {
@@ -150,6 +151,8 @@ export default function PrivacyPage() {
           )}
         </Card>
       )}
+
+      <DeleteAccountCard />
 
       {confirmando && (
         <Dialog title="Baixar meus dados" focoInicial="titulo" onClose={() => setConfirmando(false)}>

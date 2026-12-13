@@ -26,7 +26,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] H16 (backend) LGPD - export: tags, divisoes, centros de custo e regras · fila #1913
 - [x] H17 (backend) LGPD - export: importacoes, anexos e versao 2 · fila #1914
 - [x] H18 (frontend) LGPD - tela /privacidade: baixar meus dados · fila #1915
-- [ ] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917
+- [x] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917
 - [x] H20 (backend) LGPD - apagar tambem o login (auth.users) pelo servidor (D39) · fila #1916
 - [x] H21 (backend) b08 - fechar checklist, corrigir README e roteiro do banco real · fila #1918
 - [ ] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919

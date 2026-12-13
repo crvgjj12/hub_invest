@@ -6,6 +6,7 @@ import PrivacyPage from "./PrivacyPage";
 
 const apiMock = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("@/api/client", () => ({ apiClient: apiMock }));
+vi.mock("@/contexts/auth", () => ({ useAuth: () => ({ lockSession: vi.fn() }) }));
 
 const ok = (data: unknown) => ({ data, response: new Response(null, { status: 200 }) });
 const EXPORT = {

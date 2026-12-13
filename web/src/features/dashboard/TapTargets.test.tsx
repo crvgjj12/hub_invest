@@ -6,6 +6,7 @@ import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import DashboardPage from "@/features/dashboard/DashboardPage";
 import PrivacyPage from "@/features/privacy/PrivacyPage";
+vi.mock("@/contexts/auth", () => ({ useAuth: () => ({ lockSession: vi.fn() }) }));
 
 /**
  * Task #29 — item 5: alvos de 44px abaixo de `sm` no botao de olho do hero.

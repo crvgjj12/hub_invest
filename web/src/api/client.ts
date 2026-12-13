@@ -2,6 +2,16 @@
 import { getApiAccessToken, notifyUnauthorized } from "./authBridge";
 import type { paths } from "./schema.gen";
 
+/** Código do corpo de erro; corpo ilegível devolve undefined. */
+async function errorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.clone().json()) as { error?: { code?: string } };
+    return body.error?.code;
+  } catch {
+    return undefined;
+  }
+}
+
 const authMiddleware: Middleware = {
   onRequest({ request }) {
     const token = getApiAccessToken();
@@ -13,8 +23,9 @@ const authMiddleware: Middleware = {
     }
     return request;
   },
-  onResponse({ response }) {
-    if (response.status === 401) {
+  async onResponse({ response }) {
+    // "reauth_necessaria" pede login recente: a tela explica, sem derrubar a sessão.
+    if (response.status === 401 && (await errorCode(response)) !== "reauth_necessaria") {
       notifyUnauthorized();
     }
     return response;
