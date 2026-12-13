@@ -28,7 +28,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] H18 (frontend) LGPD - tela /privacidade: baixar meus dados · fila #1915
 - [ ] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917
 - [x] H20 (backend) LGPD - apagar tambem o login (auth.users) pelo servidor (D39) · fila #1916
-- [ ] H21 (backend) b08 - fechar checklist, corrigir README e roteiro do banco real · fila #1918
+- [x] H21 (backend) b08 - fechar checklist, corrigir README e roteiro do banco real · fila #1918
 - [ ] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919
 
 ## Fase 4 — Sair da planilha

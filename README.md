@@ -172,6 +172,8 @@ Redefinir a senha por e-mail não substitui o segundo fator.
 
 Exportação e exclusão da conta estão no contrato da API e implementadas no servidor. O desenho da exclusão está em [SEG-1](docs/brain/decisoes/SEG1-exclusao-lgpd.md), com estes limites:
 
+**O que a exportação entrega:** contas, categorias, transações, cartões e faturas, recorrências, orçamentos e sazonais, metas e contribuições, parcelamentos, tags e divisões, centros de custo, regras de categoria e lotes/perfis de importação. Os anexos saem como metadados (tipo, tamanho, hash e link de download), não como o arquivo em si.
+
 - A exclusão apaga os dados do usuário no schema `app`.
 - **O login (`auth.users`) é removido pelo servidor** quando a chave `service_role` está configurada no servidor (decisão D39, opção A): primeiro os dados do schema `app`, depois o login, pela Admin API do Supabase. A chave nunca fica no cliente nem em commit. Sem a chave (modo local), remova o usuário **manualmente pelo painel do Supabase**, depois de encerrar todas as sessões. O token antigo continua válido até expirar.
 - **Backups do provedor:** Se o plano contratado tiver backups, eles retêm os dados conforme a política do plano (confirme no painel); no plano gratuito o Supabase não guarda backup acessível — resta o que você mesmo exportou.

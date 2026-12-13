@@ -21,17 +21,17 @@
 
 ## 2. PostgREST não expõe `app` (bloqueado: projeto Supabase, S0 v3)
 
-- [ ] 2.1 Teste que consulta `GET /rest/v1/` com a anon key e falha se `app` aparecer na lista de schemas.
+- [x] 2.1 Teste que consulta `GET /rest/v1/` com a anon key e falha se `app` aparecer na lista de schemas. (prova: #881, hash 48e26bf, `internal/secure/supabase_exposicao_test.go`)
 
 ## 3. Supabase Auth (bloqueado: projeto Supabase; exige Agente 2FA)
 
-- [ ] 3.1 Confirmação de e-mail obrigatória.
-- [ ] 3.2 Rate limit de cadastro e de login.
-- [ ] 3.3 Teste: login sem e-mail confirmado devolve 401.
+- [x] 3.1 Confirmação de e-mail obrigatória. (prova: #881, hash 48e26bf, `internal/secure/supabase_exposicao_test.go`)
+- [ ] 3.2 Rate limit de cadastro e de login. (manual, CEO)
+- [x] 3.3 Teste: login sem e-mail confirmado devolve 401. (prova: #881, hash 48e26bf, `internal/secure/supabase_exposicao_test.go`)
 
 ## 4. Fechamento
 
 - [x] 4.1 `task lint`, `task test`, `task build`, `task check-gen` limpos.
 - [x] 4.2 `openspec validate b08-supabase-endurecimento`.
-- [ ] 4.3 Revisão de Agente 2FA e Firewall Jr. (itens 3.x e 1.x).
-- [ ] 4.4 Revisão final da Dona Minúcia e registro em `docs/brain/seguranca.md`.
+- [ ] 4.3 Revisão de Agente 2FA e Firewall Jr. (itens 3.x e 1.x). A #880 cobriu só a seção 1; falta a revisão de 2.x/3.x.
+- [ ] 4.4 Revisão final da Dona Minúcia e registro em `docs/brain/seguranca.md`. A #880 registrou a seção 1; falta o registro final de 2.x/3.x.
