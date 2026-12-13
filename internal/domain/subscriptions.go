@@ -1,4 +1,4 @@
-﻿package domain
+package domain
 
 import (
 	"math/big"
@@ -182,16 +182,20 @@ func montarAssinatura(chave string, cobrancas []Cobranca, ref Calendar) (Assinat
 	ultimo := meses[len(meses)-1]
 	serie := 0
 	var anterior Cents
+	var mesAnterior Calendar
 	for atual := ultimo; ; atual = atual.Prev() {
 		e := porMes[atual]
 		if e == nil || !e.uniforme {
 			break
 		}
-		if serie > 0 && variacaoAcimaDoLimite(e.valor, anterior) {
+		// Reajuste no próprio mês de referência não desfaz a série já confirmada
+		// (A4/armadilha 5.2): ele vira o alerta Reajuste, não um corte.
+		if serie > 0 && comparaCalendar(mesAnterior, ref) != 0 && variacaoAcimaDoLimite(e.valor, anterior) {
 			break
 		}
 		serie++
 		anterior = e.valor
+		mesAnterior = atual
 	}
 	if serie < MesesParaConfirmar {
 		return Assinatura{}, false
@@ -278,8 +282,3 @@ func variacaoAcimaDoLimite(atual, base Cents) bool {
 func mesDe(t time.Time) Calendar {
 	return Calendar{Year: t.Year(), Month: t.Month()}
 }
-
-
-
-
-

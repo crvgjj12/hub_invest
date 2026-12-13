@@ -1,4 +1,4 @@
-﻿package domain_test
+package domain_test
 
 import (
 	"strconv"
@@ -255,3 +255,25 @@ func TestDetectorOrdemFixa(t *testing.T) {
 	}
 }
 
+// TestDetectorReajusteNoMesDeReferenciaMantemSerie: A4 — o reajuste no próprio
+// mês de referência vira alerta e não apaga a série já confirmada.
+func TestDetectorReajusteNoMesDeReferenciaMantemSerie(t *testing.T) {
+	for _, refValor := range []int64{4490, 5590} {
+		var cobrancas []domain.Cobranca
+		for _, data := range []string{"2026-07-10", "2026-08-10", "2026-09-10", "2026-10-10", "2026-11-10"} {
+			cobrancas = append(cobrancas, cobranca(t, "ACADEMIA", 3990, data))
+		}
+		cobrancas = append(cobrancas, cobranca(t, "ACADEMIA", refValor, "2026-12-10"))
+
+		itens := domain.DetectarAssinaturas(cobrancas, referencia(t))
+		if len(itens) != 1 {
+			t.Fatalf("ref %d: assinaturas = %+v, quer 1", refValor, itens)
+		}
+		if !itens[0].Reajuste {
+			t.Errorf("ref %d: reajuste = false, quer true", refValor)
+		}
+		if itens[0].Meses != 6 {
+			t.Errorf("ref %d: meses = %d, quer 6", refValor, itens[0].Meses)
+		}
+	}
+}
