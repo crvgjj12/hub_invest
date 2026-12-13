@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   History,
+  FileText,
   LayoutDashboard,
   ListChecks,
   Lock,
@@ -41,6 +42,7 @@ const NAV_ITEMS = [
   { to: "/orcamento", label: "Orçamento", mobileLabel: "Orçam.", icon: PiggyBank, end: false },
   { to: "/importar", label: "Importar", mobileLabel: "Importar", icon: Upload, end: false },
   { to: "/regras", label: "Regras", mobileLabel: "Regras", icon: ListChecks, end: false },
+  { to: "/imposto-de-renda", label: "Imposto de Renda", mobileLabel: "IR", icon: FileText, end: false },
 ] as const;
 
 // Igual ao <title> de web/index.html.

@@ -14,6 +14,7 @@ import {
   type TransactionKind,
   type TransactionStatus,
 } from "./api";
+import { TaxDocumentControl } from "@/features/tax/TaxDocumentControl";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { BatchActions } from "./BatchActions";
 import { TransactionForm } from "./TransactionForm";
@@ -291,7 +292,12 @@ function TransactionRow({
           </div>
         </div>
       </div>
-      {showAttachments && <AttachmentsPanel transactionId={transaction.id} />}
+      {showAttachments && (
+        <>
+          <AttachmentsPanel transactionId={transaction.id} />
+          <TaxDocumentControl transactionId={transaction.id} occurredOn={transaction.date} />
+        </>
+      )}
     </li>
   );
 }

@@ -135,6 +135,15 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX11-01 (backend) imposto de renda - migration das marcas, RLS, LGPD e queries
 - [ ] HX11-02 (backend) imposto de renda - API do relatorio
 - [ ] HX11-03 (backend) imposto de renda - CSV
-- [ ] HX11-04 (frontend) imposto de renda - tela
+- [x] HX11-04 (frontend) imposto de renda - tela
 - [ ] HX11-05 (revisao) gate do epico Imposto de Renda
 
+
+## HX9 - Relatórios
+- [x] HX9-00 (backend) relatórios - contrato OpenAPI + stubs 501 + regras R1-R8
+- [ ] HX9-01 (backend) relatórios - projeção de caixa e comparação no domínio
+- [ ] HX9-02 (backend) relatórios - ranking, sobra e insights no domínio
+- [ ] HX9-03 (backend) relatórios - handlers HTTP dos 6 endpoints
+- [ ] HX9-04 (backend) relatórios - exportação CSV e XLSX
+- [ ] HX9-05 (frontend) relatórios - tela /relatorios com os 4 relatórios
+- [ ] HX9-06 (revisao) gate do épico Relatórios (HX9)

@@ -29,6 +29,7 @@ const TELAS = [
   { rota: "/regras", buscaDados: true, temDinheiro: false },
   { rota: "/historico", buscaDados: true, temDinheiro: true },
   { rota: "/assinaturas", buscaDados: true, temDinheiro: true },
+  { rota: "/imposto-de-renda", buscaDados: true, temDinheiro: true },
 ];
 
 const ROTAS_SEM_LOGIN = ["/login", "/redefinir-senha", "*"];
@@ -211,6 +212,36 @@ const RESPOSTAS: Record<string, unknown> = {
     porCategoria: [],
     insights: [],
   } satisfies S["MonthSummary"],
+  "/api/v1/tax/category-marks": { items: [] } satisfies S["TaxCategoryMarkList"],
+  "/api/v1/tax/report": {
+    year: 2025,
+    total: VALOR,
+    withoutReceipt: 1,
+    groups: [
+      {
+        group: "health",
+        total: VALOR,
+        categories: [
+          {
+            categoryId: ID,
+            name: "Farmácia",
+            total: VALOR,
+            items: [
+              {
+                transactionId: ID,
+                occurredOn: DATA,
+                description: "Gasto de teste",
+                kind: "expense",
+                amount: VALOR,
+                attachments: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    documents: [],
+  } satisfies S["TaxReport"],
 };
 
 type Modo = "pendente" | "erro" | "ok";
