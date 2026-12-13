@@ -43,8 +43,17 @@ type Transacao struct {
 	Tags             []string
 	TagsDetalhe      []TagLancamento
 	Divisao          []ParteDivisao
-	CriadaEm         time.Time
-	AtualizadaEm     time.Time
+	// Cobrança (contas a pagar/receber). Zero = sem encargo; só a exportação
+	// LGPD preenche na leitura.
+	PagoEm         *time.Time
+	AgendadaPara   *time.Time
+	MultaBp        int
+	JurosMesBp     int
+	EncargosAtraso int64
+	// ExcluidaEm: lixeira. Só a exportação LGPD preenche.
+	ExcluidaEm   *time.Time
+	CriadaEm     time.Time
+	AtualizadaEm time.Time
 }
 
 // TagLancamento é uma tag ligada a um lançamento, com o id dela.
