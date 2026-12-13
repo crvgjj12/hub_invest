@@ -132,4 +132,10 @@ describe("ImportPage", () => {
     expect(decodeStatement(latin1)).toBe("Pão");
     expect(declareUtf8("ENCODING:USASCII\nCHARSET:1252\n")).toBe("ENCODING:UTF-8\nCHARSET:UTF-8\n");
   });
+
+  it("aba de assistente não exibe jargão etapa F09", () => {
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "Assistente de planejamento" }));
+    expect(document.body.textContent).not.toMatch(/etapa F0\d/i);
+  });
 });

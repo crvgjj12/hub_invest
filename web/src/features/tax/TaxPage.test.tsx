@@ -164,11 +164,11 @@ describe("Imposto de Renda", () => {
     ).toBeDefined();
   });
 
-  it("erro (inclusive 501) oferece tentar de novo", async () => {
-    estado.reportStatus = 501;
+  it("erro 500 oferece tentar de novo", async () => {
+    estado.reportStatus = 500;
     abrir();
 
-    const botao = await screen.findByRole("button", { name: "Tentar novamente" });
+    const botao = await screen.findByRole("button", { name: "Tentar novamente" }, { timeout: 5000 });
     estado.reportStatus = 200;
     fireEvent.click(botao);
 
@@ -258,5 +258,26 @@ describe("Imposto de Renda", () => {
 
     expect(screen.getAllByText("Valor oculto pelo modo discreto").length).toBe(5);
     expect(document.body.textContent).not.toMatch(/1\.234,56|7\.777,00/);
+  });
+
+  it("HTTP 501 faz no máximo 1 chamada por endpoint sem retry e mostra estado honesto", async () => {
+    estado.reportStatus = 501;
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <DiscreteModeContext.Provider value={{ isDiscrete: false, toggleDiscrete: () => {}, setDiscrete: () => {} }}>
+          <ToastProvider>
+            <MemoryRouter>
+              <TaxPage />
+            </MemoryRouter>
+          </ToastProvider>
+        </DiscreteModeContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("Recurso em implementação")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    const reportCalls = chamadas.filter((c) => c.path === "/api/v1/tax/report");
+    expect(reportCalls).toHaveLength(1);
   });
 });

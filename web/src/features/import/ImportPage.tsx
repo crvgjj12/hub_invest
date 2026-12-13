@@ -61,7 +61,7 @@ export default function ImportPage() {
         <EmptyState
           icon={<Upload className="h-5 w-5" aria-hidden="true" />}
           title="Assistente de planejamento"
-          description="A importação do JSON do planejamento anterior, com prévia e sem duplicar registros, entra na etapa F09."
+          description="A importação de arquivos de planejamento anterior ainda está em preparação. Por enquanto, use a aba Importar extrato (OFX/CSV) ao lado."
         />
       </div>
     </div>

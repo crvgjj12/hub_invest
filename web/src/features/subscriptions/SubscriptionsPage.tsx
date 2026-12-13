@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateVi
 import { useToast } from "@/contexts/toast";
 import {
   friendlyError,
+  isNotImplemented,
   useSetSubscriptionMark,
   useSubscriptionsQuery,
   type Subscription,
@@ -46,7 +47,15 @@ export default function SubscriptionsPage() {
 
       {query.isPending && <LoadingSkeleton lines={4} label="Carregando assinaturas" />}
 
-      {query.isError && (
+      {query.isError && isNotImplemented(query.error) && (
+        <EmptyState
+          icon={<Repeat className="h-5 w-5" aria-hidden="true" />}
+          title="Recurso em implementação"
+          description="A detecção automática de assinaturas ainda não está disponível nesta versão."
+        />
+      )}
+
+      {query.isError && !isNotImplemented(query.error) && (
         <ErrorState
           title="Não foi possível carregar as assinaturas"
           message={friendlyError(query.error)}

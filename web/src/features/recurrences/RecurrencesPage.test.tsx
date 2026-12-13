@@ -43,10 +43,11 @@ describe("RecurrencesPage: multa e juros (HX4-08)", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it("mostra vazio quando nao ha recorrencias", async () => {
+  it("mostra vazio quando nao ha recorrencias e sem jargao etapa F05", async () => {
     apiMock.GET.mockResolvedValue(ok({ items: [], page: {} }));
-    renderPage();
+    const { container } = renderPage();
     expect(await screen.findByText("Nenhuma recorrência cadastrada")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/etapa F0\d/i);
   });
 
   it("salva multa 2% e juros 0,5% como 200 e 50 bp", async () => {

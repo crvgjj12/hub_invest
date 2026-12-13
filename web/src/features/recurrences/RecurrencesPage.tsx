@@ -35,7 +35,7 @@ export default function RecurrencesPage() {
         <EmptyState
           icon={<Repeat className="h-5 w-5" aria-hidden="true" />}
           title="Nenhuma recorrência cadastrada"
-          description="As regras mensais previstas e confirmadas serão configuradas na etapa F05."
+          description="Suas contas fixas e receitas mensais aparecerão aqui quando forem cadastradas. Você também pode acompanhar e confirmar lançamentos na tela de Vencimentos."
         />
       )}
 

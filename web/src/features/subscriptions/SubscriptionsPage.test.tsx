@@ -128,10 +128,27 @@ describe("tela de assinaturas", () => {
     expect(await screen.findByText(/aparecem depois de 3 meses seguidos/)).toBeTruthy();
   });
 
-  it("erro (501 até a API pousar) oferece tentar de novo", async () => {
-    apiMock.GET.mockResolvedValue(fail(501));
+  it("erro 500 oferece tentar de novo", async () => {
+    apiMock.GET.mockResolvedValue(fail(500));
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
-    await waitFor(() => expect(apiMock.GET).toHaveBeenCalledTimes(2));
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }, { timeout: 5000 }));
+    await waitFor(() => expect(apiMock.GET).toHaveBeenCalledTimes(4));
+  });
+
+  it("HTTP 501 faz no máximo 1 chamada sem retry e mostra estado honesto", async () => {
+    apiMock.GET.mockResolvedValue(fail(501));
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <DiscreteModeContext.Provider value={{ isDiscrete: false, toggleDiscrete: () => {}, setDiscrete: () => {} }}>
+          <ToastProvider>
+            <SubscriptionsPage />
+          </ToastProvider>
+        </DiscreteModeContext.Provider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Recurso em implementação")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    expect(apiMock.GET).toHaveBeenCalledTimes(1);
   });
 });

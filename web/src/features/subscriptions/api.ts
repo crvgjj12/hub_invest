@@ -9,9 +9,13 @@ export type SubscriptionMark = components["schemas"]["SubscriptionMark"];
 
 const KEY = ["subscriptions"] as const;
 
-/** 501 (rota ainda sem implementação) não muda ao repetir: mostra o erro na hora. */
+export function isNotImplemented(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 501;
+}
+
+/** 501 (rota ainda sem implementação) não muda ao repetir: mostra o estado na hora. */
 function retry(failureCount: number, error: Error): boolean {
-  if (error instanceof ApiError && error.status === 501) return false;
+  if (isNotImplemented(error)) return false;
   return shouldRetry(failureCount, error);
 }
 

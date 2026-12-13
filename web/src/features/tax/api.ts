@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
-import { shouldRetry, unwrap } from "@/api/errors";
+import { ApiError, shouldRetry, unwrap } from "@/api/errors";
 import type { components } from "@/api/schema.gen";
 
 export type TaxReport = components["schemas"]["TaxReport"];
@@ -23,6 +23,15 @@ export function isTaxYear(year: number): boolean {
   return Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR;
 }
 
+export function isNotImplemented(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 501;
+}
+
+function retryNo501(failureCount: number, error: Error): boolean {
+  if (error instanceof ApiError && error.status === 501) return false;
+  return shouldRetry(failureCount, error);
+}
+
 export function useTaxReport(year: number) {
   return useQuery({
     queryKey: ["tax", "report", year],
@@ -30,7 +39,7 @@ export function useTaxReport(year: number) {
       unwrap(await apiClient.GET("/api/v1/tax/report", { params: { query: { year } } })),
     // O relatório muda por lançamentos e anexos de outras telas.
     refetchOnMount: "always",
-    retry: shouldRetry,
+    retry: retryNo501,
   });
 }
 
@@ -38,7 +47,7 @@ export function useCategoryMarks() {
   return useQuery({
     queryKey: ["tax", "category-marks"],
     queryFn: async () => unwrap(await apiClient.GET("/api/v1/tax/category-marks")),
-    retry: shouldRetry,
+    retry: retryNo501,
   });
 }
 
@@ -66,7 +75,7 @@ export function useTaxDocument(transactionId: string) {
           params: { path: { transactionId } },
         }),
       ),
-    retry: shouldRetry,
+    retry: retryNo501,
   });
 }
 

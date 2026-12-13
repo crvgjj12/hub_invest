@@ -14,6 +14,7 @@ import { TRANSACTION_KIND_LABELS } from "@/features/transactions/labels";
 import {
   downloadTaxCsv,
   GROUP_LABELS,
+  isNotImplemented,
   isTaxYear,
   useCategoryMarks,
   useTaxReport,
@@ -209,6 +210,12 @@ export default function TaxPage() {
 
       {report.isPending ? (
         <LoadingSkeleton lines={4} label="Carregando Imposto de Renda" />
+      ) : report.isError && isNotImplemented(report.error) ? (
+        <EmptyState
+          icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+          title="Recurso em implementação"
+          description="O relatório de Imposto de Renda ainda não está disponível nesta versão. Em breve você poderá organizar gastos dedutíveis e comprovantes por aqui."
+        />
       ) : report.isError ? (
         <ErrorState message={friendlyError(report.error)} onRetry={() => void report.refetch()} />
       ) : isEmpty ? (
@@ -225,7 +232,7 @@ export default function TaxPage() {
         <Report report={report.data} />
       )}
 
-      <CategoryMarks />
+      {!(report.isError && isNotImplemented(report.error)) && <CategoryMarks />}
     </div>
   );
 }
