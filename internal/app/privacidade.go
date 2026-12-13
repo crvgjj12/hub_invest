@@ -106,15 +106,19 @@ type EncargosRecorrencia struct {
 
 // ExportacaoDados reúne todos os dados do usuário no schema app.
 type ExportacaoDados struct {
-	Versao       string
-	ExportadoEm  time.Time
-	Contas       []Conta
-	Categorias   []Categoria
-	Transacoes   []Transacao
-	Cartoes      []Cartao
-	Recorrencias []RecorrenciaExport
-	Orcamentos   []OrcamentoExport
-	Sazonais     []SazonalExport
+	Versao            string
+	ExportadoEm       time.Time
+	Contas            []Conta
+	Categorias        []Categoria
+	Transacoes        []Transacao
+	Cartoes           []Cartao
+	Recorrencias      []RecorrenciaExport
+	Orcamentos        []OrcamentoExport
+	Sazonais          []SazonalExport
+	Metas             []MetaExport
+	ContribuicoesMeta []ContribuicaoMetaExport
+	Faturas           []FaturaExport
+	Parcelamentos     []ParcelamentoExport
 	// EncargosTransacoes e EncargosRecorrencias: só linhas com algum valor fora
 	// do padrão, como o contrato pede.
 	EncargosTransacoes   []EncargosTransacao
@@ -151,6 +155,10 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		Recorrencias:         make([]RecorrenciaExport, 0),
 		Orcamentos:           make([]OrcamentoExport, 0),
 		Sazonais:             make([]SazonalExport, 0),
+		Metas:                make([]MetaExport, 0),
+		ContribuicoesMeta:    make([]ContribuicaoMetaExport, 0),
+		Faturas:              make([]FaturaExport, 0),
+		Parcelamentos:        make([]ParcelamentoExport, 0),
 		EncargosTransacoes:   make([]EncargosTransacao, 0),
 		EncargosRecorrencias: make([]EncargosRecorrencia, 0),
 	}
@@ -182,6 +190,18 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.EncargosRecorrencias, err = listarEncargosRecorrenciasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Metas, err = listarMetasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.ContribuicoesMeta, err = listarContribuicoesMetaExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Faturas, err = listarFaturasExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Parcelamentos, err = listarParcelamentosExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil

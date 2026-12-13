@@ -77,6 +77,22 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 			RecurrenceId: e.RecorrenciaID, LateFeeBp: e.MultaBp, InterestMonthBp: e.JurosMesBp,
 		})
 	}
+	metas := make([]ExportGoal, 0, len(dados.Metas))
+	for _, m := range dados.Metas {
+		metas = append(metas, metaExportParaContrato(m))
+	}
+	contribuicoes := make([]ExportGoalContribution, 0, len(dados.ContribuicoesMeta))
+	for _, c := range dados.ContribuicoesMeta {
+		contribuicoes = append(contribuicoes, contribuicaoMetaExportParaContrato(c))
+	}
+	faturas := make([]ExportInvoice, 0, len(dados.Faturas))
+	for _, f := range dados.Faturas {
+		faturas = append(faturas, faturaExportParaContrato(f))
+	}
+	parcelamentos := make([]ExportInstallmentPlan, 0, len(dados.Parcelamentos))
+	for _, p := range dados.Parcelamentos {
+		parcelamentos = append(parcelamentos, parcelamentoExportParaContrato(p))
+	}
 
 	writeJSON(w, http.StatusOK, UserDataExport{
 		Version:            dados.Versao,
@@ -90,6 +106,10 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 		SeasonalExpenses:   &sazonais,
 		TransactionBilling: &cobrancas,
 		RecurrenceCharges:  &encargosRecorrencia,
+		Goals:              &metas,
+		GoalContributions:  &contribuicoes,
+		Invoices:           &faturas,
+		InstallmentPlans:   &parcelamentos,
 	})
 }
 
