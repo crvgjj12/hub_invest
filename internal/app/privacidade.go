@@ -106,19 +106,25 @@ type EncargosRecorrencia struct {
 
 // ExportacaoDados reúne todos os dados do usuário no schema app.
 type ExportacaoDados struct {
-	Versao            string
-	ExportadoEm       time.Time
-	Contas            []Conta
-	Categorias        []Categoria
-	Transacoes        []Transacao
-	Cartoes           []Cartao
-	Recorrencias      []RecorrenciaExport
-	Orcamentos        []OrcamentoExport
-	Sazonais          []SazonalExport
-	Metas             []MetaExport
-	ContribuicoesMeta []ContribuicaoMetaExport
-	Faturas           []FaturaExport
-	Parcelamentos     []ParcelamentoExport
+	Versao             string
+	ExportadoEm        time.Time
+	Contas             []Conta
+	Categorias         []Categoria
+	Transacoes         []Transacao
+	Cartoes            []Cartao
+	Recorrencias       []RecorrenciaExport
+	Orcamentos         []OrcamentoExport
+	Sazonais           []SazonalExport
+	Metas              []MetaExport
+	ContribuicoesMeta  []ContribuicaoMetaExport
+	Faturas            []FaturaExport
+	Parcelamentos      []ParcelamentoExport
+	Tags               []TagExport
+	EtiquetasTransacao []EtiquetaTransacaoExport
+	DivisoesTransacao  []DivisaoTransacaoExport
+	CentrosCusto       []CentroCustoExport
+	RegrasCategoria    []RegraCategoriaExport
+	CorrecoesCategoria []CorrecaoCategoriaExport
 	// EncargosTransacoes e EncargosRecorrencias: só linhas com algum valor fora
 	// do padrão, como o contrato pede.
 	EncargosTransacoes   []EncargosTransacao
@@ -159,6 +165,12 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		ContribuicoesMeta:    make([]ContribuicaoMetaExport, 0),
 		Faturas:              make([]FaturaExport, 0),
 		Parcelamentos:        make([]ParcelamentoExport, 0),
+		Tags:                 make([]TagExport, 0),
+		EtiquetasTransacao:   make([]EtiquetaTransacaoExport, 0),
+		DivisoesTransacao:    make([]DivisaoTransacaoExport, 0),
+		CentrosCusto:         make([]CentroCustoExport, 0),
+		RegrasCategoria:      make([]RegraCategoriaExport, 0),
+		CorrecoesCategoria:   make([]CorrecaoCategoriaExport, 0),
 		EncargosTransacoes:   make([]EncargosTransacao, 0),
 		EncargosRecorrencias: make([]EncargosRecorrencia, 0),
 	}
@@ -202,6 +214,24 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.Parcelamentos, err = listarParcelamentosExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Tags, err = listarTagsExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.EtiquetasTransacao, err = listarEtiquetasTransacaoExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.DivisoesTransacao, err = listarDivisoesTransacaoExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.CentrosCusto, err = listarCentrosCustoExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.RegrasCategoria, err = listarRegrasCategoriaExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.CorrecoesCategoria, err = listarCorrecoesCategoriaExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil

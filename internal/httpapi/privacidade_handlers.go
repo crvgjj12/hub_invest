@@ -93,23 +93,53 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 	for _, p := range dados.Parcelamentos {
 		parcelamentos = append(parcelamentos, parcelamentoExportParaContrato(p))
 	}
+	tags := make([]ExportTag, 0, len(dados.Tags))
+	for _, t := range dados.Tags {
+		tags = append(tags, tagExportParaContrato(t))
+	}
+	etiquetas := make([]ExportTransactionTag, 0, len(dados.EtiquetasTransacao))
+	for _, e := range dados.EtiquetasTransacao {
+		etiquetas = append(etiquetas, etiquetaTransacaoExportParaContrato(e))
+	}
+	divisoes := make([]ExportTransactionSplit, 0, len(dados.DivisoesTransacao))
+	for _, d := range dados.DivisoesTransacao {
+		divisoes = append(divisoes, divisaoTransacaoExportParaContrato(d))
+	}
+	centros := make([]ExportCostCenter, 0, len(dados.CentrosCusto))
+	for _, c := range dados.CentrosCusto {
+		centros = append(centros, centroCustoExportParaContrato(c))
+	}
+	regras := make([]ExportCategoryRule, 0, len(dados.RegrasCategoria))
+	for _, r := range dados.RegrasCategoria {
+		regras = append(regras, regraCategoriaExportParaContrato(r))
+	}
+	correcoes := make([]ExportCategoryCorrection, 0, len(dados.CorrecoesCategoria))
+	for _, c := range dados.CorrecoesCategoria {
+		correcoes = append(correcoes, correcaoCategoriaExportParaContrato(c))
+	}
 
 	writeJSON(w, http.StatusOK, UserDataExport{
-		Version:            dados.Versao,
-		ExportedAt:         dados.ExportadoEm,
-		Accounts:           contas,
-		Categories:         categorias,
-		Transactions:       transacoes,
-		Cards:              cartoes,
-		Recurrences:        recorrencias,
-		Budgets:            &orcamentos,
-		SeasonalExpenses:   &sazonais,
-		TransactionBilling: &cobrancas,
-		RecurrenceCharges:  &encargosRecorrencia,
-		Goals:              &metas,
-		GoalContributions:  &contribuicoes,
-		Invoices:           &faturas,
-		InstallmentPlans:   &parcelamentos,
+		Version:             dados.Versao,
+		ExportedAt:          dados.ExportadoEm,
+		Accounts:            contas,
+		Categories:          categorias,
+		Transactions:        transacoes,
+		Cards:               cartoes,
+		Recurrences:         recorrencias,
+		Budgets:             &orcamentos,
+		SeasonalExpenses:    &sazonais,
+		TransactionBilling:  &cobrancas,
+		RecurrenceCharges:   &encargosRecorrencia,
+		Goals:               &metas,
+		GoalContributions:   &contribuicoes,
+		Invoices:            &faturas,
+		InstallmentPlans:    &parcelamentos,
+		Tags:                &tags,
+		TransactionTags:     &etiquetas,
+		TransactionSplits:   &divisoes,
+		CostCenters:         &centros,
+		CategoryRules:       &regras,
+		CategoryCorrections: &correcoes,
 	})
 }
 

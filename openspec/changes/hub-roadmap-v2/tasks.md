@@ -23,7 +23,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] H13 (backend) LGPD - contrato do export completo (18 listas novas) · fila #1910
 - [ ] H14 (backend) LGPD - export: corrigir o que ja existe e teste-guarda por coluna · fila #1911
 - [ ] H15 (backend) LGPD - export: metas, aportes, faturas e parcelamentos · fila #1912
-- [ ] H16 (backend) LGPD - export: tags, divisoes, centros de custo e regras · fila #1913
+- [x] H16 (backend) LGPD - export: tags, divisoes, centros de custo e regras · fila #1913
 - [ ] H17 (backend) LGPD - export: importacoes, anexos e versao 2 · fila #1914
 - [ ] H18 (frontend) LGPD - tela /privacidade: baixar meus dados · fila #1915
 - [ ] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917

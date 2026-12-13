@@ -102,6 +102,9 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	centroID := uuid.New()
 	orcamentoID := uuid.New()
 	sazonalID := uuid.New()
+	tagID := uuid.New()
+	divisaoID := uuid.New()
+	regraID := uuid.New()
 	agora := time.Now().UTC().Truncate(time.Second)
 	// Data de agendamento propositalmente diferente de PagoEm, para pegar troca.
 	agendada := agora.Add(48 * time.Hour)
@@ -145,6 +148,24 @@ func TestExportUserData_Sucesso(t *testing.T) {
 				},
 				EncargosRecorrencias: []app.EncargosRecorrencia{
 					{RecorrenciaID: recID, MultaBp: 150, JurosMesBp: 90},
+				},
+				Tags: []app.TagExport{
+					{ID: tagID, Nome: "viagem", CriadaEm: agora},
+				},
+				EtiquetasTransacao: []app.EtiquetaTransacaoExport{
+					{TransacaoID: txID, TagID: tagID, CriadaEm: agora},
+				},
+				DivisoesTransacao: []app.DivisaoTransacaoExport{
+					{ID: divisaoID, TransacaoID: txID, CategoriaID: catID, Valor: 4200, CriadaEm: agora},
+				},
+				CentrosCusto: []app.CentroCustoExport{
+					{ID: centroID, Nome: "Reforma", CriadoEm: agora, AtualizadoEm: agora, ExcluidoEm: &agora},
+				},
+				RegrasCategoria: []app.RegraCategoriaExport{
+					{ID: regraID, PadraoNorm: "padaria do ze", CategoriaID: catID, CriadaEm: agora},
+				},
+				CorrecoesCategoria: []app.CorrecaoCategoriaExport{
+					{PadraoNorm: "padaria do ze", ParaCategoriaID: catID, Contagem: 3, Dispensada: true, AtualizadaEm: agora},
 				},
 			},
 			subB: {
@@ -275,6 +296,48 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	}
 	if !saz.UpdatedAt.Equal(agora) {
 		t.Errorf("seasonalExpense updatedAt = %v, quer %v", saz.UpdatedAt, agora)
+	}
+
+	// Tags, divisoes, centros, regras e correcoes novas no JSON HTTP.
+	if out.Tags == nil || len(*out.Tags) != 1 {
+		t.Fatalf("tags inesperadas: %+v", out.Tags)
+	}
+	if tg := (*out.Tags)[0]; uuid.UUID(tg.Id) != tagID || tg.Name != "viagem" {
+		t.Errorf("tag inesperada: %+v", tg)
+	}
+	if out.TransactionTags == nil || len(*out.TransactionTags) != 1 {
+		t.Fatalf("transactionTags inesperadas: %+v", out.TransactionTags)
+	}
+	if tt := (*out.TransactionTags)[0]; uuid.UUID(tt.TransactionId) != txID || uuid.UUID(tt.TagId) != tagID {
+		t.Errorf("transactionTag inesperada: %+v", tt)
+	}
+	if out.TransactionSplits == nil || len(*out.TransactionSplits) != 1 {
+		t.Fatalf("transactionSplits inesperadas: %+v", out.TransactionSplits)
+	}
+	if d := (*out.TransactionSplits)[0]; uuid.UUID(d.Id) != divisaoID || d.Amount != 4200 ||
+		uuid.UUID(d.TransactionId) != txID || uuid.UUID(d.CategoryId) != catID {
+		t.Errorf("transactionSplit inesperada: %+v", d)
+	}
+	if out.CostCenters == nil || len(*out.CostCenters) != 1 {
+		t.Fatalf("costCenters inesperados: %+v", out.CostCenters)
+	}
+	if cc := (*out.CostCenters)[0]; uuid.UUID(cc.Id) != centroID || cc.Name != "Reforma" ||
+		cc.DeletedAt == nil || !cc.DeletedAt.Equal(agora) {
+		t.Errorf("costCenter inesperado: %+v", cc)
+	}
+	if out.CategoryRules == nil || len(*out.CategoryRules) != 1 {
+		t.Fatalf("categoryRules inesperadas: %+v", out.CategoryRules)
+	}
+	if rg := (*out.CategoryRules)[0]; uuid.UUID(rg.Id) != regraID || rg.PatternNorm != "padaria do ze" ||
+		uuid.UUID(rg.CategoryId) != catID {
+		t.Errorf("categoryRule inesperada: %+v", rg)
+	}
+	if out.CategoryCorrections == nil || len(*out.CategoryCorrections) != 1 {
+		t.Fatalf("categoryCorrections inesperadas: %+v", out.CategoryCorrections)
+	}
+	if co := (*out.CategoryCorrections)[0]; co.PatternNorm != "padaria do ze" ||
+		uuid.UUID(co.ToCategoryId) != catID || co.Count != 3 || !co.Dismissed {
+		t.Errorf("categoryCorrection inesperada: %+v", co)
 	}
 }
 
