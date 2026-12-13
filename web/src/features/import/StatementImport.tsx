@@ -54,6 +54,7 @@ export function StatementImport() {
   const [targetId, setTargetId] = useState("");
   const [targetError, setTargetError] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [reading, setReading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [chosenProfile, setChosenProfile] = useState("");
   const [newProfile, setNewProfile] = useState(false);
@@ -81,6 +82,7 @@ export function StatementImport() {
     if (!chosen) return;
     if (!/\.(ofx|csv)$/i.test(chosen.name)) return setFileError("Use um arquivo .ofx ou .csv.");
     if (chosen.size > MAX_BYTES) return setFileError("O arquivo passa do limite de 5 MB.");
+    setReading(true);
     try {
       const text = decodeStatement(await readFile(chosen));
       const isOfx = /\.ofx$/i.test(chosen.name);
@@ -88,6 +90,8 @@ export function StatementImport() {
       setFile({ name: chosen.name.slice(-160), text: isOfx ? declareUtf8(text) : text });
     } catch {
       setFileError("Não foi possível ler o arquivo.");
+    } finally {
+      setReading(false);
     }
   }
 
@@ -239,7 +243,7 @@ export function StatementImport() {
               </p>
             )}
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button type="submit" disabled={!file || needsProfile || preview.isPending}>
+              <Button type="submit" disabled={needsProfile || reading || preview.isPending}>
                 {preview.isPending ? "Analisando…" : "Ver prévia"}
               </Button>
               {format === "csv" && !needsProfile && (

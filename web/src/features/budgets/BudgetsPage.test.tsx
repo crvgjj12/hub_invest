@@ -292,7 +292,7 @@ describe("BudgetsPage: validação de categoria e label do checkbox Envelope (#2
   it("exibe erro inline ao enviar sem categoria e associa label htmlFor ao Envelope", async () => {
     renderPage();
     const form = await screen.findByRole("form", { name: "Adicionar orçamento" });
-    fireEvent.submit(form);
+    fireEvent.click(within(form).getByRole("button", { name: /Criar|Adicionar/ }));
     expect(await within(form).findByText("Escolha uma categoria.")).toBeInTheDocument();
     const checkbox = within(form).getByLabelText(/Envelope/i);
     expect(checkbox).toHaveAttribute("type", "checkbox");

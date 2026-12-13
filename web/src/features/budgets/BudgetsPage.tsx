@@ -529,7 +529,7 @@ export default function BudgetsPage() {
               Envelope (leva a sobra para o próximo mês)
             </label>
           </div>
-          <Button type="submit" size="sm" disabled={pendente || !novaCategoria}>
+          <Button type="submit" size="sm" disabled={pendente}>
             Adicionar
           </Button>
         </form>

@@ -141,8 +141,8 @@ describe("ImportPage", () => {
 
   it("mostra erros inline ao enviar sem conta ou sem arquivo (#2540)", async () => {
     open();
-    const form = await screen.findByRole("form", { name: "Enviar extrato" });
-    fireEvent.submit(form);
+    await screen.findByRole("form", { name: "Enviar extrato" });
+    fireEvent.click(screen.getByRole("button", { name: "Ver prévia" }));
     expect(await screen.findByText("Selecione a conta que recebe o extrato.")).toBeInTheDocument();
     expect(screen.getByText("Escolha um arquivo .ofx ou .csv para ver a prévia.")).toBeInTheDocument();
 
