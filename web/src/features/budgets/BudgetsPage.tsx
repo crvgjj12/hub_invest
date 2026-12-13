@@ -7,6 +7,7 @@ import { MoneyValue } from "@/components/ui/MoneyValue";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { useToast } from "@/contexts/toast";
 import { useDiscreteMode } from "@/contexts/discreteMode";
+import { useValorOculto } from "./useValorOculto";
 import { cn } from "@/lib/cn";
 import { formatBRL, parseBRL } from "@/lib/money";
 import { useCategoriesQuery } from "@/features/accounts/api";
@@ -59,7 +60,7 @@ export default function BudgetsPage() {
   const { isDiscrete } = useDiscreteMode();
 
   const [editando, setEditando] = useState<BudgetItem | null>(null);
-  const [valorDigitado, setValorDigitado] = useState("");
+  const valorEdicao = useValorOculto(editando ? formatBRL(editando.orcado) : "");
   const [rolloverDigitado, setRolloverDigitado] = useState(false);
   const [erroValor, setErroValor] = useState<string | null>(null);
   const [novaCategoria, setNovaCategoria] = useState("");
@@ -97,7 +98,7 @@ export default function BudgetsPage() {
 
   function abrirEdicao(item: BudgetItem) {
     setEditando(item);
-    setValorDigitado(isDiscrete ? "" : formatBRL(item.orcado));
+    valorEdicao.reiniciar();
     setRolloverDigitado(item.rollover);
     setErroValor(null);
   }
@@ -114,7 +115,7 @@ export default function BudgetsPage() {
   function submeterEdicao(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editando) return;
-    const centavos = parseBRL(valorDigitado);
+    const centavos = parseBRL(valorEdicao.valor);
     if (centavos === null || centavos < 0) {
       setErroValor("Use um valor como 500,00.");
       return;
@@ -375,15 +376,31 @@ export default function BudgetsPage() {
                       error={erroValor ?? undefined}
                     >
                       <input
+                        key={valorEdicao.chaveDoCampo}
                         id={`orcamento-valor-${item.categoryId}`}
                         className={FIELD_INPUT}
                         inputMode="decimal"
-                        autoFocus
-                        value={valorDigitado}
+                        autoFocus={!valorEdicao.modoMudou}
+                        value={valorEdicao.valor}
                         placeholder={isDiscrete ? "Informe o novo valor" : undefined}
-                        onChange={(e) => setValorDigitado(e.target.value)}
+                        onChange={(e) => valorEdicao.digitar(e.target.value)}
                         aria-invalid={erroValor ? true : undefined}
+                        aria-describedby={
+                          [
+                            erroValor ? `orcamento-valor-${item.categoryId}-error` : "",
+                            valorEdicao.dica ? `orcamento-valor-${item.categoryId}-dica` : "",
+                          ]
+                            .join(" ")
+                            .trim() || undefined
+                        }
                       />
+                      <p
+                        id={`orcamento-valor-${item.categoryId}-dica`}
+                        role="status"
+                        className="mt-1 text-xs text-fg"
+                      >
+                        {valorEdicao.dica}
+                      </p>
                     </Field>
                     <label className="flex items-center gap-2 text-sm">
                       <input

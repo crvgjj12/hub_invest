@@ -2,8 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 import { ToastProvider } from "@/components/ui/Toast";
 import BudgetsPage from "./BudgetsPage";
+
+function Alternar() {
+  const { toggleDiscrete } = useDiscreteMode();
+  return <button onClick={toggleDiscrete}>Alternar discreto</button>;
+}
 
 const apiMock = vi.hoisted(() => ({
   GET: vi.fn(),
@@ -85,6 +91,7 @@ function renderPage() {
     <QueryClientProvider client={queryClient}>
       <DiscreteModeProvider>
         <ToastProvider>
+          <Alternar />
           <BudgetsPage />
         </ToastProvider>
       </DiscreteModeProvider>
@@ -218,5 +225,58 @@ describe("BudgetsPage: título sempre visível", () => {
     fireEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
     await waitFor(() => expect(competencias().length).toBeGreaterThan(antes.length));
     expect(competencias().at(-1)).not.toBe(antes.at(-1));
+  });
+});
+
+describe("BudgetsPage: ligar o modo discreto com a edição aberta (#2412)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  async function abrir() {
+    rota(() => mes([itemMercado]));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Editar/ }));
+    return screen.getByRole("form", { name: "Editar orçamento de Mercado" });
+  }
+  const alternar = () => fireEvent.click(screen.getByRole("button", { name: "Alternar discreto" }));
+  const campo = () => screen.getByLabelText<HTMLInputElement>("Novo valor");
+
+  it("tira o valor do servidor do campo e do DOM, sem mexer no resto", async () => {
+    const form = await abrir();
+    expect(campo().value).toContain("500,00");
+    const envelope = () => within(form).getByRole<HTMLInputElement>("checkbox").checked;
+    expect(envelope()).toBe(true);
+    alternar();
+    expect(campo().value).toBe("");
+    expect(form.innerHTML).not.toContain("500,00");
+    expect(within(form).getByText("Valor oculto; digite para alterar.")).toBeTruthy();
+    expect(envelope()).toBe(true);
+    alternar();
+    expect(campo().value).toContain("500,00");
+  });
+
+  it("descarta, com aviso, a edição parcial do valor do servidor", async () => {
+    const form = await abrir();
+    fireEvent.change(campo(), { target: { value: `${campo().value}1` } });
+    alternar();
+    expect(campo().value).toBe("");
+    expect(form.innerHTML).not.toContain("500,00");
+    expect(within(form).getByText(/foi apagado ao ocultar/)).toBeTruthy();
+  });
+
+  it("mantém o valor que a pessoa digitou do zero", async () => {
+    await abrir();
+    fireEvent.change(campo(), { target: { value: "" } });
+    fireEvent.change(campo(), { target: { value: "700,00" } });
+    alternar();
+    expect(campo().value).toBe("700,00");
+    alternar();
+    expect(campo().value).toBe("700,00");
   });
 });

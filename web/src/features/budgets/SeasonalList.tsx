@@ -17,12 +17,12 @@ import {
   useUpdateSeasonalExpense,
   type SeasonalExpense,
 } from "./api";
+import { useValorOculto } from "./useValorOculto";
 
 interface Formulario {
   id: string | null;
   nome: string;
   categoria: string;
-  valor: string;
   inicio: string;
   vencimento: string;
 }
@@ -31,7 +31,6 @@ const FORM_VAZIO: Formulario = {
   id: null,
   nome: "",
   categoria: "",
-  valor: "",
   inicio: "",
   vencimento: "",
 };
@@ -46,6 +45,8 @@ export function SeasonalList() {
   const { isDiscrete } = useDiscreteMode();
   const [form, setForm] = useState<Formulario | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const emEdicao = listaQuery.data?.items.find((item) => item.id === form?.id);
+  const campoValor = useValorOculto(emEdicao ? formatBRL(emEdicao.amount) : "");
 
   const categorias = useMemo(
     () => (categoriesQuery.data?.pages.flatMap((p) => p.items) ?? []).filter((c) => c.kind === "expense"),
@@ -55,16 +56,17 @@ export function SeasonalList() {
 
   function abrirNovo() {
     setErro(null);
+    campoValor.reiniciar();
     setForm({ ...FORM_VAZIO });
   }
 
   function abrirEdicao(item: SeasonalExpense) {
     setErro(null);
+    campoValor.reiniciar();
     setForm({
       id: item.id,
       nome: item.name,
       categoria: item.categoryId,
-      valor: isDiscrete ? "" : formatBRL(item.amount),
       inicio: item.inicio,
       vencimento: item.vencimento,
     });
@@ -73,7 +75,7 @@ export function SeasonalList() {
   function submeter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form) return;
-    const centavos = parseBRL(form.valor);
+    const centavos = parseBRL(campoValor.valor);
     if (!form.nome.trim() || !form.categoria || centavos === null || centavos < 1) {
       setErro("Informe nome, categoria e um valor a partir de R$ 0,01.");
       return;
@@ -218,13 +220,22 @@ export function SeasonalList() {
             </Field>
             <Field label="Valor" htmlFor="sazonal-valor" error={erro ?? undefined}>
               <input
+                key={campoValor.chaveDoCampo}
                 id="sazonal-valor"
                 className={FIELD_INPUT}
                 inputMode="decimal"
-                value={form.valor}
+                value={campoValor.valor}
                 placeholder={isDiscrete ? "Informe o valor" : undefined}
-                onChange={(e) => setForm({ ...form, valor: e.target.value })}
+                onChange={(e) => campoValor.digitar(e.target.value)}
+                aria-describedby={
+                  [erro ? "sazonal-valor-error" : "", campoValor.dica ? "sazonal-valor-dica" : ""]
+                    .join(" ")
+                    .trim() || undefined
+                }
               />
+              <p id="sazonal-valor-dica" role="status" className="mt-1 text-xs text-fg">
+                {campoValor.dica}
+              </p>
             </Field>
             <Field label="Início" htmlFor="sazonal-inicio">
               <input

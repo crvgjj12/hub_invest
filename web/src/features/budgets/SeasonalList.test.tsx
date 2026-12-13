@@ -2,8 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscreteModeProvider } from "@/contexts/DiscreteModeContext";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SeasonalList } from "./SeasonalList";
+
+function Alternar() {
+  const { toggleDiscrete } = useDiscreteMode();
+  return <button onClick={toggleDiscrete}>Alternar discreto</button>;
+}
 
 const apiMock = vi.hoisted(() => ({
   GET: vi.fn(),
@@ -58,6 +64,7 @@ function renderLista() {
     <QueryClientProvider client={queryClient}>
       <DiscreteModeProvider>
         <ToastProvider>
+          <Alternar />
           <SeasonalList />
         </ToastProvider>
       </DiscreteModeProvider>
@@ -144,5 +151,62 @@ describe("SeasonalList (HX3-07)", () => {
     const [path, opcoes] = apiMock.DELETE.mock.calls[0]!;
     expect(path).toBe("/api/v1/seasonal-expenses/{id}");
     expect(opcoes.params.path).toEqual({ id: IPTU });
+  });
+});
+
+describe("SeasonalList: ligar o modo discreto com a edição aberta (#2412)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  async function abrir() {
+    rota([sazonal]);
+    renderLista();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar IPTU" }));
+    await screen.findByRole("option", { name: "Mercado" });
+    return screen.getByRole("form", { name: "Editar despesa sazonal" });
+  }
+  const alternar = () => fireEvent.click(screen.getByRole("button", { name: "Alternar discreto" }));
+  const campo = () => screen.getByLabelText<HTMLInputElement>("Valor");
+
+  it("tira o valor do servidor do campo e do DOM, sem mexer no resto", async () => {
+    const form = await abrir();
+    expect(campo().value).toContain("4.000,00");
+    const resto = () =>
+      ["Nome", "Categoria", "Início", "Vencimento"].map(
+        (r) => screen.getByLabelText<HTMLInputElement>(r).value,
+      );
+    const antes = resto();
+    alternar();
+    expect(campo().value).toBe("");
+    expect(form.innerHTML).not.toContain("4.000,00");
+    expect(within(form).getByText("Valor oculto; digite para alterar.")).toBeTruthy();
+    expect(resto()).toEqual(antes);
+    alternar();
+    expect(campo().value).toContain("4.000,00");
+  });
+
+  it("descarta, com aviso, a edição parcial do valor do servidor", async () => {
+    const form = await abrir();
+    fireEvent.change(campo(), { target: { value: `${campo().value}1` } });
+    alternar();
+    expect(campo().value).toBe("");
+    expect(form.innerHTML).not.toContain("4.000,00");
+    expect(within(form).getByText(/foi apagado ao ocultar/)).toBeTruthy();
+  });
+
+  it("mantém o valor que a pessoa digitou do zero", async () => {
+    await abrir();
+    fireEvent.change(campo(), { target: { value: "" } });
+    fireEvent.change(campo(), { target: { value: "700,00" } });
+    alternar();
+    expect(campo().value).toBe("700,00");
+    alternar();
+    expect(campo().value).toBe("700,00");
   });
 });
