@@ -262,11 +262,11 @@ describe("HAUD-02: nav mobile, sidebar agrupada e zero a button (#2538)", () => 
     ["Escape", () => fireEvent.keyDown(document.activeElement!, { key: "Escape" })],
     ["botão Fechar", () => fireEvent.click(screen.getByRole("button", { name: "Fechar menu" }))],
     ["clique no fundo", () => fireEvent.click(screen.getByRole("dialog").previousElementSibling!)],
-  ])("gaveta Mais prende o foco e, ao fechar por %s, devolve o foco ao Mais", (_nome, fechar) => {
+  ])("gaveta Mais prende o foco e, ao fechar por %s, devolve o foco ao Mais", async (_nome, fechar) => {
     mockPublicAndHealth(200);
     renderWithAuth(makeAuthValue(), ["/"]);
 
-    const maisBtn = screen.getByRole("button", { name: "Mais opções" });
+    const maisBtn = await screen.findByRole("button", { name: "Mais opções" });
     maisBtn.focus();
     fireEvent.click(maisBtn);
 
