@@ -53,6 +53,8 @@ export function InstallmentPurchasePanel({ card, onDone }: { card: Card; onDone:
   const [resultado, setResultado] = useState<InstallmentPreview | null>(null);
   const [pedido, setPedido] = useState<InstallmentCreate | null>(null);
   const previaRef = useRef<HTMLDivElement>(null);
+  // Muda a cada edição: resposta de prévia antiga é descartada.
+  const versao = useRef(0);
   const pending = preview.isPending || create.isPending;
 
   // Foco gerenciado: ao abrir a prévia o foco vai para ela.
@@ -103,12 +105,14 @@ export function InstallmentPurchasePanel({ card, onDone }: { card: Card; onDone:
     const body = ler();
     if (!body) return;
     setResultado(null);
+    const pedida = versao.current;
     try {
       const data = await preview.mutateAsync({
         total: body.total,
         count: body.count,
         startNumber: body.startNumber ?? 1,
       });
+      if (pedida !== versao.current) return;
       setPedido(body);
       setResultado(data);
     } catch (error) {
@@ -127,6 +131,13 @@ export function InstallmentPurchasePanel({ card, onDone }: { card: Card; onDone:
     }
   }
 
+  // Qualquer mudança invalida a prévia: só se confirma o que está na tela.
+  function descartarPrevia() {
+    versao.current += 1;
+    setResultado(null);
+    setPedido(null);
+  }
+
   function editar() {
     setResultado(null);
     setPedido(null);
@@ -136,6 +147,7 @@ export function InstallmentPurchasePanel({ card, onDone }: { card: Card; onDone:
   return (
     <form
       onSubmit={handlePreview}
+      onChange={descartarPrevia}
       noValidate
       aria-labelledby={`parc-title-${card.id}`}
       className="grid gap-4 rounded-lg border border-border bg-surface-elevated p-4 sm:grid-cols-2"

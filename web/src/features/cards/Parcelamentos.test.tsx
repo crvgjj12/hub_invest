@@ -125,6 +125,19 @@ describe("Parcelamentos (H10)", () => {
     expect(within(tabela).queryByText("R$ 333,34")).not.toBeInTheDocument();
   });
 
+  it("mudar o formulário descarta a prévia e não deixa confirmar dados antigos", async () => {
+    apiMock.POST.mockResolvedValue(ok(previa));
+    renderUi(<CardsPage />);
+    const form = await abrirPainel();
+    preencher("1000,00", "3");
+    fireEvent.click(within(form).getByRole("button", { name: "Pré-visualizar" }));
+    await screen.findByRole("region", { name: "Prévia das parcelas" });
+    preencher("5000,00", "10");
+
+    expect(screen.queryByRole("region", { name: "Prévia das parcelas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar compra" })).not.toBeInTheDocument();
+  });
+
   it("criação com erro de validação mostra o erro no campo e não fecha o painel", async () => {
     apiMock.POST.mockImplementation(async (path: string) => {
       if (path === "/api/v1/installments/preview") return ok(previa);
