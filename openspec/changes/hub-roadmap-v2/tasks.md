@@ -44,6 +44,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 ## Fase 6 — Operação
 - [x] H26 backup/restore local (scripts + prova em Docker)
 - [x] release empacotada, `docs/STATE.md` vivo, poda de branches · Gate final
+- [x] H28 `docs/STATE.md` vivo com gerador e verificador (task state-update/state-check)
 
 ## HX3 — Orçamento por categoria
 - [x] HX3-00 (backend) contrato OpenAPI + stubs 501 + regras R1-R8 do épico

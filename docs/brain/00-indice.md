@@ -19,6 +19,7 @@ Vault Obsidian em Markdown puro, versionado no Git. Qualquer agente consulta ant
 | [[banco-de-dados]] | RLS, papéis, migrations, TLS e como migrar |
 | [[autenticacao]] | JWT, MFA, cofre DPAPI e defesas de borda |
 | [[backlog-seguranca]] | itens abertos pela Cibersegurança, com prazo |
+| [[backup-restore-local]] | backup e restauração do banco local, com prova em Docker |
 | [[como-sincronizar]] | quando e como atualizar este Vault |
 
 ## Regra de ouro

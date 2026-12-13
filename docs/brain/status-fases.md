@@ -1,6 +1,8 @@
 # Status das fases
 
-Atualizado: 2026-11-29
+**Os números atuais ficam em [`docs/STATE.md`](../STATE.md)**, gerado por
+`task state-update`. Esta nota guarda só o histórico qualitativo das
+ondas e verificações; as datas abaixo não são o status de hoje.
 
 ## Onda 0 — setup
 
@@ -63,17 +65,6 @@ máquina. O `.graphifyignore` continua decidindo o que entra no grafo.
 | Docker | 29.9.2 |
 
 **Nota:** TypeScript 7 quebra o `openapi-typescript`; o web fica em 5.9.3 até o ecossistema acompanhar.
-
-## Bloqueios atuais
-
-| Bloqueio | Afeta | Quem libera |
-|---|---|---|
-| S0 v3 em revisão (P1–P8) | B02 e dependentes | Cibersegurança / CTO |
-| Projetos Supabase `dev`/`prod` não criados | B-REAL | usuário |
-
-## Liberado agora
-
-B01-local (Postgres de teste via Docker) não depende do Supabase nem do S0 v3.
 
 ## B01-local — banco local (worktree `hub_invest-b01local`)
 

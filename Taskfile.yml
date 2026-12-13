@@ -25,6 +25,22 @@ tasks:
       - cmd: git diff --exit-code -- internal/httpapi/api.gen.go web/src/api/schema.gen.ts internal/store/sqldb
         ignore_error: false
 
+  state-update:
+    desc: Regenera docs/STATE.md a partir dos artefatos do repositório
+    cmds:
+      - cmd: py -3 scripts/atualizar-state.py --write
+        platforms: [windows]
+      - cmd: python3 scripts/atualizar-state.py --write
+        platforms: [linux, darwin]
+
+  state-check:
+    desc: Falha quando docs/STATE.md está defasado
+    cmds:
+      - cmd: py -3 scripts/atualizar-state.py --check
+        platforms: [windows]
+      - cmd: python3 scripts/atualizar-state.py --check
+        platforms: [linux, darwin]
+
   migrate:
     desc: Aplica as migrations (exige HUB_MIGRATOR_DSN e HUB_DB_CA_FILE)
     cmds:
