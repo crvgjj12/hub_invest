@@ -47,7 +47,7 @@ func TestDashboardResponde200ComOsBlocos(t *testing.T) {
 		Previsto:               app.TotaisResumo{Income: 10000, Expense: 39000, Net: -29000},
 		PercentualComprometido: &pct,
 		Salario:                510000,
-		Categorias: []app.TotalCategoria{{
+		Categorias: []app.CategoriaResumo{{
 			CategoriaID: uuid.New(), Nome: "Mercado", Amount: 160000,
 		}},
 		Cartoes: []app.ResumoCartao{{

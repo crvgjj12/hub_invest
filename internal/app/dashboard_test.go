@@ -2,10 +2,14 @@ package app_test
 
 import (
 	"context"
+	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/crvgjj12/hub_invest/internal/app"
 )
@@ -229,4 +233,76 @@ func cartaoComLimite(t *testing.T, ctx context.Context, amb *ambiente, userID st
 		t.Fatalf("criar cartão %q: %v", nome, err)
 	}
 	return parseUUID(t, id)
+}
+
+// contadorConsultas conta as consultas que passam pelo pool (pgx.QueryTracer).
+type contadorConsultas struct {
+	total *atomic.Int64
+}
+
+func (c *contadorConsultas) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+	c.total.Add(1)
+	return ctx
+}
+
+func (c *contadorConsultas) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+// TestDashboardQueriesNaoCrescemComMaisCartoes: o resumo é O(1) em cartões.
+// Com 1 ou com 8 cartões com compra no mês, o número de consultas é o mesmo —
+// nenhuma consulta por cartão ou por fatura.
+func TestDashboardQueriesNaoCrescemComMaisCartoes(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+
+	var total atomic.Int64
+	cfg := amb.app.Config().Copy()
+	cfg.ConnConfig.Tracer = &contadorConsultas{total: &total}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("pool com contador: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	svc := app.NovoDashboardService(pool).ComRelogio(func() time.Time {
+		return time.Date(2026, time.March, 25, 12, 0, 0, 0, time.UTC)
+	})
+	compra := func(cartao uuid.UUID) {
+		t.Helper()
+		if _, err := amb.transacoes().CriarTransacao(ctx, userA, app.TransacaoEntrada{
+			Tipo: "expense", Valor: 1000, Data: "2026-03-06", Competencia: "2026-03",
+			CartaoID: &cartao,
+		}); err != nil {
+			t.Fatalf("compra no cartão: %v", err)
+		}
+	}
+
+	compra(cartaoComLimite(t, ctx, amb, userA, "Cartão 1", 100000))
+	total.Store(0)
+	r1, err := svc.Resumo(ctx, userA, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo com 1 cartão: %v", err)
+	}
+	q1 := total.Load()
+	if q1 == 0 {
+		t.Fatal("nenhuma consulta contada: o tracer não está ligado")
+	}
+	if len(r1.Cartoes) != 1 || len(r1.Faturas) != 1 {
+		t.Fatalf("1 cartão: %d cartões, %d faturas, quer 1 e 1", len(r1.Cartoes), len(r1.Faturas))
+	}
+
+	for i := 2; i <= 8; i++ {
+		compra(cartaoComLimite(t, ctx, amb, userA, fmt.Sprintf("Cartão %d", i), 100000))
+	}
+	total.Store(0)
+	r8, err := svc.Resumo(ctx, userA, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo com 8 cartões: %v", err)
+	}
+	q8 := total.Load()
+	if len(r8.Cartoes) != 8 || len(r8.Faturas) != 8 {
+		t.Fatalf("8 cartões: %d cartões, %d faturas, quer 8 e 8", len(r8.Cartoes), len(r8.Faturas))
+	}
+	if q8 != q1 {
+		t.Fatalf("consultas cresceram com os cartões: q1=%d, q8=%d (N+1)", q1, q8)
+	}
 }

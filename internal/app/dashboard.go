@@ -43,8 +43,8 @@ type TotaisResumo struct {
 	Net     int64
 }
 
-// TotalCategoria é o total de despesa de uma categoria no mês.
-type TotalCategoria struct {
+// CategoriaResumo é o total de despesa de uma categoria no mês.
+type CategoriaResumo struct {
 	CategoriaID uuid.UUID
 	Nome        string
 	Cor         *string
@@ -73,7 +73,7 @@ type ResumoDashboard struct {
 	Previsto               TotaisResumo
 	PercentualComprometido *float64
 	Salario                int64
-	Categorias             []TotalCategoria
+	Categorias             []CategoriaResumo
 	Faturas                []Fatura
 	Cartoes                []ResumoCartao
 	Contas                 []ResumoConta
@@ -123,9 +123,9 @@ func (s *DashboardService) Resumo(ctx context.Context, userID, competencia strin
 		if err != nil {
 			return err
 		}
-		saida.Categorias = make([]TotalCategoria, 0, len(categorias))
+		saida.Categorias = make([]CategoriaResumo, 0, len(categorias))
 		for _, c := range categorias {
-			saida.Categorias = append(saida.Categorias, TotalCategoria{
+			saida.Categorias = append(saida.Categorias, CategoriaResumo{
 				CategoriaID: uuid.UUID(c.CategoryID.Bytes),
 				Nome:        c.Name,
 				Cor:         textoDePg(c.Color),
