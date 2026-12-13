@@ -21,15 +21,15 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 
 ## Fase 3 — Privacidade e banco real
 - [x] H13 (backend) LGPD - contrato do export completo (18 listas novas) · fila #1910
-- [ ] H14 (backend) LGPD - export: corrigir o que ja existe e teste-guarda por coluna · fila #1911
-- [ ] H15 (backend) LGPD - export: metas, aportes, faturas e parcelamentos · fila #1912
+- [x] H14 (backend) LGPD - export: corrigir o que ja existe e teste-guarda por coluna · fila #1911
+- [x] H15 (backend) LGPD - export: metas, aportes, faturas e parcelamentos · fila #1912
 - [x] H16 (backend) LGPD - export: tags, divisoes, centros de custo e regras · fila #1913
 - [x] H17 (backend) LGPD - export: importacoes, anexos e versao 2 · fila #1914
 - [x] H18 (frontend) LGPD - tela /privacidade: baixar meus dados · fila #1915
 - [x] H19 (frontend) LGPD - tela /privacidade: excluir minha conta · fila #1917
 - [x] H20 (backend) LGPD - apagar tambem o login (auth.users) pelo servidor (D39) · fila #1916
 - [x] H21 (backend) b08 - fechar checklist, corrigir README e roteiro do banco real · fila #1918
-- [ ] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919
+- [x] H22 (revisao) gate da Fase 3 (privacidade e banco real) · fila #1919
 
 ## Fase 4 — Sair da planilha
 - [x] B11 exportador `web/tools/exportar-planilha.js` (HTML antigo → JSON do legado)
