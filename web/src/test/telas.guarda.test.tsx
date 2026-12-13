@@ -28,6 +28,7 @@ const TELAS = [
   { rota: "/importar", buscaDados: false, temDinheiro: false },
   { rota: "/regras", buscaDados: true, temDinheiro: false },
   { rota: "/historico", buscaDados: true, temDinheiro: true },
+  { rota: "/assinaturas", buscaDados: true, temDinheiro: true },
 ];
 
 const ROTAS_SEM_LOGIN = ["/login", "/redefinir-senha", "*"];
@@ -81,6 +82,24 @@ const recorrencia: S["Recurrence"] = {
 const paginaVazia = { items: [] };
 
 const RESPOSTAS: Record<string, unknown> = {
+  "/api/v1/subscriptions": {
+    competencia: MES,
+    totalMensal: VALOR,
+    totalAnual: VALOR,
+    totalSemUso: VALOR,
+    items: [
+      {
+        key: "assinatura de teste",
+        rotulo: "Assinatura de teste",
+        ultimoValor: VALOR,
+        ultimaCobranca: DATA,
+        mesesCobrados: 3,
+        ativa: true,
+        status: "normal",
+        alerts: [],
+      },
+    ],
+  } satisfies S["SubscriptionList"],
   "/api/health": { status: "ok", version: "test" },
   "/api/v1/accounts": { items: [conta] } satisfies S["AccountPage"],
   "/api/v1/categories": paginaVazia satisfies S["CategoryPage"],

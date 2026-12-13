@@ -127,6 +127,6 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX10-02 (backend) assinaturas - migration (marca por usuário), RLS e sqlc
 - [ ] HX10-03 (backend) assinaturas - serviço da lista, totais e alertas
 - [ ] HX10-04 (backend) assinaturas - handlers HTTP (troca os 501)
-- [ ] HX10-05 (frontend) assinaturas - tela /assinaturas
+- [x] HX10-05 (frontend) assinaturas - tela /assinaturas
 
 
