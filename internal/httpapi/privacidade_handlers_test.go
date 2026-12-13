@@ -105,6 +105,9 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	agora := time.Now().UTC().Truncate(time.Second)
 	// Data de agendamento propositalmente diferente de PagoEm, para pegar troca.
 	agendada := agora.Add(48 * time.Hour)
+	// Criação propositalmente diferente de atualização, para pegar troca entre os campos.
+	criadoOrc := agora.Add(-48 * time.Hour)
+	criadoSaz := agora.Add(-72 * time.Hour)
 
 	cor := "#123456"
 	obs := "observacao do dono"
@@ -132,10 +135,10 @@ func TestExportUserData_Sucesso(t *testing.T) {
 					{ID: recID, ContaID: &contaID, Tipo: "expense", Valor: 10000, DiaDoMes: 10, CompetenciaInicio: "2026-01", Ativa: true, CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
 				},
 				Orcamentos: []app.OrcamentoExport{
-					{ID: orcamentoID, CategoriaID: catID, Competencia: "2026-12", Valor: 50000, Rollover: true, LimiarAvisado: 80, CriadoEm: agora, AtualizadoEm: agora, ExcluidoEm: &agora},
+					{ID: orcamentoID, CategoriaID: catID, Competencia: "2026-12", Valor: 50000, Rollover: true, LimiarAvisado: 80, CriadoEm: criadoOrc, AtualizadoEm: agora, ExcluidoEm: &agora},
 				},
 				Sazonais: []app.SazonalExport{
-					{ID: sazonalID, Nome: "IPVA", CategoriaID: catID, Valor: 100000, Inicio: "2026-01", Vencimento: "2026-01", CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
+					{ID: sazonalID, Nome: "IPVA", CategoriaID: catID, Valor: 100000, Inicio: "2026-01", Vencimento: "2026-01", CriadaEm: criadoSaz, AtualizadaEm: agora, ExcluidaEm: &agora},
 				},
 				EncargosTransacoes: []app.EncargosTransacao{
 					{TransacaoID: txID, PagoEm: &agora, AgendadaPara: &agendada, MultaBp: 200, JurosMesBp: 100, EncargosAtraso: 300},
@@ -252,6 +255,12 @@ func TestExportUserData_Sucesso(t *testing.T) {
 		orc.DeletedAt == nil || !orc.DeletedAt.Equal(agora) {
 		t.Errorf("budget inesperado: %+v", orc)
 	}
+	if !orc.CreatedAt.Equal(criadoOrc) {
+		t.Errorf("budget createdAt = %v, quer %v", orc.CreatedAt, criadoOrc)
+	}
+	if !orc.UpdatedAt.Equal(agora) {
+		t.Errorf("budget updatedAt = %v, quer %v", orc.UpdatedAt, agora)
+	}
 	if out.SeasonalExpenses == nil || len(*out.SeasonalExpenses) != 1 {
 		t.Fatalf("seasonalExpenses inesperados: %+v", out.SeasonalExpenses)
 	}
@@ -260,6 +269,12 @@ func TestExportUserData_Sucesso(t *testing.T) {
 		saz.Amount != 100000 || saz.Inicio != "2026-01" || saz.Vencimento != "2026-01" ||
 		saz.DeletedAt == nil || !saz.DeletedAt.Equal(agora) {
 		t.Errorf("seasonalExpense inesperado: %+v", saz)
+	}
+	if !saz.CreatedAt.Equal(criadoSaz) {
+		t.Errorf("seasonalExpense createdAt = %v, quer %v", saz.CreatedAt, criadoSaz)
+	}
+	if !saz.UpdatedAt.Equal(agora) {
+		t.Errorf("seasonalExpense updatedAt = %v, quer %v", saz.UpdatedAt, agora)
 	}
 }
 
