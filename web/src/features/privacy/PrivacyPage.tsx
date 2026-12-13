@@ -123,15 +123,23 @@ export default function PrivacyPage() {
                 <span className="min-w-0 text-sm">
                   <span className="block truncate">{nomeDoAnexo(att, indice + 1)}</span>
                   <span className="text-muted">{formatBytes(att.size)}</span>
+                  {/* Sem downloadPath (lançamento na lixeira) o download responde 404. */}
+                  {!att.downloadPath && (
+                    <span className="block text-muted">
+                      Indisponível: o lançamento está na lixeira.
+                    </span>
+                  )}
                 </span>
-                <Button
-                  variant="secondary"
-                  className="min-h-11 sm:min-h-11"
-                  aria-label={`Baixar ${nomeDoAnexo(att, indice + 1)}`}
-                  onClick={() => baixarAnexo(att, indice + 1)}
-                >
-                  Baixar
-                </Button>
+                {att.downloadPath && (
+                  <Button
+                    variant="secondary"
+                    className="min-h-11 sm:min-h-11"
+                    aria-label={`Baixar ${nomeDoAnexo(att, indice + 1)}`}
+                    onClick={() => baixarAnexo(att, indice + 1)}
+                  >
+                    Baixar
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

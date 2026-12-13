@@ -11,7 +11,7 @@ const ok = (data: unknown) => ({ data, response: new Response(null, { status: 20
 const EXPORT = {
   version: "2",
   attachments: [
-    { id: "a1", transactionId: "t1", contentType: "application/pdf", size: 2048, createdAt: "x" },
+    { id: "a1", transactionId: "t1", contentType: "application/pdf", size: 2048, createdAt: "x", downloadPath: "/d/a1" },
   ],
 };
 
@@ -81,6 +81,17 @@ describe("Privacidade: baixar meus dados", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Baixar anexo-1.pdf" }));
     await waitFor(() => expect(baixados).toContain("anexo-1.pdf"));
     expect(apiMock.GET.mock.calls[1]![1].params.path).toEqual({ id: "t1", attId: "a1" });
+  });
+
+  it("anexo sem downloadPath não oferece Baixar e explica o motivo", async () => {
+    apiMock.GET.mockResolvedValue(
+      ok({ ...EXPORT, attachments: [{ ...EXPORT.attachments[0], downloadPath: "" }] }),
+    );
+    renderPage();
+    pedir();
+    confirmar();
+    expect(await screen.findByText(/o lançamento está na lixeira/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Baixar anexo-1.pdf" })).toBeNull();
   });
 
   it("erro mostra Tentar de novo, que refaz a chamada", async () => {
