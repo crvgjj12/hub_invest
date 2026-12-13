@@ -38,7 +38,7 @@ export function InstallmentPurchasePanel({ card, onDone }: { card: Card; onDone:
   const create = useCreateInstallments();
   const categoriesQuery = useCategoriesQuery();
   const categories = useMemo(
-    () => categoriesQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    () => (categoriesQuery.data?.pages.flatMap((p) => p.items) ?? []).filter((c) => c.kind === "expense"),
     [categoriesQuery.data],
   );
 

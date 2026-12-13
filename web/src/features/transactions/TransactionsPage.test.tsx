@@ -73,7 +73,9 @@ describe("TransactionsPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Transações" })).toBeInTheDocument();
     expect(await screen.findByText("Mercado central")).toBeInTheDocument();
     expect(screen.getByText(/45,90/)).toBeInTheDocument();
-    expect(screen.getByText(/Data: 2026-12-01 · Competência: 2026-12/)).toBeInTheDocument();
+    expect(screen.getByText(/Data: 01\/12\/2026 · Competência: 2026-12/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Editar Mercado central/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Excluir Mercado central/ })).toBeInTheDocument();
     expect(apiMock.GET).toHaveBeenCalledWith(
       "/api/v1/transactions",
       expect.objectContaining({
@@ -155,5 +157,13 @@ describe("TransactionsPage", () => {
 
     expect(competenciaInput).toHaveFocus();
     expect(competenciaInput).toHaveValue("");
+  });
+
+  it("formata data ISO em DD/MM/AAAA na linha da transação", async () => {
+    apiMock.GET.mockResolvedValue(
+      ok({ items: [{ ...sampleTransaction, date: "2026-12-13" }], page: { hasMore: false } }),
+    );
+    renderPage();
+    expect(await screen.findByText(/Data: 13\/12\/2026 · Competência: 2026-12/)).toBeInTheDocument();
   });
 });

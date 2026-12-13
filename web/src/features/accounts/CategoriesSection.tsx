@@ -343,16 +343,26 @@ function CategoryForm({
       </Field>
 
       <Field label="Cor (opcional)" htmlFor="category-color" error={errors.color}>
-        <input
-          id="category-color"
-          placeholder="#1f7a5a"
-          value={color}
-          maxLength={7}
-          onChange={(e) => setColor(e.target.value)}
-          aria-invalid={Boolean(errors.color)}
-          aria-describedby={descrito("color")}
-          className={FIELD_INPUT}
-        />
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            aria-label="Seletor visual"
+            value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#1f7a5a"}
+            onChange={(e) => setColor(e.target.value)}
+            className="h-10 w-12 cursor-pointer rounded border border-border bg-surface p-1"
+          />
+          <input
+            id="category-color"
+            placeholder="#1f7a5a"
+            value={color}
+            maxLength={7}
+            onChange={(e) => setColor(e.target.value)}
+            aria-invalid={Boolean(errors.color)}
+            aria-describedby={descrito("color")}
+            className={FIELD_INPUT}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted">Formato #RRGGBB (ex.: #1f7a5a).</p>
       </Field>
 
       {formError && (

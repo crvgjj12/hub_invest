@@ -11,6 +11,7 @@ vi.mock("@/api/client", () => ({ apiClient: apiMock }));
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const CAT_A = "22222222-2222-4222-8222-222222222222";
 const CAT_B = "33333333-3333-4333-8333-333333333333";
+const CAT_C = "55555555-5555-4555-8555-555555555555";
 
 const candidato = {
   id: "44444444-4444-4444-8444-444444444444",
@@ -36,7 +37,15 @@ function setup(opts: { duplicates?: unknown[]; create?: () => Promise<unknown> }
   apiMock.GET.mockImplementation((path: string) => {
     if (path === "/api/v1/accounts") return Promise.resolve(res({ items: [{ id: ACCOUNT, name: "Conta Corrente" }] }));
     if (path === "/api/v1/categories")
-      return Promise.resolve(res({ items: [{ id: CAT_A, name: "Mercado" }, { id: CAT_B, name: "Casa" }] }));
+      return Promise.resolve(
+        res({
+          items: [
+            { id: CAT_A, name: "Mercado", kind: "expense" },
+            { id: CAT_B, name: "Casa", kind: "expense" },
+            { id: CAT_C, name: "Salário", kind: "income" },
+          ],
+        }),
+      );
     if (path === "/api/v1/cards") return Promise.resolve(res({ items: [] }));
     if (path === "/api/v1/cost-centers") return Promise.resolve(res({ items: [] }));
     return Promise.resolve(res({}));
@@ -211,5 +220,17 @@ describe("TransactionForm (HX1-07)", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(postsTo("/api/v1/transactions/duplicate-check")).toHaveLength(1);
     expect(postsTo("/api/v1/transactions")).toHaveLength(2);
+  });
+
+  it("filtra categorias pelo tipo da transação (Despesa vs Receita)", async () => {
+    setup();
+    renderForm();
+    const catSelect = await screen.findByLabelText("Categoria");
+    await waitFor(() => expect(catSelect).toHaveTextContent("Mercado"));
+    expect(catSelect).not.toHaveTextContent("Salário");
+
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "income" } });
+    expect(catSelect).toHaveTextContent("Salário");
+    expect(catSelect).not.toHaveTextContent("Mercado");
   });
 });

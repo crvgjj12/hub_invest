@@ -17,7 +17,7 @@ import {
 import { DuplicateWarningDialog } from "./DuplicateWarningDialog";
 import { SplitEditor, type SplitRow } from "./SplitEditor";
 import { splitStatus } from "./splits";
-import { MAX_TAGS, TagsInput } from "./TagsInput";
+import { TagsInput } from "./TagsInput";
 import { useDuplicateCheck } from "./useDuplicateCheck";
 import type { DuplicateCandidate } from "./api";
 
@@ -54,9 +54,10 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
   const accounts = useMemo(() => accountsQuery.data?.pages.flatMap((p) => p.items) ?? [], [accountsQuery.data]);
   const cards = useMemo(() => cardsQuery.data?.pages.flatMap((p) => p.items) ?? [], [cardsQuery.data]);
   const categories = useMemo(() => categoriesQuery.data?.pages.flatMap((p) => p.items) ?? [], [categoriesQuery.data]);
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const filteredCategories = useMemo(() => categories.filter((c) => c.kind === kind), [categories, kind]);
   const centers = centersQuery.data?.items ?? [];
 
-  const [kind, setKind] = useState<"expense" | "income">("expense");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState("");
@@ -216,7 +217,15 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
         className="grid gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2"
       >
         <Field label="Tipo" htmlFor="tx-kind">
-          <select id="tx-kind" value={kind} onChange={(e) => setKind(e.target.value as "expense" | "income")} className={FIELD_INPUT}>
+          <select
+            id="tx-kind"
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as "expense" | "income");
+              setCategoryId("");
+            }}
+            className={FIELD_INPUT}
+          >
             <option value="expense">Despesa</option>
             <option value="income">Receita</option>
           </select>
@@ -251,7 +260,7 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
           <Field label="Categoria" htmlFor="tx-category" error={errors.categoryId}>
             <select id="tx-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={FIELD_INPUT}>
               <option value="">Sem categoria</option>
-              {categories.map((c) => (
+              {filteredCategories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
@@ -260,7 +269,7 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
         <div className={splitting ? "sm:col-span-2" : "flex items-end"}>
           {splitting ? (
             <div className="space-y-2">
-              <SplitEditor total={totalCents} rows={rows} categories={categories} onChange={setRows} nextKey={nextKey} />
+              <SplitEditor total={totalCents} rows={rows} categories={filteredCategories} onChange={setRows} nextKey={nextKey} />
               {errors.splits && (
                 <p id="tx-split-error" tabIndex={-1} className="text-sm text-destructive">{errors.splits}</p>
               )}
@@ -281,7 +290,6 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
 
         <div className="sm:col-span-2">
           <TagsInput tags={tags} onChange={setTags} error={errors.tags} />
-          <p className="sr-only">Máximo de {MAX_TAGS} tags.</p>
         </div>
 
         <fieldset className="flex flex-col gap-1">
@@ -322,9 +330,9 @@ export function TransactionForm({ onDone }: { onDone: () => void }) {
           </div>
         )}
 
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={busy || !splitOk}>{busy ? "Salvando…" : "Salvar"}</Button>
+        <div className="flex justify-end gap-2 sm:col-span-2">
           <Button variant="secondary" onClick={onDone} disabled={busy}>Cancelar</Button>
+          <Button type="submit" disabled={busy || !splitOk}>{busy ? "Salvando…" : "Salvar"}</Button>
         </div>
       </form>
       <DuplicateWarningDialog
