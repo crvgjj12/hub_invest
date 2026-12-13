@@ -34,6 +34,7 @@ func TestExportImportacoesAnexos(t *testing.T) {
 	get := func(url, token string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, url, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Idempotency-Key", "export-teste-0000000001")
 		return chamar(req)
 	}
 
