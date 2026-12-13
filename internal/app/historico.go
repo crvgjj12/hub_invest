@@ -147,10 +147,13 @@ func (s *HistoricoService) ResumoDoMes(ctx context.Context, userID, competencia 
 			switch {
 			case t.Competencia == competencia:
 				doMes = m
-			case t.Competencia == competenciaDeslocada(competencia, -1):
-				copia := m
-				anterior = &copia
 			default:
+				if t.Competencia == competenciaDeslocada(competencia, -1) {
+					copia := m
+					anterior = &copia
+				}
+				// A média é dos 3 meses ANTERIORES, então o mês imediatamente
+				// anterior conta nela além de servir de comparação.
 				tres = append(tres, m)
 			}
 		}

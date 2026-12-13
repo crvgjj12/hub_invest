@@ -20,18 +20,6 @@ func (s *Server) CommitLegacyImport(w http.ResponseWriter, r *http.Request, para
 	notImplemented(w)
 }
 
-func (s *Server) CreateInstallments(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) PreviewInstallments(w http.ResponseWriter, r *http.Request) {
-	notImplemented(w)
-}
-
-func (s *Server) CancelInstallments(w http.ResponseWriter, r *http.Request, id Id) {
-	notImplemented(w)
-}
-
 // HX3 (orçamento e sazonais): contrato da HX3-00; comportamento nas HX3-01..08.
 // Mês, ano, modelo e sazonais têm handler em orcamento_handlers.go e
 // sazonais_handlers.go (HX3-04/HX3-05).

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { FIELD_INPUT } from "@/components/ui/fieldStyles";
 import { MoneyValue } from "@/components/ui/MoneyValue";
+import { useDiscreteMode } from "@/contexts/discreteMode";
 import { cn } from "@/lib/cn";
 import { parseBRL } from "@/lib/money";
 import { Field } from "../accounts/Field";
@@ -66,7 +67,11 @@ export function PayDialog({
   const verbo = item.tipo === "receber" ? "Receber" : "Pagar";
   const hoje = hojeISO();
   const [paidOn, setPaidOn] = useState(hoje);
-  const [encargos, setEncargos] = useState(centsToInput(item.multa + item.juros));
+  const { isDiscrete } = useDiscreteMode();
+  // null = a pessoa não mexeu: vale a sugestão, que some no modo discreto.
+  const [digitado, setEncargos] = useState<string | null>(null);
+  const sugestao = isDiscrete ? "" : centsToInput(item.multa + item.juros);
+  const encargos = digitado ?? sugestao;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -118,6 +123,7 @@ export function PayDialog({
           <input
             id="bill-pay-encargos"
             inputMode="decimal"
+            placeholder={isDiscrete ? "Valor oculto" : undefined}
             value={encargos}
             onChange={(e) => setEncargos(e.target.value)}
             aria-invalid={errors.encargos ? true : undefined}
@@ -130,9 +136,11 @@ export function PayDialog({
           />
         </Field>
         <p id="bill-pay-ajuda" className="text-xs text-muted">
-          {paidOn !== hoje
-            ? "A data é diferente de hoje. Deixe o campo vazio para o servidor recalcular multa e juros nessa data."
-            : "Sugestão do servidor. Deixe vazio para ele calcular na data do pagamento."}
+          {isDiscrete
+            ? "Valor oculto no modo discreto. Deixe vazio para o servidor calcular na data do pagamento."
+            : paidOn !== hoje
+              ? "A data é diferente de hoje. Deixe o campo vazio para o servidor recalcular multa e juros nessa data."
+              : "Sugestão do servidor. Deixe vazio para ele calcular na data do pagamento."}
         </p>
         {total !== null && (
           <p className="text-sm font-semibold">

@@ -32,7 +32,7 @@ func TestHistoricoLinhaDoTempoESumario(t *testing.T) {
 		{"expense", 10000, "2026-01-10", false},
 		{"expense", 12000, "2026-02-10", false},
 		{"expense", 15000, "2026-03-10", false},
-		{"expense", 3000, "2026-03-15", false},  // estorno: abate despesa
+		{"refund", 3000, "2026-03-15", false},  // estorno: abate despesa
 		{"income", 100000, "2026-03-05", false}, // receita
 	}
 	for _, l := range lancamentos {

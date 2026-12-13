@@ -303,32 +303,94 @@ func TestCorpoInvalidoNaoEcoaODecoder(t *testing.T) {
 		},
 	}
 
+	corpoGrande := jsonComTamanho((1 << 20) + 1)
+
+	variantes := []struct {
+		nome        string
+		corpo       string
+		proibidoEco string
+	}{
+		{nome: "json_invalido", corpo: corpoRuim, proibidoEco: trechoDoDecoder},
+		{nome: "acima_de_1mib", corpo: corpoGrande, proibidoEco: "request body too large"},
+	}
+
+	for _, c := range casos {
+		for _, v := range variantes {
+			t.Run(c.nome+"/"+v.nome, func(t *testing.T) {
+				h, token := c.setup(t)
+				var rec *httptest.ResponseRecorder
+				if c.idempotencyKey != "" {
+					rec = fazerComKey(t, h, c.metodo, c.rota, token, c.idempotencyKey, v.corpo)
+				} else {
+					rec = fazer(t, h, c.metodo, c.rota, token, v.corpo)
+				}
+
+				if rec.Code != http.StatusBadRequest {
+					t.Fatalf("status = %d, quer 400: %s", rec.Code, rec.Body.String())
+				}
+
+				var resp httpapi.Error
+				if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+					t.Fatalf("resposta não é JSON válido: %v (%s)", err, rec.Body.String())
+				}
+				if resp.Error.Code != "corpo_invalido" {
+					t.Fatalf("error.code = %q, quer %q (%s)", resp.Error.Code, "corpo_invalido", rec.Body.String())
+				}
+				if resp.Error.Message != "corpo JSON inválido" {
+					t.Fatalf("error.message = %q, quer %q", resp.Error.Message, "corpo JSON inválido")
+				}
+				if strings.Contains(rec.Body.String(), v.proibidoEco) {
+					t.Fatalf("resposta ecoa o erro interno (%q): %s", v.proibidoEco, rec.Body.String())
+				}
+			})
+		}
+	}
+}
+
+func jsonComTamanho(n int) string {
+	const prefixo = `{"name":"`
+	const sufixo = `"}`
+	preenchimento := n - len(prefixo) - len(sufixo)
+	return prefixo + strings.Repeat("a", preenchimento) + sufixo
+}
+
+// TestDecodificarCorpoLimite1MiB trava o limite exato de 1 MiB (1<<20 bytes) e o
+// fallback para 1 MiB quando limite <= 0.
+func TestDecodificarCorpoLimite1MiB(t *testing.T) {
+	const umMiB = 1 << 20
+	corpoExato := jsonComTamanho(umMiB)
+	corpoExcedido := jsonComTamanho(umMiB + 1)
+
+	if len(corpoExato) != umMiB || len(corpoExcedido) != umMiB+1 {
+		t.Fatalf("tamanhos inesperados: exato=%d excedido=%d", len(corpoExato), len(corpoExcedido))
+	}
+
+	casos := []struct {
+		nome       string
+		limite     int64
+		corpo      string
+		devePassar bool
+	}{
+		{nome: "limite_exato_1mib_passa", limite: umMiB, corpo: corpoExato, devePassar: true},
+		{nome: "limite_1mib_mais_1_falha", limite: umMiB, corpo: corpoExcedido, devePassar: false},
+		{nome: "limite_zero_cai_no_padrao_passa", limite: 0, corpo: corpoExato, devePassar: true},
+		{nome: "limite_zero_cai_no_padrao_falha", limite: 0, corpo: corpoExcedido, devePassar: false},
+		{nome: "limite_negativo_cai_no_padrao_passa", limite: -1, corpo: corpoExato, devePassar: true},
+		{nome: "limite_negativo_cai_no_padrao_falha", limite: -1, corpo: corpoExcedido, devePassar: false},
+	}
+
 	for _, c := range casos {
 		t.Run(c.nome, func(t *testing.T) {
-			h, token := c.setup(t)
-			var rec *httptest.ResponseRecorder
-			if c.idempotencyKey != "" {
-				rec = fazerComKey(t, h, c.metodo, c.rota, token, c.idempotencyKey, corpoRuim)
-			} else {
-				rec = fazer(t, h, c.metodo, c.rota, token, corpoRuim)
+			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(c.corpo))
+			var dst struct {
+				Name string `json:"name"`
 			}
-
-			if rec.Code != http.StatusBadRequest {
-				t.Fatalf("status = %d, quer 400: %s", rec.Code, rec.Body.String())
+			err := httpapi.DecodificarCorpo(req, &dst, c.limite)
+			if c.devePassar && err != nil {
+				t.Fatalf("esperava sucesso, obteve erro: %v", err)
 			}
-
-			var resp httpapi.Error
-			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-				t.Fatalf("resposta não é JSON válido: %v (%s)", err, rec.Body.String())
-			}
-			if resp.Error.Code != "corpo_invalido" {
-				t.Fatalf("error.code = %q, quer %q (%s)", resp.Error.Code, "corpo_invalido", rec.Body.String())
-			}
-			if resp.Error.Message != "corpo JSON inválido" {
-				t.Fatalf("error.message = %q, quer %q", resp.Error.Message, "corpo JSON inválido")
-			}
-			if strings.Contains(rec.Body.String(), trechoDoDecoder) {
-				t.Fatalf("resposta ecoa o decoder (%q): %s", trechoDoDecoder, rec.Body.String())
+			if !c.devePassar && err == nil {
+				t.Fatalf("esperava erro para corpo com %d bytes e limite %d, mas passou", len(c.corpo), c.limite)
 			}
 		})
 	}

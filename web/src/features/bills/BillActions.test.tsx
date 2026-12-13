@@ -90,6 +90,53 @@ describe("BillsPage: acoes (HX4-08)", () => {
     await waitFor(() => expect(apiMock.GET.mock.calls.length).toBeGreaterThan(1));
   });
 
+  describe("modo discreto, conta atrasada (HUB-DISCRETO2)", () => {
+    beforeEach(() => localStorage.setItem("hub_invest_discreto", "1"));
+    afterEach(() => localStorage.clear());
+
+    async function abrir() {
+      apiMock.POST.mockResolvedValue(ok());
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Pagar Aluguel" }));
+      return screen.getByRole("dialog", { name: "Pagar: Aluguel" });
+    }
+
+    const enviado = (body: object) =>
+      waitFor(() =>
+        expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/bills/{id}/pay", {
+          params: { path: { id: "i1" } },
+          body,
+        }),
+      );
+
+    it("abre com o campo vazio e sem nenhum valor em reais", async () => {
+      const dialog = await abrir();
+      const campo = within(dialog).getByLabelText("Multa e juros (R$)");
+      expect(campo).toHaveValue("");
+      expect(campo).toHaveAttribute("placeholder", "Valor oculto");
+      expect(campo).toHaveAccessibleDescription(/Valor oculto no modo discreto/);
+      expect(dialog.textContent).not.toMatch(/\d,\d\d/);
+      for (const input of dialog.querySelectorAll("input")) expect(input.value).not.toMatch(/\d,\d\d/);
+    });
+
+    it("confirmar sem digitar não envia encargos", async () => {
+      const dialog = await abrir();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar (pagar)" }));
+      await enviado({ paidOn: "2026-12-11" });
+    });
+
+    it("digitar tecla por tecla envia o valor digitado", async () => {
+      const dialog = await abrir();
+      const campo = within(dialog).getByLabelText("Multa e juros (R$)");
+      for (const parcial of ["1", "12", "12,", "12,3", "12,34"]) {
+        fireEvent.change(campo, { target: { value: parcial } });
+        expect(campo).toHaveValue(parcial);
+      }
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar (pagar)" }));
+      await enviado({ paidOn: "2026-12-11", encargos: 1234 });
+    });
+  });
+
   it("campo de encargos vazio nao envia encargos e avisa o recalculo em outra data", async () => {
     apiMock.POST.mockResolvedValue(ok());
     renderPage();

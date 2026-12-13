@@ -135,6 +135,11 @@ type Querier interface {
 	GetGoal(ctx context.Context, id uuid.UUID) (GetGoalRow, error)
 	GetImportBatch(ctx context.Context, id uuid.UUID) (AppImportBatch, error)
 	GetImportProfile(ctx context.Context, id uuid.UUID) (GetImportProfileRow, error)
+	// Parcelamentos: leitura do plano e cancelamento das parcelas ainda não pagas.
+	//
+	// O filtro por usuário é do RLS. O plano em si é criado em catalog.sql
+	// (CreateInstallmentPlan); aqui ficam só as operações de B09.
+	GetInstallmentPlan(ctx context.Context, id uuid.UUID) (GetInstallmentPlanRow, error)
 	GetInvoice(ctx context.Context, arg GetInvoiceParams) (AppInvoice, error)
 	// Igual a GetInvoice, mas trava a linha até o fim da transação: serializa
 	// pagamentos simultâneos da mesma fatura (ADR-003).
@@ -241,6 +246,7 @@ type Querier interface {
 	ListImportedItemsOfBatch(ctx context.Context, batchID pgtype.UUID) ([]ListImportedItemsOfBatchRow, error)
 	// Recorrências: ver recorrencias.sql.
 	ListInstallmentPlans(ctx context.Context) ([]ListInstallmentPlansRow, error)
+	ListInstallmentTransactions(ctx context.Context, installmentPlanID pgtype.UUID) ([]ListInstallmentTransactionsRow, error)
 	// Cursor (competencia, id) descendente; limite e filtro opcional de status.
 	ListInvoicesByCard(ctx context.Context, arg ListInvoicesByCardParams) ([]AppInvoice, error)
 	// R2/R3: faturas com `due_date` na competência e saldo (total - pago) > 0 ou
@@ -333,11 +339,15 @@ type Querier interface {
 	SoftDeleteFuturePlannedOccurrences(ctx context.Context, recurrenceID pgtype.UUID) (int64, error)
 	SoftDeleteGoal(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteImportProfile(ctx context.Context, id uuid.UUID) (int64, error)
+	SoftDeleteInstallmentPlan(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
 	// Desfazer o lote apaga so as transacoes que o proprio lote criou.
 	SoftDeleteTransactionsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
+	// Cancela só o que ainda está previsto. Parcela já paga (`posted`) é histórico
+	// e fica: apagá-la mudaria o saldo e a fatura.
+	SoftDeleteUnpaidInstallmentTransactions(ctx context.Context, installmentPlanID pgtype.UUID) (int64, error)
 	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
 	// Conta tudo que esta gravado; o upload purga antes os de lancamento excluido.
 	SomaBytesDoUsuario(ctx context.Context) (int64, error)
