@@ -38,7 +38,22 @@ end
 $$;
 
 -- `hub_app` não é superusuário e não pode ignorar RLS.
-alter role hub_app nosuperuser nobypassrls nocreatedb nocreaterole;
+--
+-- O ALTER só roda quando há poder a mais. NOSUPERUSER e NOBYPASSRLS exigem
+-- superusuário: num administrador comum (o caso do Supabase) o comando falha
+-- mesmo para negar. Papel limpo dispensa o ALTER; papel com poder a mais é
+-- corrigido ou a migration falha alto.
+do $$
+begin
+  if exists (
+    select 1 from pg_roles
+    where rolname = 'hub_app'
+      and (rolsuper or rolbypassrls or rolcreatedb or rolcreaterole)
+  ) then
+    alter role hub_app nosuperuser nobypassrls nocreatedb nocreaterole;
+  end if;
+end
+$$;
 
 -- Nada de acesso anônimo ao schema do app. Nem por PUBLIC, que é o caminho
 -- mais fácil de esquecer.

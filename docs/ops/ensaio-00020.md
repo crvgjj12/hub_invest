@@ -8,13 +8,20 @@ de tocar nele. Nada foi aplicado em Supabase nem em banco de producao.
 
 ## Resultado
 
-O roteiro roda inteiro numa base vazia. Dois pontos precisam de atencao antes da #2096:
+O roteiro roda inteiro numa base vazia. Tres pontos precisam de atencao antes da #2096:
 
-1. **Papel `hub_privacy_owner`**: a 00009 falha se o papel nao existir. As migrations
-   criam `hub_app` e `hub_migrator`, mas nao esse papel (ele e criado por administrador,
-   de proposito). Na base do Supabase, rodar antes:
-   `create role hub_privacy_owner nologin noinherit; grant hub_privacy_owner to hub_migrator;`
-2. **Papeis nao viajam no dump**: `pg_dump` nao leva papeis. Restaurar num projeto novo
+1. **Administrador comum, sem SUPERUSER**: a 00001 foi corrigida (#2325). O
+   `alter role hub_app nosuperuser ...` so roda quando `hub_app` tem poder a mais,
+   porque negar SUPERUSER e BYPASSRLS exige o proprio atributo. Migrar como o
+   administrador do Supabase agora funciona; se `hub_app` ja existir com poder a
+   mais e quem roda nao puder corrigir, a migration falha alto.
+2. **Papel `hub_privacy_owner`**: a 00009 falha se o papel nao existir ou se quem
+   roda nao for membro dele. As duas coisas sao feitas ANTES do migrate, pelo
+   mesmo administrador que roda a migration:
+   `create role hub_privacy_owner nologin noinherit; grant hub_privacy_owner to <administrador>;`
+   O grant ao `hub_migrator` vem DEPOIS do primeiro `hubctl migrate`: e a 00001 que
+   cria esse papel, e com o grant ele passa a reaplicar a 00009 sozinho.
+3. **Papeis nao viajam no dump**: `pg_dump` nao leva papeis. Restaurar num projeto novo
    exige o bootstrap dos papeis; o dump sozinho nao basta.
 
 ## Ambiente do ensaio
@@ -62,14 +69,16 @@ mostra `papeis_hub=0` ate o bootstrap.
 ## Banco novo do zero (passos, nao executados)
 
 1. Projeto Supabase vazio (`fiwlyenxwdwrnvbiklmz`), regiao `sa-east-1`.
-2. Conectar como administrador e criar:
-   `create role hub_privacy_owner nologin noinherit; grant hub_privacy_owner to hub_migrator;`
-   (`hub_migrator` e `hub_app` sao criados pela 00001; se a 00001 ainda nao rodou, o
-   GRANT acima falha: rodar a 00001 primeiro e repetir).
-3. Rodar `hubctl migrate` com a DSN de `hub_migrator` e a CA do Supabase.
-4. Conferir com `scripts/ops/conferir-banco-hub.sql`: esperar `versao=20` e veredito
-   `reconhecida`.
-5. So entao apontar a aplicacao (`hubctl config`) e liberar o uso.
+2. Conectar como administrador (o `postgres` do projeto; ele nao e superusuario) e criar:
+   `create role hub_privacy_owner nologin noinherit; grant hub_privacy_owner to <administrador>;`
+   `hub_app` e `hub_migrator` so nascem na 00001, entao o grant e para quem roda o
+   migrate, nao para o `hub_migrator`.
+3. Rodar `hubctl migrate` com a DSN do administrador e a CA do Supabase.
+4. Depois do migrate, dar o papel ao migrator: `grant hub_privacy_owner to hub_migrator;`
+5. Conferir com `scripts/ops/conferir-banco-hub.sql`: esperar `versao=20` e veredito
+   `reconhecida`. Atencao: `hubctl status` nao e so leitura ? ele cria a tabela
+   `goose_db_version` no banco.
+6. So entao apontar a aplicacao (`hubctl config`) e liberar o uso.
 
 ## Limpeza
 
