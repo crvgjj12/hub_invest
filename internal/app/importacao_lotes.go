@@ -296,7 +296,9 @@ func (s *ImportacaoLotesService) Confirmar(ctx context.Context, userID string, i
 			// lembrar: vira regra do HX2 (o mesmo casamento da proxima previa).
 			if it := in.Itens[idx]; it.LembrarRegra && l.CategoriaID != nil {
 				padrao := padraoDeDescricao(l.Descricao)
-				if padrao != "" {
+				// HX12-06: o check da 00016 exige 3..80; padrao curto nao vira
+				// regra (antes a importacao inteira era desfeita pelo banco).
+				if n := len([]rune(padrao)); n >= 3 {
 					if _, err := q.UpsertCategoryRule(ctx, sqldb.UpsertCategoryRuleParams{
 						UserID:      uid,
 						PatternNorm: padrao,

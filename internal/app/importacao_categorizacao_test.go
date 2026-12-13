@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -73,5 +74,71 @@ func TestImportCategorizacao(t *testing.T) {
 	aprendida := previa.Linhas[2].CategoriaSugeridaID
 	if aprendida == nil || *aprendida != lazer {
 		t.Fatalf("previa deveria sugerir Lazer (aprendida), veio %v", aprendida)
+	}
+
+	// 5) O aprendizado foi upsert, nao insert: continua uma regra "mercado",
+	// agora apontando para Lazer.
+	lista, err := regras.Listar(ctx, userA)
+	if err != nil {
+		t.Fatalf("listar regras: %v", err)
+	}
+	var doMercado []app.RegraCategoria
+	for _, r := range lista {
+		if r.Padrao == "mercado" {
+			doMercado = append(doMercado, r)
+		}
+	}
+	if len(doMercado) != 1 {
+		t.Fatalf("regras para 'mercado' = %d, quero 1 (upsert)", len(doMercado))
+	}
+	if doMercado[0].CategoriaID != lazer {
+		t.Fatalf("regra 'mercado' deveria apontar para Lazer, veio %v", doMercado[0].CategoriaID)
+	}
+}
+
+// TestImportCategorizacaoDescricaoCurta cobre a devolucao #2317: padrao com
+// menos de 3 letras nao pode virar regra nem desfazer a importacao (00016).
+func TestImportCategorizacaoDescricaoCurta(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	conta := contaDaA(t, ctx, amb)
+	svc := amb.lotes()
+	categorias := app.NovoCategoriasService(amb.app)
+	regras := app.NovoRegrasCategoriaService(amb.app)
+
+	mercado, err := categorias.CriarCategoria(ctx, userA, app.CategoriaEntrada{
+		Nome: "Mercado", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("categoria: %v", err)
+	}
+
+	// A 1a linha do extrato ganha descricao de 2 letras e "lembrar" ligado.
+	curto := strings.ReplaceAll(ofxSintetico, "<NAME>Padaria", "<NAME>PA")
+	entrada := app.EntradaPrevia{
+		AlvoTipo: "account", AlvoID: conta.ID, Formato: "ofx",
+		NomeArquivo: "curto.ofx", Conteudo: curto,
+	}
+	previa, err := svc.Previa(ctx, userA, entrada)
+	if err != nil {
+		t.Fatalf("previa: %v", err)
+	}
+	if previa.Novas != 3 {
+		t.Fatalf("previa = %d novas, quero 3", previa.Novas)
+	}
+
+	confirmacao := confirmacaoDaPrevia(conta.ID, previa)
+	confirmacao.Itens[0].CategoriaID = &mercado.ID
+	confirmacao.Itens[0].LembrarRegra = true
+	if _, err := svc.Confirmar(ctx, userA, confirmacao); err != nil {
+		t.Fatalf("confirmar com descricao curta: %v", err)
+	}
+
+	lista, err := regras.Listar(ctx, userA)
+	if err != nil {
+		t.Fatalf("listar regras: %v", err)
+	}
+	if len(lista) != 0 {
+		t.Fatalf("descricao curta nao deveria virar regra, veio %v", lista)
 	}
 }
