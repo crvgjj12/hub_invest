@@ -88,7 +88,7 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [x] HX12-05 (backend) extratos - cartão na fatura certa e parcelas
 - [ ] HX12-06 (backend) extratos - categorização automática via regras HX2
 - [ ] HX12-07 (backend) histórico - resumo do mês e insights estatísticos locais
-- [ ] HX12-08 (frontend) extratos - tela /importar (OFX/CSV, prévia e desfazer)
+- [x] HX12-08 (frontend) extratos - tela /importar (OFX/CSV, prévia e desfazer)
 - [ ] HX12-09 (frontend) histórico - tela /historico (linha do tempo e insights)
 - [ ] HX12-10 (revisao) gate do épico Extratos OFX/CSV e Histórico (HX12, fila #832)
 ## HX2 — Regras de categorização e duplicados
