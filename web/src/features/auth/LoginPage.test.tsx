@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, type AuthContextValue } from "@/contexts/auth";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import LoginPage from "./LoginPage";
 
@@ -36,9 +37,11 @@ function renderLogin(authOverrides: Partial<AuthContextValue>) {
       <QueryClientProvider client={qc}>
         <AuthContext.Provider value={value}>
           <ToastProvider>
-            <MemoryRouter initialEntries={["/login"]}>
-              <LoginPage />
-            </MemoryRouter>
+            <ThemeProvider>
+              <MemoryRouter initialEntries={["/login"]}>
+                <LoginPage />
+              </MemoryRouter>
+            </ThemeProvider>
           </ToastProvider>
         </AuthContext.Provider>
       </QueryClientProvider>,
@@ -89,10 +92,55 @@ describe("LoginPage e MFA TOTP (F02)", () => {
     renderLogin({ status: "mfa_enroll" });
 
     expect(
-      await screen.findByText(/Guarde os códigos de recuperação do Supabase/i),
+      await screen.findByText(/Esta tela não gera códigos de recuperação/i),
     ).toBeInTheDocument();
     expect(screen.getByText("JBSWY3DPEHPK3PXP")).toBeInTheDocument();
     expect(screen.getByAltText(/QR Code/i)).toBeInTheDocument();
+  });
+
+  it("copia a chave manual do TOTP", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    renderLogin({ status: "mfa_enroll" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar chave" }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith("JBSWY3DPEHPK3PXP");
+    });
+    expect(await screen.findByText("Chave copiada.")).toBeInTheDocument();
+  });
+
+  it("recusa e-mail inválido no login sem chamar o servidor", async () => {
+    const signInWithPassword = vi.fn().mockResolvedValue(undefined);
+    renderLogin({ signInWithPassword });
+
+    const emailInput = screen.getByLabelText("E-mail");
+    fireEvent.change(emailInput, { target: { value: "abc" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "SenhaForte123!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    expect(emailInput).toHaveFocus();
+    expect(screen.getByText(/Informe um e-mail válido/i)).toBeInTheDocument();
+  });
+
+  it("recusa e-mail inválido na recuperação sem chamar o servidor", async () => {
+    const requestPasswordReset = vi.fn().mockResolvedValue(undefined);
+    renderLogin({ requestPasswordReset });
+
+    fireEvent.click(screen.getByRole("button", { name: /Esqueci minha senha/i }));
+    const emailInput = screen.getByLabelText("E-mail");
+    fireEvent.change(emailInput, { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: /Enviar link de recuperação/i }));
+
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    expect(emailInput).toHaveFocus();
   });
 
   it("verifica código TOTP de 6 dígitos em mfa_verify", async () => {

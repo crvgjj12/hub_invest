@@ -1,10 +1,25 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, KeyRound, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+﻿import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Monitor,
+  Moon,
+  ShieldAlert,
+  ShieldCheck,
+  Sun,
+} from "lucide-react";
 import { Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
 import { useAuth, type TotpEnrollment } from "@/contexts/auth";
+import { useTheme } from "@/contexts/theme";
+
+// Checagem só de formato: a existência da conta continua a cargo do servidor.
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const emailInvalido = (value: string) => !EMAIL_FORMAT.test(value.trim());
 
 export default function LoginPage() {
   const {
@@ -19,6 +34,7 @@ export default function LoginPage() {
     verifyTotp,
     lockSession,
   } = useAuth();
+  const { theme, cycleTheme } = useTheme();
   const location = useLocation();
 
   const [mode, setMode] = useState<"login" | "forgot">("login");
@@ -30,6 +46,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const forgotEmailRef = useRef<HTMLInputElement>(null);
 
   const stateObj = location.state as { from?: string } | null;
   const redirectTo = stateObj?.from && stateObj.from !== "/login" ? stateObj.from : "/";
@@ -65,6 +84,11 @@ export default function LoginPage() {
       setErrorMsg("Informe e-mail e senha.");
       return;
     }
+    if (emailInvalido(email)) {
+      setEmailError("Informe um e-mail válido, como nome@dominio.com.");
+      emailRef.current?.focus();
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     setInfoMsg(null);
@@ -85,6 +109,11 @@ export default function LoginPage() {
       setErrorMsg("Informe seu e-mail.");
       return;
     }
+    if (emailInvalido(email)) {
+      setEmailError("Informe um e-mail válido, como nome@dominio.com.");
+      forgotEmailRef.current?.focus();
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -94,6 +123,16 @@ export default function LoginPage() {
       setErrorMsg(err instanceof Error ? err.message : "Não foi possível enviar o pedido.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleCopiarChave = async () => {
+    if (!enrollment) return;
+    try {
+      await navigator.clipboard.writeText(enrollment.secret);
+      setInfoMsg("Chave copiada.");
+    } catch {
+      setInfoMsg("Não foi possível copiar automaticamente. Selecione a chave manual e copie.");
     }
   };
 
@@ -126,12 +165,40 @@ export default function LoginPage() {
       id="conteudo-principal"
       className="min-h-screen bg-bg text-fg flex items-center justify-center p-4"
     >
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-fg"
+      >
+        Pular para o conteúdo
+      </a>
       <div className="w-full max-w-md space-y-4">
-        <div className="flex items-center justify-center gap-2.5">
+        <div className="relative flex items-center justify-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-hero text-hero-fg font-mono text-sm font-bold">
             HI
           </div>
           <Marca className="text-xl font-semibold tracking-tight">hub_invest</Marca>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-0"
+            onClick={cycleTheme}
+            aria-label={
+              theme === "dark"
+                ? "Tema escuro (alternar)"
+                : theme === "light"
+                  ? "Tema claro (alternar)"
+                  : "Tema do sistema (alternar)"
+            }
+            title="Alternar tema"
+          >
+            {theme === "dark" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : theme === "light" ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Monitor className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
         </div>
 
         {status === "booting" && <LoadingSkeleton lines={4} label="Inicializando autenticação" />}
@@ -228,14 +295,24 @@ export default function LoginPage() {
                     </label>
                     <input
                       id="login-email"
+                      ref={emailRef}
                       type="email"
                       inputMode="email"
                       autoComplete="email"
                       required
+                      aria-invalid={emailError ? true : undefined}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg"
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setEmailError(null);
+                      }}
+                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg aria-[invalid=true]:border-destructive"
                     />
+                    {emailError && (
+                      <p id="login-email-erro" className="text-xs text-destructive">
+                        {emailError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -271,6 +348,11 @@ export default function LoginPage() {
                     {submitting ? "Entrando…" : "Entrar"}
                   </Button>
 
+                  <p className="text-center text-xs text-muted">
+                    Acesso restrito: não há cadastro público. As contas são criadas pelo
+                    administrador.
+                  </p>
+
                   <div className="text-center">
                     <button
                       type="button"
@@ -295,14 +377,24 @@ export default function LoginPage() {
                     </label>
                     <input
                       id="forgot-email"
+                      ref={forgotEmailRef}
                       type="email"
                       inputMode="email"
                       autoComplete="email"
                       required
+                      aria-invalid={emailError ? true : undefined}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg"
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setEmailError(null);
+                      }}
+                      className="w-full rounded-lg border border-border-control bg-bg px-3 py-2.5 text-sm text-fg aria-[invalid=true]:border-destructive"
                     />
+                    {emailError && (
+                      <p id="forgot-email-erro" className="text-xs text-destructive">
+                        {emailError}
+                      </p>
+                    )}
                   </div>
 
                   <Button type="submit" className="w-full" disabled={submitting}>
@@ -341,6 +433,9 @@ export default function LoginPage() {
                         <code className="block break-all font-mono text-fg">
                           {enrollment.secret}
                         </code>
+                        <Button variant="secondary" size="sm" onClick={handleCopiarChave}>
+                          Copiar chave
+                        </Button>
                       </div>
                       <div
                         role="note"
@@ -351,8 +446,9 @@ export default function LoginPage() {
                           aria-hidden="true"
                         />
                         <span>
-                          Guarde os códigos de recuperação do Supabase em um local seguro. Sem o
-                          autenticador ou os códigos, não é possível recuperar o acesso.
+                          Guarde a chave manual em um local seguro. Esta tela não gera códigos de
+                          recuperação. Sem o autenticador e sem a chave, o acesso só volta com um
+                          administrador.
                         </span>
                       </div>
                     </div>

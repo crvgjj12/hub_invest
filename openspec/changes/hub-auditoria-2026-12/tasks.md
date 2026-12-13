@@ -11,7 +11,8 @@ Relatório de origem: `C:\dev\Projetos\_orquestrador\relatorios\hub_invest\audit
   - *Critério de aceite:* enquanto a rota responder `501` (ou enquanto não estiver habilitada), não dispara retries em loop nem expõe `"etapa F05/F09"`, mostrando aviso honesto `"Em breve"`/`"Recurso em implementação"` ou ocultando do menu até entrega do backend; Vitest passa.
 - [ ] **HAUD-04 (frontend)** Corrigir toasts cobrindo formulários, validações silenciosas em `/importar` e `/orcamento`, label do checkbox `Envelope`, e explicação na reserva de emergência (`/metas`).
   - *Critério de aceite:* toast não intercepta clique em botões inferiores em `1425x900`; clicar `Ver prévia` sem conta/arquivo e `Criar orçamento` sem categoria exibe erro acessível vinculado ao campo; `Envelope` tem `<label>` associado; `/metas` informa quando o mês atual ainda não compõe os meses fechados; Vitest passa.
-- [ ] **HAUD-05 (frontend)** Endurecer validação cliente e UX do `/login` e MFA (`LoginPage.tsx:61-79,224,330-358`).
+- [x] **HAUD-05 (frontend)** Endurecer validação cliente e UX do `/login` e MFA (`LoginPage.tsx:61-79,224,330-358`).
+  - *Feito (#2541):* formato de e-mail conferido em `handleLogin`/`handleForgot` com `aria-invalid` + foco e sem chamada de rede; botão `Copiar chave` do TOTP; aviso fiel sobre recuperação; aviso de acesso restrito sem cadastro; skip-link e botão de tema. `pnpm --dir web test` 347 verdes, `build` ok.
   - *Critério de aceite:* enviar e-mail malformado em `/login` bloqueia no cliente com erro e `aria-invalid="true"` sem disparar `POST /auth/v1/token`; tela `mfa_enroll` tem botão `Copiar chave` e não promete códigos de recuperação que não exibe; tela de login explica como solicitar acesso; Vitest passa.
 
 ## Melhorias, Design Anti-Slop e Ideias
