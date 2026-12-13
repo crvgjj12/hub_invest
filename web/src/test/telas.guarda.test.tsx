@@ -27,6 +27,7 @@ const TELAS = [
   { rota: "/contas", buscaDados: true, temDinheiro: true },
   { rota: "/importar", buscaDados: false, temDinheiro: false },
   { rota: "/regras", buscaDados: true, temDinheiro: false },
+  { rota: "/historico", buscaDados: true, temDinheiro: true },
 ];
 
 const ROTAS_SEM_LOGIN = ["/login", "/redefinir-senha", "*"];
@@ -178,6 +179,19 @@ const RESPOSTAS: Record<string, unknown> = {
   },
   "/api/v1/category-rules": { itens: [] } satisfies S["CategoryRuleList"],
   "/api/v1/category-rules/suggestions": { itens: [] },
+  "/api/v1/history/months": {
+    months: [{ competencia: MES, receitas: VALOR, despesas: VALOR, saldo: 0, topCategorias: [] }],
+  } satisfies S["HistoryTimeline"],
+  [`/api/v1/history/months/${MES}/summary`]: {
+    competencia: MES,
+    receitas: VALOR,
+    despesas: VALOR,
+    sobra: 0,
+    comparacaoMesAnterior: { receitasBp: 0, despesasBp: 0 },
+    media3Meses: { receitas: VALOR, despesas: VALOR },
+    porCategoria: [],
+    insights: [],
+  } satisfies S["MonthSummary"],
 };
 
 type Modo = "pendente" | "erro" | "ok";

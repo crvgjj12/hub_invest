@@ -23,6 +23,7 @@ const BillsPage = lazy(() => import("@/features/bills/BillsPage"));
 const AccountsPage = lazy(() => import("@/features/accounts/AccountsPage"));
 const ImportPage = lazy(() => import("@/features/import/ImportPage"));
 const CategoryRulesPage = lazy(() => import("@/features/category-rules/CategoryRulesPage"));
+const HistoryPage = lazy(() => import("@/features/history/HistoryPage"));
 const NotFoundPage = lazy(() => import("@/features/not-found/NotFoundPage"));
 
 export function AppRoutes() {
@@ -43,6 +44,7 @@ export function AppRoutes() {
             <Route path="/contas" element={<AccountsPage />} />
             <Route path="/importar" element={<ImportPage />} />
             <Route path="/regras" element={<CategoryRulesPage />} />
+            <Route path="/historico" element={<HistoryPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
