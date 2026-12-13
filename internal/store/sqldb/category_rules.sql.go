@@ -244,3 +244,32 @@ func (q *Queries) UpsertCategoryCorrection(ctx context.Context, arg UpsertCatego
 	)
 	return i, err
 }
+
+const upsertCategoryRule = `-- name: UpsertCategoryRule :one
+insert into app.category_rules (user_id, pattern_norm, category_id)
+values ($1, $2, $3)
+on conflict (user_id, pattern_norm)
+do update set category_id = excluded.category_id
+returning id, user_id, pattern_norm, category_id, created_at
+`
+
+type UpsertCategoryRuleParams struct {
+	UserID      uuid.UUID `json:"user_id"`
+	PatternNorm string    `json:"pattern_norm"`
+	CategoryID  uuid.UUID `json:"category_id"`
+}
+
+// HX12-06: aprender a regra na confirmacao da importacao. Se o padrao ja
+// existe para o usuario, a categoria nova passa a valer.
+func (q *Queries) UpsertCategoryRule(ctx context.Context, arg UpsertCategoryRuleParams) (AppCategoryRule, error) {
+	row := q.db.QueryRow(ctx, upsertCategoryRule, arg.UserID, arg.PatternNorm, arg.CategoryID)
+	var i AppCategoryRule
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.PatternNorm,
+		&i.CategoryID,
+		&i.CreatedAt,
+	)
+	return i, err
+}

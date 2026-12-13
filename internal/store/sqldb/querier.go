@@ -415,6 +415,9 @@ type Querier interface {
 	UpsertBudget(ctx context.Context, arg UpsertBudgetParams) (UpsertBudgetRow, error)
 	// Cada correcao nova soma 1. Se a sugestao tinha sido dispensada, volta ativa.
 	UpsertCategoryCorrection(ctx context.Context, arg UpsertCategoryCorrectionParams) (AppCategoryCorrection, error)
+	// HX12-06: aprender a regra na confirmacao da importacao. Se o padrao ja
+	// existe para o usuario, a categoria nova passa a valer.
+	UpsertCategoryRule(ctx context.Context, arg UpsertCategoryRuleParams) (AppCategoryRule, error)
 	UpsertInvoice(ctx context.Context, arg UpsertInvoiceParams) (AppInvoice, error)
 }
 

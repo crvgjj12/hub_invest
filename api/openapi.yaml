@@ -4627,6 +4627,11 @@ components:
           $ref: "#/components/schemas/TransactionKind"
         categoryId:
           $ref: "#/components/schemas/Uuid"
+        rememberRule:
+          type: boolean
+          description: >-
+            Aprende a categoria escolhida como regra automática para a
+            descrição, para as próximas importações.
         fitid:
           type: string
           maxLength: 80

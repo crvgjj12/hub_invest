@@ -306,11 +306,9 @@ func (s *RegrasCategoriaService) VerificarDuplicadas(ctx context.Context, userID
 
 // aplicarRegraTx casa a descrição com as regras do usuário dentro da transação
 // já aberta. Devolve nil quando nenhuma regra casa.
-func aplicarRegraTx(ctx context.Context, q *sqldb.Queries, descricao string) (*uuid.UUID, error) {
-	descricao = domain.NormalizarDescricao(descricao)
-	if descricao == "" {
-		return nil, nil
-	}
+// regrasAtivasTx carrega as regras do usuario uma vez, para casar varias
+// descricoes sem uma consulta por linha (a importacao manda muitos itens).
+func regrasAtivasTx(ctx context.Context, q *sqldb.Queries) ([]domain.RegraCategoria, error) {
 	linhas, err := q.ListCategoryRulesAtivas(ctx)
 	if err != nil {
 		return nil, err
@@ -324,6 +322,18 @@ func aplicarRegraTx(ctx context.Context, q *sqldb.Queries, descricao string) (*u
 			CriadaEm:           l.CreatedAt,
 			CategoriaArquivada: l.CategoriaArquivada.Bool,
 		})
+	}
+	return regras, nil
+}
+
+func aplicarRegraTx(ctx context.Context, q *sqldb.Queries, descricao string) (*uuid.UUID, error) {
+	descricao = domain.NormalizarDescricao(descricao)
+	if descricao == "" {
+		return nil, nil
+	}
+	regras, err := regrasAtivasTx(ctx, q)
+	if err != nil {
+		return nil, err
 	}
 	regra, achou := domain.CasarRegra(descricao, regras)
 	if !achou {

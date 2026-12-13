@@ -2482,6 +2482,8 @@ export interface components {
             description: string;
             kind?: components["schemas"]["TransactionKind"];
             categoryId?: components["schemas"]["Uuid"];
+            /** @description Aprende a categoria escolhida como regra automática para a descrição, para as próximas importações. */
+            rememberRule?: boolean;
             fitid?: string;
         };
         ImportConfirmInput: {

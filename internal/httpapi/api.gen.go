@@ -1374,6 +1374,9 @@ type ConfirmItem struct {
 
 	// OccurredOn Data no formato `YYYY-MM-DD`.
 	OccurredOn Data `json:"occurredOn"`
+
+	// RememberRule Aprende a categoria escolhida como regra automática para a descrição, para as próximas importações.
+	RememberRule *bool `json:"rememberRule,omitempty"`
 }
 
 // CostCenter R4 - centro de custo/projeto do usuário.

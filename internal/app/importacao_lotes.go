@@ -54,12 +54,13 @@ type PreviaImportacao struct {
 
 // ItemConfirmacao e um lancamento escolhido pelo usuario na previa.
 type ItemConfirmacao struct {
-	Data        time.Time
-	Valor       domain.Cents
-	Tipo        domain.Kind
-	Descricao   string
-	Fitid       string
-	CategoriaID *uuid.UUID
+	Data         time.Time
+	Valor        domain.Cents
+	Tipo         domain.Kind
+	Descricao    string
+	Fitid        string
+	CategoriaID  *uuid.UUID
+	LembrarRegra bool
 }
 
 // EntradaPrevia e o pedido de previa.
@@ -154,6 +155,13 @@ func (s *ImportacaoLotesService) Previa(ctx context.Context, userID string, in E
 			jaImportados[h] = true
 		}
 
+		// HX12-06: regras do HX2 carregadas uma vez; cada linha recebe a
+		// categoria sugerida. Sem regra, a sugestao fica nil (nao e' erro).
+		regras, err := regrasAtivasTx(ctx, q)
+		if err != nil {
+			return err
+		}
+
 		saida.Linhas = make([]LinhaPrevia, 0, len(linhas))
 		for i, l := range linhas {
 			item := LinhaPrevia{
@@ -163,6 +171,10 @@ func (s *ImportacaoLotesService) Previa(ctx context.Context, userID string, in E
 				Tipo:        l.Tipo,
 				Descricao:   l.Descricao,
 				CategoriaID: nil,
+			}
+			if regra, achou := domain.CasarRegra(l.Descricao, regras); achou {
+				sugerida := regra.CategoriaID
+				item.CategoriaSugeridaID = &sugerida
 			}
 			if l.Fitid != "" {
 				fitid := l.Fitid
@@ -245,7 +257,7 @@ func (s *ImportacaoLotesService) Confirmar(ctx context.Context, userID string, i
 
 		importados, pulados := 0, 0
 		var inicio, fim time.Time
-		for _, l := range itens {
+		for idx, l := range itens {
 			if inicio.IsZero() || l.Data.Before(inicio) {
 				inicio = l.Data
 			}
@@ -279,6 +291,21 @@ func (s *ImportacaoLotesService) Confirmar(ctx context.Context, userID string, i
 				return err
 			}
 			importados++
+
+			// HX12-06: o usuario corrigiu/escolheu a categoria e pediu para
+			// lembrar: vira regra do HX2 (o mesmo casamento da proxima previa).
+			if it := in.Itens[idx]; it.LembrarRegra && l.CategoriaID != nil {
+				padrao := padraoDeDescricao(l.Descricao)
+				if padrao != "" {
+					if _, err := q.UpsertCategoryRule(ctx, sqldb.UpsertCategoryRuleParams{
+						UserID:      uid,
+						PatternNorm: padrao,
+						CategoryID:  *l.CategoriaID,
+					}); err != nil {
+						return classificarErroBanco(err, nil)
+					}
+				}
+			}
 		}
 
 		if _, err := q.UpdateImportBatchCounts(ctx, sqldb.UpdateImportBatchCountsParams{

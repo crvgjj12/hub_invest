@@ -92,6 +92,9 @@ func (s *Server) ConfirmImport(w http.ResponseWriter, r *http.Request) {
 			categoria := uuid.UUID(*it.CategoryId)
 			item.CategoriaID = &categoria
 		}
+		if it.RememberRule != nil {
+			item.LembrarRegra = *it.RememberRule
+		}
 		entrada.Itens = append(entrada.Itens, item)
 	}
 	lote, err := s.lotesImportacao.Confirmar(r.Context(), userID, entrada)

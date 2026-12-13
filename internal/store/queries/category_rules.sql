@@ -14,6 +14,15 @@ insert into app.category_rules (user_id, pattern_norm, category_id)
 values (sqlc.arg('user_id'), sqlc.arg('pattern_norm'), sqlc.arg('category_id'))
 returning id, user_id, pattern_norm, category_id, created_at;
 
+-- name: UpsertCategoryRule :one
+-- HX12-06: aprender a regra na confirmacao da importacao. Se o padrao ja
+-- existe para o usuario, a categoria nova passa a valer.
+insert into app.category_rules (user_id, pattern_norm, category_id)
+values (sqlc.arg('user_id'), sqlc.arg('pattern_norm'), sqlc.arg('category_id'))
+on conflict (user_id, pattern_norm)
+do update set category_id = excluded.category_id
+returning id, user_id, pattern_norm, category_id, created_at;
+
 -- name: UpdateCategoryRule :one
 -- PATCH: narg nulo preserva o campo.
 update app.category_rules
