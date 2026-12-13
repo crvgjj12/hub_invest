@@ -156,6 +156,15 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
+	// Despesa por categoria e competência. A divisão (splits) manda no lugar da
+	// categoria da transação, como no dashboard; despesa soma, estorno desconta.
+	HistoryCategoryTotals(ctx context.Context, arg HistoryCategoryTotalsParams) ([]HistoryCategoryTotalsRow, error)
+	// Histórico mensal (HX12-07).
+	//
+	// O filtro por usuário é da RLS. Receita soma; despesa desconta estorno;
+	// transferência entre contas não entra em nenhum dos dois. Só entra lançamento
+	// aplicado (status = posted) e fora da lixeira (deleted_at is null).
+	HistoryMonthTotals(ctx context.Context, arg HistoryMonthTotalsParams) ([]HistoryMonthTotalsRow, error)
 	InserirAnexo(ctx context.Context, arg InserirAnexoParams) (InserirAnexoRow, error)
 	// Geração idempotente: o índice único (user_id, recurrence_id, competencia)
 	// é o alvo. Competência que já existe, mesmo excluída, é ignorada em silêncio.

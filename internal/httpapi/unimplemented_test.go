@@ -30,9 +30,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		// preenchimento, modelo e sazonais já têm handler (HX3-04/HX3-05).
 		// HX12-00: extratos OFX/CSV e histórico (contrato publicado, implementação
 		// nas HX12-01..09). Prévia, confirmação e lotes têm handler desde a
-		// HX12-04 (importacao_lotes_handlers.go).
-		{http.MethodGet, "/api/v1/history/months?from=2026-01&to=2026-03", false},
-		{http.MethodGet, "/api/v1/history/months/2026-03/summary", false},
+		// HX12-04 (importacao_lotes_handlers.go); histórico desde a HX12-07
+		// (historico_handlers.go).
 		// HX2-00: regras de categorização e duplicados implementadas na HX2-04
 		// (regras_categoria_handlers.go); cobertas por regras_categoria_handlers_test.go.
 		// HX1-00: lançamentos+, anexos (contrato

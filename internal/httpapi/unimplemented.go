@@ -25,15 +25,8 @@ func (s *Server) CommitLegacyImport(w http.ResponseWriter, r *http.Request, para
 // sazonais_handlers.go (HX3-04/HX3-05).
 
 // HX12 (extratos OFX/CSV e histórico): prévia, confirmação e lotes em
-// importacao_lotes_handlers.go (HX12-04); o restante do contrato segue aqui.
-
-func (s *Server) GetHistoryTimeline(w http.ResponseWriter, r *http.Request, params GetHistoryTimelineParams) {
-	notImplemented(w)
-}
-
-func (s *Server) GetMonthSummary(w http.ResponseWriter, r *http.Request, competencia Competencia) {
-	notImplemented(w)
-}
+// importacao_lotes_handlers.go (HX12-04); linha do tempo e resumo em
+// historico_handlers.go (HX12-07).
 
 // HX2 (regras de categorização e duplicados): implementadas em
 // regras_categoria_handlers.go (HX2-04).
