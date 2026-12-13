@@ -24,8 +24,8 @@ docker run -d --name hub-ensaio -e POSTGRES_PASSWORD=ficticia -e POSTGRES_DB=hub
   -p 55432:5432 postgres:17-alpine sh -c '<gera cert autoassinado com SAN localhost + ssl=on>'
 ```
 
-DSN usada (ficticia, so localhost):
-`postgres://postgres:ficticia@localhost:55432/hub_teste?sslmode=verify-full`
+DSN usada (so localhost; usuario e senha vem do proprio container descartavel):
+`postgres://localhost:55432/hub_teste?sslmode=verify-full`
 CA: `/tmp/server.crt` do proprio container, copiada para o host.
 
 ## Roteiro da #2096, medido
