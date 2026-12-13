@@ -1449,6 +1449,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Projeção de caixa dos próximos meses
+         * @description Projeção mês a mês a partir do saldo `posted` das contas ativas (R1).
+         *     Entram receitas e despesas `planned` de conta pelo mês de ocorrência
+         *     (R2) e a fatura de cartão pela competência do vencimento, nunca abaixo
+         *     de zero (R3). Transferência entre contas próprias não é receita nem
+         *     despesa (R5). GET não grava nada.
+         */
+        get: operations["getCashFlowReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compara um mês com o mês anterior ou com o ano anterior
+         * @description Só `posted` (R6), estorno abatendo a despesa na categoria dela. A
+         *     variação vem em pontos-base e fica ausente quando a base é zero.
+         */
+        get: operations["getComparisonReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ranqueia categorias ou descrições no período
+         * @description Só `posted` (R6). Lançamento dividido conta em cada categoria da
+         *     divisão. A participação vem em pontos-base (10000 = 100%).
+         */
+        get: operations["getRankingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/savings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Taxa de sobra mês a mês
+         * @description Só `posted` (R6). `taxaBp` fica ausente quando a receita do mês é zero.
+         */
+        get: operations["getSavingsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Insights locais do mês
+         * @description Frases prontas calculadas no servidor, com os mesmos códigos do resumo
+         *     do histórico. Nada de IA: são regras locais (R8).
+         */
+        get: operations["getInsightsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporta um relatório em CSV ou XLSX
+         * @description Mesmos números dos relatórios acima, sem recalcular nada diferente.
+         *     O arquivo vai no corpo com `Content-Disposition`.
+         */
+        get: operations["exportReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2875,6 +3003,85 @@ export interface components {
             groups: components["schemas"]["TaxGroupTotal"][];
             /** @description Documentos marcados para o ano; não entram no total. */
             documents: components["schemas"]["TaxItem"][];
+        };
+        CashFlowReport: {
+            saldoInicial: components["schemas"]["Cents"];
+            months: components["schemas"]["CashFlowMonth"][];
+        };
+        CashFlowMonth: {
+            competencia: components["schemas"]["Competencia"];
+            entradas: components["schemas"]["Cents"];
+            saidasConta: components["schemas"]["Cents"];
+            faturas: components["schemas"]["Cents"];
+            saldoFinal: components["schemas"]["Cents"];
+        };
+        ComparisonReport: {
+            competencia: components["schemas"]["Competencia"];
+            competenciaBase: components["schemas"]["Competencia"];
+            totais: components["schemas"]["ComparisonTotals"];
+            categorias: components["schemas"]["ComparisonRow"][];
+        };
+        ComparisonTotals: {
+            atual: components["schemas"]["Cents"];
+            anterior: components["schemas"]["Cents"];
+            diferenca: components["schemas"]["Cents"];
+            /**
+             * @description Variação em pontos-base (10000 = 100%). Ausente quando a base é
+             *     zero: não dá para calcular.
+             */
+            variacaoBp?: number;
+        };
+        ComparisonRow: {
+            categoryId: components["schemas"]["Uuid"];
+            name?: string;
+            atual: components["schemas"]["Cents"];
+            anterior: components["schemas"]["Cents"];
+            diferenca: components["schemas"]["Cents"];
+            /**
+             * @description Variação em pontos-base (10000 = 100%). Ausente quando a base é
+             *     zero.
+             */
+            variacaoBp?: number;
+        };
+        RankingReport: {
+            total: components["schemas"]["Cents"];
+            items: components["schemas"]["RankingItem"][];
+        };
+        RankingItem: {
+            rotulo: string;
+            categoryId?: components["schemas"]["Uuid"];
+            total: components["schemas"]["Cents"];
+            quantidade: number;
+            /** @description Participação no total, em pontos-base (10000 = 100%). */
+            participacaoBp: number;
+        };
+        SavingsReport: {
+            months: components["schemas"]["SavingsMonth"][];
+            totais: components["schemas"]["SavingsTotals"];
+        };
+        SavingsMonth: {
+            competencia: components["schemas"]["Competencia"];
+            receitas: components["schemas"]["Cents"];
+            despesas: components["schemas"]["Cents"];
+            sobra: components["schemas"]["Cents"];
+            /**
+             * @description Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+             *     quando a receita do mês é zero.
+             */
+            taxaBp?: number;
+        };
+        SavingsTotals: {
+            receitas: components["schemas"]["Cents"];
+            despesas: components["schemas"]["Cents"];
+            sobra: components["schemas"]["Cents"];
+            /**
+             * @description Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+             *     quando a receita do período é zero.
+             */
+            taxaBp?: number;
+        };
+        InsightsReport: {
+            items: components["schemas"]["HistoryInsight"][];
         };
     };
     responses: {
@@ -5496,6 +5703,179 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCashFlowReport: {
+        parameters: {
+            query?: {
+                /** @description Quantos meses projetar, contando o mês atual. */
+                months?: 3 | 6 | 12;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Projeção de caixa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashFlowReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getComparisonReport: {
+        parameters: {
+            query: {
+                /** @description Mês comparado, no formato `YYYY-MM`. */
+                competencia: components["schemas"]["Competencia"];
+                /** @description Compara com o mês anterior ou com o mesmo mês do ano anterior. */
+                base?: "month" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comparação do mês */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getRankingReport: {
+        parameters: {
+            query: {
+                /** @description Primeiro dia do período. */
+                from: components["schemas"]["Data"];
+                /** @description Último dia do período. */
+                to: components["schemas"]["Data"];
+                /** @description Agrupa por categoria ou pela descrição normalizada. */
+                by?: "category" | "description";
+                /** @description Quantas linhas devolver. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ranking do período */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSavingsReport: {
+        parameters: {
+            query: {
+                /** @description Primeiro dia do período. */
+                from: components["schemas"]["Data"];
+                /** @description Último dia do período. */
+                to: components["schemas"]["Data"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sobra do período */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInsightsReport: {
+        parameters: {
+            query: {
+                /** @description Mês de referência, no formato `YYYY-MM`. */
+                competencia: components["schemas"]["Competencia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Insights do mês */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportReport: {
+        parameters: {
+            query: {
+                /** @description Qual relatório exportar. */
+                kind: "cash-flow" | "comparison" | "ranking" | "savings";
+                /** @description Formato do arquivo. */
+                format: "csv" | "xlsx";
+                /** @description Parâmetro do relatório de caixa. */
+                months?: 3 | 6 | 12;
+                /** @description Parâmetro dos relatórios de comparação e insights. */
+                competencia?: components["schemas"]["Competencia"];
+                /** @description Parâmetro do relatório de comparação. */
+                base?: "month" | "year";
+                /** @description Parâmetro dos relatórios de ranking e sobra. */
+                from?: components["schemas"]["Data"];
+                /** @description Parâmetro dos relatórios de ranking e sobra. */
+                to?: components["schemas"]["Data"];
+                /** @description Parâmetro do relatório de ranking. */
+                by?: "category" | "description";
+                /** @description Parâmetro do relatório de ranking. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Relatório exportado */
+            200: {
+                headers: {
+                    /** @description Nome do arquivo a baixar. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Error"];

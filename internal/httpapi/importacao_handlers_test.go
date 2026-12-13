@@ -92,7 +92,7 @@ func TestListImportProfiles(t *testing.T) {
 		t.Fatalf("lista = %+v", lista.Itens)
 	}
 	// O perfil so existe para CSV: o formato volta fixo no contrato.
-	if lista.Itens[0].Format != httpapi.Csv {
+	if lista.Itens[0].Format != httpapi.ImportFormatCsv {
 		t.Fatalf("format = %q, quer csv", lista.Itens[0].Format)
 	}
 	if lista.Itens[0].DateColumn == nil || *lista.Itens[0].DateColumn != "Data" {

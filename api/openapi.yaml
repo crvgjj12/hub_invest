@@ -44,6 +44,7 @@ tags:
   - name: tags
   - name: subscriptions
   - name: tax
+  - name: reports
 
 paths:
   /api/health:
@@ -2117,6 +2118,257 @@ paths:
             text/csv:
               schema:
                 type: string
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/reports/cash-flow:
+    get:
+      operationId: getCashFlowReport
+      tags: [reports]
+      summary: Projeção de caixa dos próximos meses
+      description: |
+        Projeção mês a mês a partir do saldo `posted` das contas ativas (R1).
+        Entram receitas e despesas `planned` de conta pelo mês de ocorrência
+        (R2) e a fatura de cartão pela competência do vencimento, nunca abaixo
+        de zero (R3). Transferência entre contas próprias não é receita nem
+        despesa (R5). GET não grava nada.
+      parameters:
+        - name: months
+          in: query
+          required: false
+          description: Quantos meses projetar, contando o mês atual.
+          schema:
+            type: integer
+            enum: [3, 6, 12]
+            default: 3
+      responses:
+        "200":
+          description: Projeção de caixa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashFlowReport"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reports/comparison:
+    get:
+      operationId: getComparisonReport
+      tags: [reports]
+      summary: Compara um mês com o mês anterior ou com o ano anterior
+      description: |
+        Só `posted` (R6), estorno abatendo a despesa na categoria dela. A
+        variação vem em pontos-base e fica ausente quando a base é zero.
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          description: Mês comparado, no formato `YYYY-MM`.
+          schema:
+            $ref: "#/components/schemas/Competencia"
+        - name: base
+          in: query
+          required: false
+          description: Compara com o mês anterior ou com o mesmo mês do ano anterior.
+          schema:
+            type: string
+            enum: [month, year]
+            default: month
+      responses:
+        "200":
+          description: Comparação do mês
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComparisonReport"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reports/ranking:
+    get:
+      operationId: getRankingReport
+      tags: [reports]
+      summary: Ranqueia categorias ou descrições no período
+      description: |
+        Só `posted` (R6). Lançamento dividido conta em cada categoria da
+        divisão. A participação vem em pontos-base (10000 = 100%).
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Primeiro dia do período.
+          schema:
+            $ref: "#/components/schemas/Data"
+        - name: to
+          in: query
+          required: true
+          description: Último dia do período.
+          schema:
+            $ref: "#/components/schemas/Data"
+        - name: by
+          in: query
+          required: false
+          description: Agrupa por categoria ou pela descrição normalizada.
+          schema:
+            type: string
+            enum: [category, description]
+            default: category
+        - name: limit
+          in: query
+          required: false
+          description: Quantas linhas devolver.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Ranking do período
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RankingReport"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reports/savings:
+    get:
+      operationId: getSavingsReport
+      tags: [reports]
+      summary: Taxa de sobra mês a mês
+      description: |
+        Só `posted` (R6). `taxaBp` fica ausente quando a receita do mês é zero.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Primeiro dia do período.
+          schema:
+            $ref: "#/components/schemas/Data"
+        - name: to
+          in: query
+          required: true
+          description: Último dia do período.
+          schema:
+            $ref: "#/components/schemas/Data"
+      responses:
+        "200":
+          description: Sobra do período
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavingsReport"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reports/insights:
+    get:
+      operationId: getInsightsReport
+      tags: [reports]
+      summary: Insights locais do mês
+      description: |
+        Frases prontas calculadas no servidor, com os mesmos códigos do resumo
+        do histórico. Nada de IA: são regras locais (R8).
+      parameters:
+        - name: competencia
+          in: query
+          required: true
+          description: Mês de referência, no formato `YYYY-MM`.
+          schema:
+            $ref: "#/components/schemas/Competencia"
+      responses:
+        "200":
+          description: Insights do mês
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightsReport"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reports/export:
+    get:
+      operationId: exportReport
+      tags: [reports]
+      summary: Exporta um relatório em CSV ou XLSX
+      description: |
+        Mesmos números dos relatórios acima, sem recalcular nada diferente.
+        O arquivo vai no corpo com `Content-Disposition`.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: Qual relatório exportar.
+          schema:
+            type: string
+            enum: [cash-flow, comparison, ranking, savings]
+        - name: format
+          in: query
+          required: true
+          description: Formato do arquivo.
+          schema:
+            type: string
+            enum: [csv, xlsx]
+        - name: months
+          in: query
+          required: false
+          description: Parâmetro do relatório de caixa.
+          schema:
+            type: integer
+            enum: [3, 6, 12]
+        - name: competencia
+          in: query
+          required: false
+          description: Parâmetro dos relatórios de comparação e insights.
+          schema:
+            $ref: "#/components/schemas/Competencia"
+        - name: base
+          in: query
+          required: false
+          description: Parâmetro do relatório de comparação.
+          schema:
+            type: string
+            enum: [month, year]
+        - name: from
+          in: query
+          required: false
+          description: Parâmetro dos relatórios de ranking e sobra.
+          schema:
+            $ref: "#/components/schemas/Data"
+        - name: to
+          in: query
+          required: false
+          description: Parâmetro dos relatórios de ranking e sobra.
+          schema:
+            $ref: "#/components/schemas/Data"
+        - name: by
+          in: query
+          required: false
+          description: Parâmetro do relatório de ranking.
+          schema:
+            type: string
+            enum: [category, description]
+        - name: limit
+          in: query
+          required: false
+          description: Parâmetro do relatório de ranking.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Relatório exportado
+          headers:
+            Content-Disposition:
+              description: Nome do arquivo a baixar.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
         default:
           $ref: "#/components/responses/Error"
 
@@ -5445,3 +5697,172 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TaxItem"
+
+    CashFlowReport:
+      type: object
+      additionalProperties: false
+      required: [saldoInicial, months]
+      properties:
+        saldoInicial:
+          $ref: "#/components/schemas/Cents"
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/CashFlowMonth"
+
+    CashFlowMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, entradas, saidasConta, faturas, saldoFinal]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        entradas:
+          $ref: "#/components/schemas/Cents"
+        saidasConta:
+          $ref: "#/components/schemas/Cents"
+        faturas:
+          $ref: "#/components/schemas/Cents"
+        saldoFinal:
+          $ref: "#/components/schemas/Cents"
+
+    ComparisonReport:
+      type: object
+      additionalProperties: false
+      required: [competencia, competenciaBase, totais, categorias]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        competenciaBase:
+          $ref: "#/components/schemas/Competencia"
+        totais:
+          $ref: "#/components/schemas/ComparisonTotals"
+        categorias:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonRow"
+
+    ComparisonTotals:
+      type: object
+      additionalProperties: false
+      required: [atual, anterior, diferenca]
+      properties:
+        atual:
+          $ref: "#/components/schemas/Cents"
+        anterior:
+          $ref: "#/components/schemas/Cents"
+        diferenca:
+          $ref: "#/components/schemas/Cents"
+        variacaoBp:
+          type: integer
+          description: |
+            Variação em pontos-base (10000 = 100%). Ausente quando a base é
+            zero: não dá para calcular.
+
+    ComparisonRow:
+      type: object
+      additionalProperties: false
+      required: [categoryId, atual, anterior, diferenca]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        atual:
+          $ref: "#/components/schemas/Cents"
+        anterior:
+          $ref: "#/components/schemas/Cents"
+        diferenca:
+          $ref: "#/components/schemas/Cents"
+        variacaoBp:
+          type: integer
+          description: |
+            Variação em pontos-base (10000 = 100%). Ausente quando a base é
+            zero.
+
+    RankingReport:
+      type: object
+      additionalProperties: false
+      required: [total, items]
+      properties:
+        total:
+          $ref: "#/components/schemas/Cents"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankingItem"
+
+    RankingItem:
+      type: object
+      additionalProperties: false
+      required: [rotulo, total, quantidade, participacaoBp]
+      properties:
+        rotulo:
+          type: string
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        total:
+          $ref: "#/components/schemas/Cents"
+        quantidade:
+          type: integer
+        participacaoBp:
+          type: integer
+          description: Participação no total, em pontos-base (10000 = 100%).
+
+    SavingsReport:
+      type: object
+      additionalProperties: false
+      required: [months, totais]
+      properties:
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/SavingsMonth"
+        totais:
+          $ref: "#/components/schemas/SavingsTotals"
+
+    SavingsMonth:
+      type: object
+      additionalProperties: false
+      required: [competencia, receitas, despesas, sobra]
+      properties:
+        competencia:
+          $ref: "#/components/schemas/Competencia"
+        receitas:
+          $ref: "#/components/schemas/Cents"
+        despesas:
+          $ref: "#/components/schemas/Cents"
+        sobra:
+          $ref: "#/components/schemas/Cents"
+        taxaBp:
+          type: integer
+          description: |
+            Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+            quando a receita do mês é zero.
+
+    SavingsTotals:
+      type: object
+      additionalProperties: false
+      required: [receitas, despesas, sobra]
+      properties:
+        receitas:
+          $ref: "#/components/schemas/Cents"
+        despesas:
+          $ref: "#/components/schemas/Cents"
+        sobra:
+          $ref: "#/components/schemas/Cents"
+        taxaBp:
+          type: integer
+          description: |
+            Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+            quando a receita do período é zero.
+
+    InsightsReport:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryInsight"

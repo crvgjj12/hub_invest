@@ -425,16 +425,16 @@ func (e HistoryInsightTipo) Valid() bool {
 
 // Defines values for ImportFormat.
 const (
-	Csv ImportFormat = "csv"
-	Ofx ImportFormat = "ofx"
+	ImportFormatCsv ImportFormat = "csv"
+	ImportFormatOfx ImportFormat = "ofx"
 )
 
 // Valid indicates whether the value is a known member of the ImportFormat enum.
 func (e ImportFormat) Valid() bool {
 	switch e {
-	case Csv:
+	case ImportFormatCsv:
 		return true
-	case Ofx:
+	case ImportFormatOfx:
 		return true
 	default:
 		return false
@@ -819,6 +819,162 @@ func (e TransactionStatus) Valid() bool {
 	case Planned:
 		return true
 	case Posted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetCashFlowReportParamsMonths.
+const (
+	GetCashFlowReportParamsMonthsN12 GetCashFlowReportParamsMonths = 12
+	GetCashFlowReportParamsMonthsN3  GetCashFlowReportParamsMonths = 3
+	GetCashFlowReportParamsMonthsN6  GetCashFlowReportParamsMonths = 6
+)
+
+// Valid indicates whether the value is a known member of the GetCashFlowReportParamsMonths enum.
+func (e GetCashFlowReportParamsMonths) Valid() bool {
+	switch e {
+	case GetCashFlowReportParamsMonthsN12:
+		return true
+	case GetCashFlowReportParamsMonthsN3:
+		return true
+	case GetCashFlowReportParamsMonthsN6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetComparisonReportParamsBase.
+const (
+	GetComparisonReportParamsBaseMonth GetComparisonReportParamsBase = "month"
+	GetComparisonReportParamsBaseYear  GetComparisonReportParamsBase = "year"
+)
+
+// Valid indicates whether the value is a known member of the GetComparisonReportParamsBase enum.
+func (e GetComparisonReportParamsBase) Valid() bool {
+	switch e {
+	case GetComparisonReportParamsBaseMonth:
+		return true
+	case GetComparisonReportParamsBaseYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportReportParamsKind.
+const (
+	ExportReportParamsKindCashFlow   ExportReportParamsKind = "cash-flow"
+	ExportReportParamsKindComparison ExportReportParamsKind = "comparison"
+	ExportReportParamsKindRanking    ExportReportParamsKind = "ranking"
+	ExportReportParamsKindSavings    ExportReportParamsKind = "savings"
+)
+
+// Valid indicates whether the value is a known member of the ExportReportParamsKind enum.
+func (e ExportReportParamsKind) Valid() bool {
+	switch e {
+	case ExportReportParamsKindCashFlow:
+		return true
+	case ExportReportParamsKindComparison:
+		return true
+	case ExportReportParamsKindRanking:
+		return true
+	case ExportReportParamsKindSavings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportReportParamsFormat.
+const (
+	ExportReportParamsFormatCsv  ExportReportParamsFormat = "csv"
+	ExportReportParamsFormatXlsx ExportReportParamsFormat = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the ExportReportParamsFormat enum.
+func (e ExportReportParamsFormat) Valid() bool {
+	switch e {
+	case ExportReportParamsFormatCsv:
+		return true
+	case ExportReportParamsFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportReportParamsMonths.
+const (
+	ExportReportParamsMonthsN12 ExportReportParamsMonths = 12
+	ExportReportParamsMonthsN3  ExportReportParamsMonths = 3
+	ExportReportParamsMonthsN6  ExportReportParamsMonths = 6
+)
+
+// Valid indicates whether the value is a known member of the ExportReportParamsMonths enum.
+func (e ExportReportParamsMonths) Valid() bool {
+	switch e {
+	case ExportReportParamsMonthsN12:
+		return true
+	case ExportReportParamsMonthsN3:
+		return true
+	case ExportReportParamsMonthsN6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportReportParamsBase.
+const (
+	ExportReportParamsBaseMonth ExportReportParamsBase = "month"
+	ExportReportParamsBaseYear  ExportReportParamsBase = "year"
+)
+
+// Valid indicates whether the value is a known member of the ExportReportParamsBase enum.
+func (e ExportReportParamsBase) Valid() bool {
+	switch e {
+	case ExportReportParamsBaseMonth:
+		return true
+	case ExportReportParamsBaseYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportReportParamsBy.
+const (
+	ExportReportParamsByCategory    ExportReportParamsBy = "category"
+	ExportReportParamsByDescription ExportReportParamsBy = "description"
+)
+
+// Valid indicates whether the value is a known member of the ExportReportParamsBy enum.
+func (e ExportReportParamsBy) Valid() bool {
+	switch e {
+	case ExportReportParamsByCategory:
+		return true
+	case ExportReportParamsByDescription:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRankingReportParamsBy.
+const (
+	GetRankingReportParamsByCategory    GetRankingReportParamsBy = "category"
+	GetRankingReportParamsByDescription GetRankingReportParamsBy = "description"
+)
+
+// Valid indicates whether the value is a known member of the GetRankingReportParamsBy enum.
+func (e GetRankingReportParamsBy) Valid() bool {
+	switch e {
+	case GetRankingReportParamsByCategory:
+		return true
+	case GetRankingReportParamsByDescription:
 		return true
 	default:
 		return false
@@ -1233,6 +1389,39 @@ type CardUpdate struct {
 	PaymentAccountId *openapi_types.UUID `json:"paymentAccountId,omitempty"`
 }
 
+// CashFlowMonth defines model for CashFlowMonth.
+type CashFlowMonth struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// Entradas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Entradas Cents `json:"entradas"`
+
+	// Faturas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Faturas Cents `json:"faturas"`
+
+	// SaidasConta Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	SaidasConta Cents `json:"saidasConta"`
+
+	// SaldoFinal Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	SaldoFinal Cents `json:"saldoFinal"`
+}
+
+// CashFlowReport defines model for CashFlowReport.
+type CashFlowReport struct {
+	Months []CashFlowMonth `json:"months"`
+
+	// SaldoInicial Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	SaldoInicial Cents `json:"saldoInicial"`
+}
+
 // Category defines model for Category.
 type Category struct {
 	// Color Cor em hexadecimal `#RRGGBB`.
@@ -1379,6 +1568,62 @@ type ClosingAlertList struct {
 	// AsOf Data no formato `YYYY-MM-DD`.
 	AsOf  Data               `json:"asOf"`
 	Items []ClosingAlertItem `json:"items"`
+}
+
+// ComparisonReport defines model for ComparisonReport.
+type ComparisonReport struct {
+	Categorias []ComparisonRow `json:"categorias"`
+
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// CompetenciaBase Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	CompetenciaBase Competencia      `json:"competenciaBase"`
+	Totais          ComparisonTotals `json:"totais"`
+}
+
+// ComparisonRow defines model for ComparisonRow.
+type ComparisonRow struct {
+	// Anterior Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Anterior Cents `json:"anterior"`
+
+	// Atual Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Atual      Cents `json:"atual"`
+	CategoryId Uuid  `json:"categoryId"`
+
+	// Diferenca Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Diferenca Cents   `json:"diferenca"`
+	Name      *string `json:"name,omitempty"`
+
+	// VariacaoBp Variação em pontos-base (10000 = 100%). Ausente quando a base é
+	// zero.
+	VariacaoBp *int `json:"variacaoBp,omitempty"`
+}
+
+// ComparisonTotals defines model for ComparisonTotals.
+type ComparisonTotals struct {
+	// Anterior Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Anterior Cents `json:"anterior"`
+
+	// Atual Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Atual Cents `json:"atual"`
+
+	// Diferenca Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Diferenca Cents `json:"diferenca"`
+
+	// VariacaoBp Variação em pontos-base (10000 = 100%). Ausente quando a base é
+	// zero: não dá para calcular.
+	VariacaoBp *int `json:"variacaoBp,omitempty"`
 }
 
 // Competencia Mês de referência no formato `YYYY-MM`.
@@ -2103,6 +2348,11 @@ type ImportProfileUpdateEncoding string
 // ImportTargetKind defines model for ImportTargetKind.
 type ImportTargetKind string
 
+// InsightsReport defines model for InsightsReport.
+type InsightsReport struct {
+	Items []HistoryInsight `json:"items"`
+}
+
 // InstallmentCreate Gera N transações em faturas consecutivas. `startNumber` permite
 // registrar de k/N em diante.
 type InstallmentCreate struct {
@@ -2427,6 +2677,29 @@ type PublicConfig struct {
 	SupabaseUrl     string `json:"supabaseUrl"`
 }
 
+// RankingItem defines model for RankingItem.
+type RankingItem struct {
+	CategoryId *Uuid `json:"categoryId,omitempty"`
+
+	// ParticipacaoBp Participação no total, em pontos-base (10000 = 100%).
+	ParticipacaoBp int    `json:"participacaoBp"`
+	Quantidade     int    `json:"quantidade"`
+	Rotulo         string `json:"rotulo"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+}
+
+// RankingReport defines model for RankingReport.
+type RankingReport struct {
+	Items []RankingItem `json:"items"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+}
+
 // Recurrence defines model for Recurrence.
 type Recurrence struct {
 	AccountId *openapi_types.UUID `json:"accountId,omitempty"`
@@ -2498,6 +2771,55 @@ type RecurrenceUpdate struct {
 	DayOfMonth     *int                `json:"dayOfMonth,omitempty"`
 	Description    *string             `json:"description,omitempty"`
 	EndCompetencia *string             `json:"endCompetencia,omitempty"`
+}
+
+// SavingsMonth defines model for SavingsMonth.
+type SavingsMonth struct {
+	// Competencia Mês de referência no formato `YYYY-MM`.
+	//
+	// Examples: 2026-03
+	Competencia Competencia `json:"competencia"`
+
+	// Despesas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Despesas Cents `json:"despesas"`
+
+	// Receitas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Receitas Cents `json:"receitas"`
+
+	// Sobra Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Sobra Cents `json:"sobra"`
+
+	// TaxaBp Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+	// quando a receita do mês é zero.
+	TaxaBp *int `json:"taxaBp,omitempty"`
+}
+
+// SavingsReport defines model for SavingsReport.
+type SavingsReport struct {
+	Months []SavingsMonth `json:"months"`
+	Totais SavingsTotals  `json:"totais"`
+}
+
+// SavingsTotals defines model for SavingsTotals.
+type SavingsTotals struct {
+	// Despesas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Despesas Cents `json:"despesas"`
+
+	// Receitas Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Receitas Cents `json:"receitas"`
+
+	// Sobra Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Sobra Cents `json:"sobra"`
+
+	// TaxaBp Sobra sobre receitas, em pontos-base (10000 = 100%). Ausente
+	// quando a receita do período é zero.
+	TaxaBp *int `json:"taxaBp,omitempty"`
 }
 
 // SeasonalExpense defines model for SeasonalExpense.
@@ -3110,6 +3432,105 @@ type ListRecurrencesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetCashFlowReportParams defines parameters for GetCashFlowReport.
+type GetCashFlowReportParams struct {
+	// Months Quantos meses projetar, contando o mês atual.
+	Months *GetCashFlowReportParamsMonths `form:"months,omitempty" json:"months,omitempty"`
+}
+
+// GetCashFlowReportParamsMonths defines parameters for GetCashFlowReport.
+type GetCashFlowReportParamsMonths int
+
+// GetComparisonReportParams defines parameters for GetComparisonReport.
+type GetComparisonReportParams struct {
+	// Competencia Mês comparado, no formato `YYYY-MM`.
+	Competencia Competencia `form:"competencia" json:"competencia"`
+
+	// Base Compara com o mês anterior ou com o mesmo mês do ano anterior.
+	Base *GetComparisonReportParamsBase `form:"base,omitempty" json:"base,omitempty"`
+}
+
+// GetComparisonReportParamsBase defines parameters for GetComparisonReport.
+type GetComparisonReportParamsBase string
+
+// ExportReportParams defines parameters for ExportReport.
+type ExportReportParams struct {
+	// Kind Qual relatório exportar.
+	Kind ExportReportParamsKind `form:"kind" json:"kind"`
+
+	// Format Formato do arquivo.
+	Format ExportReportParamsFormat `form:"format" json:"format"`
+
+	// Months Parâmetro do relatório de caixa.
+	Months *ExportReportParamsMonths `form:"months,omitempty" json:"months,omitempty"`
+
+	// Competencia Parâmetro dos relatórios de comparação e insights.
+	Competencia *Competencia `form:"competencia,omitempty" json:"competencia,omitempty"`
+
+	// Base Parâmetro do relatório de comparação.
+	Base *ExportReportParamsBase `form:"base,omitempty" json:"base,omitempty"`
+
+	// From Parâmetro dos relatórios de ranking e sobra.
+	From *Data `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Parâmetro dos relatórios de ranking e sobra.
+	To *Data `form:"to,omitempty" json:"to,omitempty"`
+
+	// By Parâmetro do relatório de ranking.
+	By *ExportReportParamsBy `form:"by,omitempty" json:"by,omitempty"`
+
+	// Limit Parâmetro do relatório de ranking.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ExportReportParamsKind defines parameters for ExportReport.
+type ExportReportParamsKind string
+
+// ExportReportParamsFormat defines parameters for ExportReport.
+type ExportReportParamsFormat string
+
+// ExportReportParamsMonths defines parameters for ExportReport.
+type ExportReportParamsMonths int
+
+// ExportReportParamsBase defines parameters for ExportReport.
+type ExportReportParamsBase string
+
+// ExportReportParamsBy defines parameters for ExportReport.
+type ExportReportParamsBy string
+
+// GetInsightsReportParams defines parameters for GetInsightsReport.
+type GetInsightsReportParams struct {
+	// Competencia Mês de referência, no formato `YYYY-MM`.
+	Competencia Competencia `form:"competencia" json:"competencia"`
+}
+
+// GetRankingReportParams defines parameters for GetRankingReport.
+type GetRankingReportParams struct {
+	// From Primeiro dia do período.
+	From Data `form:"from" json:"from"`
+
+	// To Último dia do período.
+	To Data `form:"to" json:"to"`
+
+	// By Agrupa por categoria ou pela descrição normalizada.
+	By *GetRankingReportParamsBy `form:"by,omitempty" json:"by,omitempty"`
+
+	// Limit Quantas linhas devolver.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetRankingReportParamsBy defines parameters for GetRankingReport.
+type GetRankingReportParamsBy string
+
+// GetSavingsReportParams defines parameters for GetSavingsReport.
+type GetSavingsReportParams struct {
+	// From Primeiro dia do período.
+	From Data `form:"from" json:"from"`
+
+	// To Último dia do período.
+	To Data `form:"to" json:"to"`
+}
+
 // ListSeasonalExpensesParams defines parameters for ListSeasonalExpenses.
 type ListSeasonalExpensesParams struct {
 	// Cursor Cursor opaco da página anterior.
@@ -3537,6 +3958,24 @@ type ServerInterface interface {
 	// ConfirmRecurrence Confirma a ocorrência do mês
 	// (POST /api/v1/recurrences/{id}/confirm)
 	ConfirmRecurrence(w http.ResponseWriter, r *http.Request, id Id)
+	// GetCashFlowReport Projeção de caixa dos próximos meses
+	// (GET /api/v1/reports/cash-flow)
+	GetCashFlowReport(w http.ResponseWriter, r *http.Request, params GetCashFlowReportParams)
+	// GetComparisonReport Compara um mês com o mês anterior ou com o ano anterior
+	// (GET /api/v1/reports/comparison)
+	GetComparisonReport(w http.ResponseWriter, r *http.Request, params GetComparisonReportParams)
+	// ExportReport Exporta um relatório em CSV ou XLSX
+	// (GET /api/v1/reports/export)
+	ExportReport(w http.ResponseWriter, r *http.Request, params ExportReportParams)
+	// GetInsightsReport Insights locais do mês
+	// (GET /api/v1/reports/insights)
+	GetInsightsReport(w http.ResponseWriter, r *http.Request, params GetInsightsReportParams)
+	// GetRankingReport Ranqueia categorias ou descrições no período
+	// (GET /api/v1/reports/ranking)
+	GetRankingReport(w http.ResponseWriter, r *http.Request, params GetRankingReportParams)
+	// GetSavingsReport Taxa de sobra mês a mês
+	// (GET /api/v1/reports/savings)
+	GetSavingsReport(w http.ResponseWriter, r *http.Request, params GetSavingsReportParams)
 	// ListSeasonalExpenses Lista despesas sazonais
 	// (GET /api/v1/seasonal-expenses)
 	ListSeasonalExpenses(w http.ResponseWriter, r *http.Request, params ListSeasonalExpensesParams)
@@ -5765,6 +6204,373 @@ func (siw *ServerInterfaceWrapper) ConfirmRecurrence(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetCashFlowReport operation middleware
+func (siw *ServerInterfaceWrapper) GetCashFlowReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCashFlowReportParams
+
+	// ------------- Optional query parameter "months" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "months", r.URL.Query(), &params.Months, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "months"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "months", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCashFlowReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetComparisonReport operation middleware
+func (siw *ServerInterfaceWrapper) GetComparisonReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetComparisonReportParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "base" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "base", r.URL.Query(), &params.Base, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "base"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "base", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetComparisonReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportReport operation middleware
+func (siw *ServerInterfaceWrapper) ExportReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportReportParams
+
+	// ------------- Required query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "months" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "months", r.URL.Query(), &params.Months, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "months"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "months", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "base" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "base", r.URL.Query(), &params.Base, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "base"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "base", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "by", r.URL.Query(), &params.By, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "by", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInsightsReport operation middleware
+func (siw *ServerInterfaceWrapper) GetInsightsReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetInsightsReportParams
+
+	// ------------- Required query parameter "competencia" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "competencia", r.URL.Query(), &params.Competencia, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "competencia"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "competencia", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInsightsReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRankingReport operation middleware
+func (siw *ServerInterfaceWrapper) GetRankingReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRankingReportParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "by", r.URL.Query(), &params.By, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "by", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRankingReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSavingsReport operation middleware
+func (siw *ServerInterfaceWrapper) GetSavingsReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSavingsReportParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSavingsReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSeasonalExpenses operation middleware
 func (siw *ServerInterfaceWrapper) ListSeasonalExpenses(w http.ResponseWriter, r *http.Request) {
 
@@ -6711,6 +7517,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/tax/documents/{transactionId}", wrapper.SetTaxDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/report", wrapper.GetTaxReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/report/export", wrapper.ExportTaxReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/cash-flow", wrapper.GetCashFlowReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/comparison", wrapper.GetComparisonReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/ranking", wrapper.GetRankingReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/savings", wrapper.GetSavingsReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/insights", wrapper.GetInsightsReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/reports/export", wrapper.ExportReport)
 
 	return m
 }

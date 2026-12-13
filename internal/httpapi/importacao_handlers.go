@@ -55,7 +55,7 @@ func (s *Server) CreateImportProfile(w http.ResponseWriter, r *http.Request) {
 		responderCorpoInvalido(w, r, err)
 		return
 	}
-	if corpo.Format != Csv {
+	if corpo.Format != ImportFormatCsv {
 		WriteError(w, http.StatusBadRequest, "campo_invalido", "perfil de importacao so aceita formato csv")
 		return
 	}
@@ -150,7 +150,7 @@ func (s *Server) DeleteImportProfile(w http.ResponseWriter, r *http.Request, id 
 
 // perfilParaContrato converte a visao de aplicacao para o schema.
 func perfilParaContrato(p app.PerfilImportacao) ImportProfile {
-	formato := Csv
+	formato := ImportFormatCsv
 	delim := p.Delimitador
 	cod := ImportProfileEncoding(p.Codificacao)
 	dec := ImportProfileDecimalSep(p.DecimalSep)

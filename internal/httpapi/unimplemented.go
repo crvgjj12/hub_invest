@@ -69,3 +69,28 @@ func (s *Server) GetTaxReport(w http.ResponseWriter, r *http.Request, params Get
 func (s *Server) ExportTaxReport(w http.ResponseWriter, r *http.Request, params ExportTaxReportParams) {
 	notImplemented(w)
 }
+
+// HX9 (relatórios): contrato da HX9-00; comportamento nas HX9-01..06.
+func (s *Server) GetCashFlowReport(w http.ResponseWriter, r *http.Request, params GetCashFlowReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetComparisonReport(w http.ResponseWriter, r *http.Request, params GetComparisonReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetRankingReport(w http.ResponseWriter, r *http.Request, params GetRankingReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetSavingsReport(w http.ResponseWriter, r *http.Request, params GetSavingsReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) GetInsightsReport(w http.ResponseWriter, r *http.Request, params GetInsightsReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) ExportReport(w http.ResponseWriter, r *http.Request, params ExportReportParams) {
+	notImplemented(w)
+}
