@@ -110,10 +110,8 @@ func TestHistoricoLinhaDoTempoESumario(t *testing.T) {
 		t.Errorf("por categoria = %+v", resumo.PorCategoria)
 	}
 	// Só há 2 meses anteriores: não dá para afirmar recorrência "todo mês".
-	for _, i := range resumo.Insights {
-		if i.Code == "recorrencia_provavel" {
-			t.Errorf("recorrência sem 3 meses anteriores: %+v", resumo.Insights)
-		}
+	if len(resumo.Insights) != 0 {
+		t.Errorf("insights = %+v, quer lista vazia", resumo.Insights)
 	}
 
 	// B vê só o próprio mês e valor.

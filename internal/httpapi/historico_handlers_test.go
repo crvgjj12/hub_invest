@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,7 +36,7 @@ func (h *historicoFalso) ResumoDoMes(_ context.Context, _ string, competencia st
 		Competencia: competencia, Receitas: 500000, Despesas: 200000, Sobra: 300000,
 		Comparacao: app.Comparacao{DespesasBp: -500},
 		Media:      app.MediaMeses{Receitas: 400000, Despesas: 100000},
-		Insights:   []app.Insight{{Code: "categoria_variacao", Texto: "Mercado subiu 30%", Tipo: "negativo"}},
+		Insights:   []app.Insight{},
 	}, nil
 }
 
@@ -70,8 +71,12 @@ func TestHistoricoHTTP(t *testing.T) {
 	if resumo.Sobra != 300000 || resumo.ComparacaoMesAnterior.DespesasBp != -500 {
 		t.Errorf("resumo = %+v", resumo)
 	}
-	if len(resumo.Insights) != 1 || resumo.Insights[0].Tipo == nil || *resumo.Insights[0].Tipo != "negativo" {
-		t.Errorf("insights = %+v", resumo.Insights)
+	if len(resumo.Insights) != 0 {
+		t.Errorf("insights = %+v, quer lista vazia", resumo.Insights)
+	}
+	// O contrato pede a lista presente: [] e nunca null.
+	if !strings.Contains(rec.Body.String(), `"insights":[]`) {
+		t.Errorf("JSON sem insights vazio: %s", rec.Body)
 	}
 
 	// Competência inválida vira 400 com mensagem fixa.
