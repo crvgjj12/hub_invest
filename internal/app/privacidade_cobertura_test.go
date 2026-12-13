@@ -231,6 +231,7 @@ func TestExportCobreTodasAsColunas(t *testing.T) {
 		"import_profiles.fitid_nome":      "mapeamento tecnico do CSV; sem campo no contrato v2",
 		"import_profiles.kind_nome":       "mapeamento tecnico do CSV; sem campo no contrato v2",
 		"imported_items.item_hash":        "controle de deduplicacao",
+		"imported_items.legacy_key":       "impressao digital tecnica do item na planilha, sem dado legivel",
 		"imported_items.user_id":          "dono do dado: o export e por usuario",
 		"installment_plans.user_id":       "dono do dado: o export e por usuario",
 		"invoices.user_id":                "dono do dado: o export e por usuario",

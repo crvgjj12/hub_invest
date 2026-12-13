@@ -577,6 +577,40 @@ func (q *Queries) ListImportedItemsOfBatch(ctx context.Context, batchID pgtype.U
 	return items, nil
 }
 
+const listLegacyImportedItems = `-- name: ListLegacyImportedItems :many
+select origem, legacy_key, item_hash
+from app.imported_items
+where legacy_key = any($1::text[])
+`
+
+type ListLegacyImportedItemsRow struct {
+	Origem    string      `json:"origem"`
+	LegacyKey pgtype.Text `json:"legacy_key"`
+	ItemHash  string      `json:"item_hash"`
+}
+
+// Prévia da planilha antiga (H33): uma consulta para a lista de chaves do
+// usuário, não uma por item. Quem filtra por usuário é a RLS.
+func (q *Queries) ListLegacyImportedItems(ctx context.Context, legacyKeys []string) ([]ListLegacyImportedItemsRow, error) {
+	rows, err := q.db.Query(ctx, listLegacyImportedItems, legacyKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLegacyImportedItemsRow{}
+	for rows.Next() {
+		var i ListLegacyImportedItemsRow
+		if err := rows.Scan(&i.Origem, &i.LegacyKey, &i.ItemHash); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setImportedItemTransacao = `-- name: SetImportedItemTransacao :execrows
 update app.imported_items
 set transaction_id = $1

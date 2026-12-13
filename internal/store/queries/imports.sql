@@ -70,6 +70,13 @@ from app.imported_items
 where batch_id = $1
 order by created_at, id;
 
+-- name: ListLegacyImportedItems :many
+-- Prévia da planilha antiga (H33): uma consulta para a lista de chaves do
+-- usuário, não uma por item. Quem filtra por usuário é a RLS.
+select origem, legacy_key, item_hash
+from app.imported_items
+where legacy_key = any(sqlc.arg('legacy_keys')::text[]);
+
 -- name: ExistemImportedItems :many
 -- Dedupe da previa: uma consulta para o lote de hashes, nao uma por linha.
 select item_hash

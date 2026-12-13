@@ -47,9 +47,8 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodDelete, "/api/v1/tax/documents/" + catID, false},
 		{http.MethodGet, "/api/v1/tax/report?year=2026", false},
 		{http.MethodGet, "/api/v1/tax/report/export?year=2026", false},
-		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
-		// handler, então o header precisa vir para chegar ao 501.
-		{http.MethodPost, "/api/v1/import/legacy", true},
+		// A prévia da planilha antiga saiu desta lista na H33
+		// (legado_handlers_test.go): só o commit (H34) segue em 501.
 	}
 	for _, c := range casos {
 		method, path := c.method, c.path

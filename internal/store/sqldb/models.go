@@ -175,6 +175,7 @@ type AppImportedItem struct {
 	TransactionID pgtype.UUID `json:"transaction_id"`
 	CreatedAt     time.Time   `json:"created_at"`
 	BatchID       pgtype.UUID `json:"batch_id"`
+	LegacyKey     pgtype.Text `json:"legacy_key"`
 }
 
 type AppInstallmentPlan struct {

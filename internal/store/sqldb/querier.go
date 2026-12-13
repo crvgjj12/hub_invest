@@ -268,6 +268,9 @@ type Querier interface {
 	// menos estornos e transferências, só posted, por cartão e competência.
 	ListInvoicesDueInMonth(ctx context.Context, competencia string) ([]ListInvoicesDueInMonthRow, error)
 	ListLancamentoCampos(ctx context.Context, ids []uuid.UUID) ([]ListLancamentoCamposRow, error)
+	// Prévia da planilha antiga (H33): uma consulta para a lista de chaves do
+	// usuário, não uma por item. Quem filtra por usuário é a RLS.
+	ListLegacyImportedItems(ctx context.Context, legacyKeys []string) ([]ListLegacyImportedItemsRow, error)
 	// Titulares ativos com alerta ligado. O servico calcula a proxima data de
 	// fechamento a partir do `asOf` e do `closing_day` (mesma regra da HX5-01).
 	ListParentCardsWithAlert(ctx context.Context) ([]ListParentCardsWithAlertRow, error)

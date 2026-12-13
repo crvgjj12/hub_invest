@@ -37,6 +37,7 @@ type Server struct {
 	perfisImportacao ServicoDePerfisImportacao
 	anexos           AnexoStore
 	lotesImportacao  ServicoDeLotesImportacao
+	importacaoLegado ServicoDeImportacaoLegado
 	parcelamentos    ServicoDeParcelamentos
 	historico        ServicoDeHistorico
 	dashboard        ServicoDeDashboard
@@ -317,6 +318,17 @@ func (s *Server) ComHistorico(historico ServicoDeHistorico) *Server {
 // dashboard responde 501.
 func (s *Server) ComDashboard(dashboard ServicoDeDashboard) *Server {
 	s.dashboard = dashboard
+	return s
+}
+
+// ServicoDeImportacaoLegado é o contrato da prévia da planilha antiga (H33).
+type ServicoDeImportacaoLegado interface {
+	Previa(ctx context.Context, userID string, in app.EntradaPreviaLegado) (*app.PreviaLegado, error)
+}
+
+// ComImportacaoLegado liga a prévia da planilha antiga (H33).
+func (s *Server) ComImportacaoLegado(servico ServicoDeImportacaoLegado) *Server {
+	s.importacaoLegado = servico
 	return s
 }
 
