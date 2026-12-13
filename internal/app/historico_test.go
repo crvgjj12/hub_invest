@@ -32,7 +32,7 @@ func TestHistoricoLinhaDoTempoESumario(t *testing.T) {
 		{"expense", 10000, "2026-01-10", false},
 		{"expense", 12000, "2026-02-10", false},
 		{"expense", 15000, "2026-03-10", false},
-		{"refund", 3000, "2026-03-15", false},  // estorno: abate despesa
+		{"refund", 3000, "2026-03-15", false},   // estorno: abate despesa
 		{"income", 100000, "2026-03-05", false}, // receita
 	}
 	for _, l := range lancamentos {
@@ -109,8 +109,11 @@ func TestHistoricoLinhaDoTempoESumario(t *testing.T) {
 	if len(resumo.PorCategoria) != 1 || resumo.PorCategoria[0].Valor != 12000 {
 		t.Errorf("por categoria = %+v", resumo.PorCategoria)
 	}
-	if len(resumo.Insights) == 0 {
-		t.Errorf("sem insights: esperava ao menos um")
+	// Só há 2 meses anteriores: não dá para afirmar recorrência "todo mês".
+	for _, i := range resumo.Insights {
+		if i.Code == "recorrencia_provavel" {
+			t.Errorf("recorrência sem 3 meses anteriores: %+v", resumo.Insights)
+		}
 	}
 
 	// B vê só o próprio mês e valor.
@@ -136,5 +139,43 @@ func TestHistoricoCompetenciaInvalida(t *testing.T) {
 	}
 	if _, err := hist.ResumoDoMes(ctx, userA, "março"); !errors.Is(err, app.ErrCampoInvalido) {
 		t.Errorf("resumo inválido: erro = %v, quer ErrCampoInvalido", err)
+	}
+}
+
+// TestHistoricoResumoIncluiLoteEDesfazer cobre a seção 8: lote importado entra
+// na soma e o lote desfeito sai (ele fica no banco, mas soft-deleted).
+func TestHistoricoResumoIncluiLoteEDesfazer(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	hist := app.NovoHistoricoService(amb.app)
+	lotes := amb.lotes()
+
+	conta := contaDaA(t, ctx, amb)
+	previa, err := lotes.Previa(ctx, userA, entradaOFX(conta.ID))
+	if err != nil {
+		t.Fatalf("previa: %v", err)
+	}
+	lote, err := lotes.Confirmar(ctx, userA, confirmacaoDaPrevia(conta.ID, previa))
+	if err != nil {
+		t.Fatalf("confirmar: %v", err)
+	}
+
+	resumo, err := hist.ResumoDoMes(ctx, userA, "2026-01")
+	if err != nil {
+		t.Fatalf("resumo com lote: %v", err)
+	}
+	if resumo.Receitas != 250000 || resumo.Despesas != 13395 {
+		t.Errorf("resumo com lote = %+v, quer receitas 250000 e despesas 13395", resumo)
+	}
+
+	if _, err := lotes.DesfazerLote(ctx, userA, lote.ID); err != nil {
+		t.Fatalf("desfazer: %v", err)
+	}
+	resumo, err = hist.ResumoDoMes(ctx, userA, "2026-01")
+	if err != nil {
+		t.Fatalf("resumo após desfazer: %v", err)
+	}
+	if resumo.Receitas != 0 || resumo.Despesas != 0 || resumo.Sobra != 0 {
+		t.Errorf("resumo após desfazer = %+v, quer zeros (lote desfeito fica fora)", resumo)
 	}
 }

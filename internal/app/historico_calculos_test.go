@@ -42,6 +42,7 @@ func TestMontarResumoInsights(t *testing.T) {
 		},
 		[]TotalCategoria{{ID: cat, Nome: &nome, Valor: 13000}},
 		map[uuid.UUID]int64{cat: 30000},
+		map[uuid.UUID]int{cat: 3},
 	)
 
 	if resumo.Sobra != 300000 {
@@ -85,15 +86,35 @@ func TestMontarInsightsRecorrencia(t *testing.T) {
 		[]MesHistorico{{Despesas: 100}, {Despesas: 100}, {Despesas: 100}},
 		[]TotalCategoria{{ID: cat, Nome: &nome, Valor: 11000}},
 		map[uuid.UUID]int64{cat: 30000},
+		map[uuid.UUID]int{cat: 3},
 	)
 	if len(insights) != 1 || insights[0].Code != "recorrencia_provavel" {
 		t.Fatalf("insights = %+v, quer só recorrencia_provavel", insights)
 	}
 }
 
+// TestMontarInsightsRecorrenciaExigeCadaMes: valor concentrado num mês só não
+// é recorrência, mesmo com a média igual (retrabalho #1471).
+func TestMontarInsightsRecorrenciaExigeCadaMes(t *testing.T) {
+	cat := uuid.MustParse("33333333-3333-3333-3333-333333333333")
+	nome := "Viagem"
+	insights := montarInsights(
+		MesHistorico{Despesas: 10000},
+		[]MesHistorico{{Despesas: 100}, {Despesas: 100}, {Despesas: 100}},
+		[]TotalCategoria{{ID: cat, Nome: &nome, Valor: 10000}},
+		map[uuid.UUID]int64{cat: 30000}, // 30000 em 2026-01, nada em dez/fev
+		map[uuid.UUID]int{cat: 1},
+	)
+	for _, i := range insights {
+		if i.Code == "recorrencia_provavel" {
+			t.Fatalf("insight de recorrência indevido: %+v", insights)
+		}
+	}
+}
+
 // TestMontarResumoMesVazio: mês sem movimento não quebra e não inventa frase.
 func TestMontarResumoMesVazio(t *testing.T) {
-	resumo := montarResumo("2026-03", MesHistorico{Competencia: "2026-03"}, nil, nil, nil, nil)
+	resumo := montarResumo("2026-03", MesHistorico{Competencia: "2026-03"}, nil, nil, nil, nil, nil)
 	if resumo.Receitas != 0 || resumo.Despesas != 0 || resumo.Sobra != 0 {
 		t.Errorf("resumo vazio = %+v", resumo)
 	}

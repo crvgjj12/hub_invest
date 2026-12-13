@@ -131,6 +131,7 @@ func (s *HistoricoService) ResumoDoMes(ctx context.Context, userID, competencia 
 		tres     []MesHistorico
 		porCat   []TotalCategoria
 		catTresM map[uuid.UUID]int64
+		catMeses = map[uuid.UUID]int{}
 	)
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		totais, err := sqldb.New(tx).HistoryMonthTotals(ctx, sqldb.HistoryMonthTotalsParams{De: de, Ate: competencia})
@@ -163,17 +164,18 @@ func (s *HistoricoService) ResumoDoMes(ctx context.Context, userID, competencia 
 				continue
 			}
 			catTresM[c.CategoryID.Bytes] += c.Total
+			catMeses[c.CategoryID.Bytes]++
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return montarResumo(competencia, doMes, anterior, tres, porCat, catTresM), nil
+	return montarResumo(competencia, doMes, anterior, tres, porCat, catTresM, catMeses), nil
 }
 
 // montarResumo é a parte pura: nada de banco, dá para testar sem Docker.
-func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catTresMeses map[uuid.UUID]int64) *ResumoMes {
+func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catTresMeses map[uuid.UUID]int64, catMeses map[uuid.UUID]int) *ResumoMes {
 	porCategoria = ordenarCategorias(porCategoria)
 	media := MediaMeses{}
 	for _, m := range tres {
@@ -201,13 +203,13 @@ func montarResumo(competencia string, doMes MesHistorico, anterior *MesHistorico
 		PorCategoria: porCategoria,
 		Insights:     []Insight{},
 	}
-	resumo.Insights = montarInsights(doMes, tres, porCategoria, catTresMeses)
+	resumo.Insights = montarInsights(doMes, tres, porCategoria, catTresMeses, catMeses)
 	return resumo
 }
 
 // montarInsights aplica as regras locais, nesta ordem: variação por categoria,
 // gasto acima do padrão e recorrência provável.
-func montarInsights(doMes MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catTresMeses map[uuid.UUID]int64) []Insight {
+func montarInsights(doMes MesHistorico, tres []MesHistorico, porCategoria []TotalCategoria, catTresMeses map[uuid.UUID]int64, catMeses map[uuid.UUID]int) []Insight {
 	saida := []Insight{}
 	const minimoParaFalar = int64(500) // R$ 5,00: abaixo disso o percentual engana.
 	meses := int64(len(tres))
@@ -265,23 +267,30 @@ func montarInsights(doMes MesHistorico, tres []MesHistorico, porCategoria []Tota
 		}
 	}
 
-	// 3) Categoria presente em todos os meses do trimestre com valor parecido.
-	for _, c := range porCategoria {
-		media := catTresMeses[c.ID] / meses
-		if media < minimoParaFalar || c.Valor == 0 {
-			continue
-		}
-		bp := variacaoBp(c.Valor, media)
-		if bp < 0 {
-			bp = -bp
-		}
-		if bp <= 2500 {
-			saida = append(saida, Insight{
-				Code:  "recorrencia_provavel",
-				Texto: fmt.Sprintf("%s parece recorrente: aparece todos os meses com valor parecido", nomeDaCategoria(c)),
-				Tipo:  "neutro",
-			})
-			break
+	// 3) Categoria presente em TODOS os 3 meses anteriores com valor parecido.
+	// A média sozinha engana: R$ 30000 num mês e 0 nos outros dá a mesma média
+	// de R$ 10000 todo mês, mas não é recorrência.
+	if len(tres) >= 3 {
+		for _, c := range porCategoria {
+			if catMeses[c.ID] < len(tres) {
+				continue
+			}
+			media := catTresMeses[c.ID] / meses
+			if media < minimoParaFalar || c.Valor == 0 {
+				continue
+			}
+			bp := variacaoBp(c.Valor, media)
+			if bp < 0 {
+				bp = -bp
+			}
+			if bp <= 2500 {
+				saida = append(saida, Insight{
+					Code:  "recorrencia_provavel",
+					Texto: fmt.Sprintf("%s parece recorrente: aparece todos os meses com valor parecido", nomeDaCategoria(c)),
+					Tipo:  "neutro",
+				})
+				break
+			}
 		}
 	}
 	return saida
