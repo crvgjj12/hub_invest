@@ -258,6 +258,35 @@ describe("HAUD-02: nav mobile, sidebar agrupada e zero a button (#2538)", () => 
     expect(screen.queryByRole("dialog", { name: "Mais opções e navegação" })).toBeNull();
   });
 
+  it.each([
+    ["Escape", () => fireEvent.keyDown(document.activeElement!, { key: "Escape" })],
+    ["botão Fechar", () => fireEvent.click(screen.getByRole("button", { name: "Fechar menu" }))],
+    ["clique no fundo", () => fireEvent.click(screen.getByRole("dialog").previousElementSibling!)],
+  ])("gaveta Mais prende o foco e, ao fechar por %s, devolve o foco ao Mais", (_nome, fechar) => {
+    mockPublicAndHealth(200);
+    renderWithAuth(makeAuthValue(), ["/"]);
+
+    const maisBtn = screen.getByRole("button", { name: "Mais opções" });
+    maisBtn.focus();
+    fireEvent.click(maisBtn);
+
+    const dialog = screen.getByRole("dialog", { name: "Mais opções e navegação" });
+    const fecharBtn = screen.getByRole("button", { name: "Fechar menu" });
+    const ultimo = screen.getByLabelText("Bloqueio automático");
+    expect(fecharBtn).toHaveFocus();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    ultimo.focus();
+    fireEvent.keyDown(ultimo, { key: "Tab" });
+    expect(fecharBtn).toHaveFocus();
+    fireEvent.keyDown(fecharBtn, { key: "Tab", shiftKey: true });
+    expect(ultimo).toHaveFocus();
+
+    fechar();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(maisBtn).toHaveFocus();
+  });
+
   it("sidebar desktop agrupa rotas em Dia a dia, Planejamento e Ferramentas", () => {
     mockPublicAndHealth(200);
     renderWithAuth(makeAuthValue(), ["/"]);

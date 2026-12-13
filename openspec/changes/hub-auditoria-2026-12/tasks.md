@@ -5,7 +5,7 @@ Relatório de origem: `C:\dev\Projetos\_orquestrador\relatorios\hub_invest\audit
 ## Corretivas (Bugs e Acessibilidade)
 - [ ] **HAUD-01 (backend)** Retornar `balance` calculado em `ListarContas` (`GET /api/v1/accounts`, `internal/app/contas.go:94-135`).
   - *Critério de aceite:* `go test ./internal/app/... ./internal/httpapi/...` com teste provando que `GET /api/v1/accounts` devolve `balance` igual a `openingBalance + transações efetivadas`, e `/contas` exibe o saldo na tela.
-- [ ] **HAUD-02 (frontend)** Corrigir navegação mobile de 1 linha, acesso a `/privacidade` e auto-lock no celular, e remover `<Link><Button>` aninhados (`AppShell.tsx:173,233-269`, `DashboardPage.tsx:106-111`, `NotFoundPage.tsx:13-15`).
+- [x] **HAUD-02 (frontend)** Corrigir navegação mobile de 1 linha, acesso a `/privacidade` e auto-lock no celular, e remover `<Link><Button>` aninhados (`AppShell.tsx:173,233-269`, `DashboardPage.tsx:106-111`, `NotFoundPage.tsx:13-15`).
   - *Critério de aceite:* em viewport `375x844`, a barra inferior tem 1 linha (`<= 68 px`) com até 5 itens + menu `Mais` contendo `Privacidade` e `Bloqueio automático`; zero `a button` ou `button a` no DOM; Vitest + guarda passam.
 - [ ] **HAUD-03 (frontend)** Tratar rotas sem backend pronto sem 501 em loop e remover jargão de roadmap (`TaxPage.tsx`, `SubscriptionsPage.tsx`, `ImportPage.tsx:64`, `RecurrencesPage.tsx:38`).
   - *Critério de aceite:* enquanto a rota responder `501` (ou enquanto não estiver habilitada), não dispara retries em loop nem expõe `"etapa F05/F09"`, mostrando aviso honesto `"Em breve"`/`"Recurso em implementação"` ou ocultando do menu até entrega do backend; Vitest passa.

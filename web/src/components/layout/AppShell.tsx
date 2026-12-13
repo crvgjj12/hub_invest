@@ -24,10 +24,11 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/Button";
+import { useFocoModal } from "@/components/ui/useFocoModal";
 import { useAuth } from "@/contexts/auth";
 import { useDiscreteMode } from "@/contexts/discreteMode";
 import { useTheme } from "@/contexts/theme";
@@ -80,6 +81,121 @@ const MOBILE_PRIMARY_ITEMS = NAV_ITEMS.filter((item) => item.mobilePrimary);
 const DEFAULT_TITLE = "hub_invest — Finanças Pessoais";
 
 const AUTOLOCK_OPTIONS = [5, 10, 15, 30, 60] as const;
+
+interface GavetaMobileProps {
+  onClose: () => void;
+  autoLockMinutes: number;
+  setAutoLockMinutes: (minutes: number) => void;
+}
+
+// Montada só quando aberta, para o useFocoModal rodar ao abrir e ao fechar.
+function GavetaMobile({ onClose, autoLockMinutes, setAutoLockMinutes }: GavetaMobileProps) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Sem isto o foco inicial iria para o select de bloqueio, no fim da gaveta.
+  const handleKeyDown = useFocoModal(boxRef, onClose, (box) =>
+    box.querySelector<HTMLElement>('[aria-label="Fechar menu"]'),
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden">
+      <div
+        className="fixed inset-0 bg-black/50"
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div
+        ref={boxRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        aria-label="Mais opções e navegação"
+        className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface p-4 shadow-xl"
+      >
+        <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+          <span className="text-sm font-semibold text-fg">Mais opções</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="Fechar menu"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+
+        <nav aria-label="Navegação completa" className="space-y-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-1">
+              <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {group.title}
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {group.items.map(({ to, label, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-accent-soft text-fg font-semibold"
+                          : "text-muted hover:bg-surface-elevated/60 hover:text-fg",
+                      )
+                    }
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="mt-4 space-y-3 border-t border-border pt-3">
+          <NavLink
+            to="/privacidade"
+            onClick={onClose}
+            className={({ isActive }) =>
+              cn(
+                "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-accent-soft text-fg font-semibold"
+                  : "text-muted hover:bg-surface-elevated/60 hover:text-fg",
+              )
+            }
+          >
+            <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Privacidade</span>
+          </NavLink>
+
+          <label
+            htmlFor="autolock-mobile"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-fg"
+          >
+            <span className="text-muted">Bloqueio automático</span>
+            <select
+              id="autolock-mobile"
+              aria-label="Bloqueio automático"
+              value={autoLockMinutes}
+              onChange={(e) => setAutoLockMinutes(Number(e.target.value))}
+              className="min-h-9 rounded-md border border-border-control bg-bg px-2.5 py-1 text-sm text-fg"
+            >
+              {AUTOLOCK_OPTIONS.map((min) => (
+                <option key={min} value={min}>
+                  {min} min
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function AppShell() {
   const { isDiscrete, toggleDiscrete } = useDiscreteMode();
@@ -293,100 +409,11 @@ export function AppShell() {
 
       {/* Gaveta Mobile ("Mais") */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/50"
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mais opções e navegação"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface p-4 shadow-xl"
-          >
-            <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
-              <span className="text-sm font-semibold text-fg">Mais opções</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Fechar menu"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-
-            <nav aria-label="Navegação completa" className="space-y-4">
-              {NAV_GROUPS.map((group) => (
-                <div key={group.title} className="space-y-1">
-                  <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {group.title}
-                  </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {group.items.map(({ to, label, icon: Icon, end }) => (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        end={end}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={({ isActive }) =>
-                          cn(
-                            "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                            isActive
-                              ? "bg-accent-soft text-fg font-semibold"
-                              : "text-muted hover:bg-surface-elevated/60 hover:text-fg",
-                          )
-                        }
-                      >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{label}</span>
-                      </NavLink>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </nav>
-
-            <div className="mt-4 space-y-3 border-t border-border pt-3">
-              <NavLink
-                to="/privacidade"
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-accent-soft text-fg font-semibold"
-                      : "text-muted hover:bg-surface-elevated/60 hover:text-fg",
-                  )
-                }
-              >
-                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Privacidade</span>
-              </NavLink>
-
-              <label
-                htmlFor="autolock-mobile"
-                className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-fg"
-              >
-                <span className="text-muted">Bloqueio automático</span>
-                <select
-                  id="autolock-mobile"
-                  aria-label="Bloqueio automático"
-                  value={autoLockMinutes}
-                  onChange={(e) => setAutoLockMinutes(Number(e.target.value))}
-                  className="min-h-9 rounded-md border border-border-control bg-bg px-2.5 py-1 text-sm text-fg"
-                >
-                  {AUTOLOCK_OPTIONS.map((min) => (
-                    <option key={min} value={min}>
-                      {min} min
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </div>
-        </div>
+        <GavetaMobile
+          onClose={() => setMobileMenuOpen(false)}
+          autoLockMinutes={autoLockMinutes}
+          setAutoLockMinutes={setAutoLockMinutes}
+        />
       )}
 
       {/* Navegação Inferior Mobile (1 linha <= 68px, 5 itens) */}
