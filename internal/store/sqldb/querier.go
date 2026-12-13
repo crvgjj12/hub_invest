@@ -91,6 +91,8 @@ type Querier interface {
 	CriarRecorrencia(ctx context.Context, arg CriarRecorrenciaParams) (AppRecurrence, error)
 	DashboardCartoes(ctx context.Context) ([]DashboardCartoesRow, error)
 	// Total de despesas por categoria no mês, com nome e cor para a tela.
+	// Despesa dividida (app.transaction_splits) conta pela parte de cada
+	// categoria, na mesma regra de SumByCategoryCompetencia (H-BUG/H09).
 	DashboardCategorias(ctx context.Context, arg DashboardCategoriasParams) ([]DashboardCategoriasRow, error)
 	// Faturas da competência dos titulares. A linha nasce sob demanda (B08);
 	// aqui só se lê o que já existe. Adicional não tem fatura própria (R6).

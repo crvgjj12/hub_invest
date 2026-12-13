@@ -56,16 +56,28 @@ func (q *Queries) DashboardCartoes(ctx context.Context) ([]DashboardCartoesRow, 
 }
 
 const dashboardCategorias = `-- name: DashboardCategorias :many
-select t.category_id, c.name, c.color, coalesce(sum(t.amount), 0)::bigint as total
-from app.transactions t
-join app.categories c on c.id = t.category_id
-where t.deleted_at is null
-  and t.competencia = $1
-  and t.status = $2
-  and t.kind = 'expense'
-  and t.category_id is not null
-group by t.category_id, c.name, c.color
-order by total desc, t.category_id
+select u.category_id, c.name, c.color, coalesce(sum(u.amount), 0)::bigint as total
+from (
+  select t.user_id, t.category_id, t.amount
+  from app.transactions t
+  where t.deleted_at is null
+    and t.competencia = $1
+    and t.status = $2
+    and t.kind = 'expense'
+    and t.category_id is not null
+  union all
+  select t.user_id, s.category_id, s.amount
+  from app.transactions t
+  join app.transaction_splits s
+    on s.transaction_id = t.id and s.user_id = t.user_id
+  where t.deleted_at is null
+    and t.competencia = $1
+    and t.status = $2
+    and t.kind = 'expense'
+) u
+join app.categories c on c.id = u.category_id and c.user_id = u.user_id
+group by u.category_id, c.name, c.color
+order by total desc, u.category_id
 `
 
 type DashboardCategoriasParams struct {
@@ -81,6 +93,8 @@ type DashboardCategoriasRow struct {
 }
 
 // Total de despesas por categoria no mês, com nome e cor para a tela.
+// Despesa dividida (app.transaction_splits) conta pela parte de cada
+// categoria, na mesma regra de SumByCategoryCompetencia (H-BUG/H09).
 func (q *Queries) DashboardCategorias(ctx context.Context, arg DashboardCategoriasParams) ([]DashboardCategoriasRow, error) {
 	rows, err := q.db.Query(ctx, dashboardCategorias, arg.Competencia, arg.Status)
 	if err != nil {

@@ -158,6 +158,101 @@ func TestDashboardSeparaRealizadoDePrevisto(t *testing.T) {
 	}
 }
 
+// TestDashboardCategoriasIncluiDivisao prova que despesa dividida entra em
+// categoryTotals pela parte de cada categoria e que a divisão de outro usuário
+// não vaza (H09-FIX/#1832).
+func TestDashboardCategoriasIncluiDivisao(t *testing.T) {
+	ctx := context.Background()
+	amb := subirPostgres(t, ctx)
+	svc := app.NovoDashboardService(amb.app).ComRelogio(func() time.Time {
+		return time.Date(2026, time.March, 25, 12, 0, 0, 0, time.UTC)
+	})
+	contasSvc := amb.servico()
+	transSvc := amb.transacoes()
+	catsSvc := amb.categorias()
+
+	conta, err := contasSvc.CriarConta(ctx, userA, app.ContaEntrada{Nome: "Corrente", Tipo: "checking"})
+	if err != nil {
+		t.Fatalf("criar conta A: %v", err)
+	}
+	mercado, err := catsSvc.CriarCategoria(ctx, userA, app.CategoriaEntrada{
+		Nome: "Mercado", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("criar mercado: %v", err)
+	}
+	lazer, err := catsSvc.CriarCategoria(ctx, userA, app.CategoriaEntrada{
+		Nome: "Lazer", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("criar lazer: %v", err)
+	}
+
+	// 1000 dividido em 600 mercado + 400 lazer.
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 1000, Data: "2026-03-05", Competencia: "2026-03",
+		ContaID: &conta.ID,
+		Divisao: []app.ParteDivisao{
+			{CategoriaID: mercado.ID, Valor: 600},
+			{CategoriaID: lazer.ID, Valor: 400},
+		},
+	}); err != nil {
+		t.Fatalf("despesa dividida: %v", err)
+	}
+	// Mais 500 direto no mercado.
+	if _, err := transSvc.CriarTransacao(ctx, userA, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 500, Data: "2026-03-08", Competencia: "2026-03",
+		ContaID: &conta.ID, CategoriaID: &mercado.ID,
+	}); err != nil {
+		t.Fatalf("despesa simples: %v", err)
+	}
+	// UserB: 700 no mercado dele, que não pode aparecer para A.
+	contaB, err := contasSvc.CriarConta(ctx, userB, app.ContaEntrada{Nome: "Conta B", Tipo: "checking"})
+	if err != nil {
+		t.Fatalf("criar conta B: %v", err)
+	}
+	mercadoB, err := catsSvc.CriarCategoria(ctx, userB, app.CategoriaEntrada{
+		Nome: "Mercado", Tipo: "expense", Natureza: "variable",
+	})
+	if err != nil {
+		t.Fatalf("criar mercado B: %v", err)
+	}
+	if _, err := transSvc.CriarTransacao(ctx, userB, app.TransacaoEntrada{
+		Tipo: "expense", Valor: 700, Data: "2026-03-06", Competencia: "2026-03",
+		ContaID: &contaB.ID, CategoriaID: &mercadoB.ID,
+	}); err != nil {
+		t.Fatalf("despesa B: %v", err)
+	}
+
+	resumo, err := svc.Resumo(ctx, userA, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo: %v", err)
+	}
+	totais := make(map[uuid.UUID]int64, len(resumo.Categorias))
+	for _, c := range resumo.Categorias {
+		totais[c.CategoriaID] = c.Amount
+	}
+	if len(resumo.Categorias) != 2 {
+		t.Fatalf("categorias = %+v, quer 2", resumo.Categorias)
+	}
+	if totais[mercado.ID] != 1100 {
+		t.Fatalf("mercado = %d, quer 1100 (600 dividido + 500 simples)", totais[mercado.ID])
+	}
+	if totais[lazer.ID] != 400 {
+		t.Fatalf("lazer = %d, quer 400", totais[lazer.ID])
+	}
+
+	// RLS: B só vê a própria despesa, e o split de A não aparece.
+	resumoB, err := svc.Resumo(ctx, userB, "2026-03")
+	if err != nil {
+		t.Fatalf("resumo B: %v", err)
+	}
+	if len(resumoB.Categorias) != 1 || resumoB.Categorias[0].CategoriaID != mercadoB.ID ||
+		resumoB.Categorias[0].Amount != 700 {
+		t.Fatalf("categorias de B = %+v, quer só mercado 700", resumoB.Categorias)
+	}
+}
+
 func TestDashboardRecusaCompetenciaInvalida(t *testing.T) {
 	ctx := context.Background()
 	amb := subirPostgres(t, ctx)
