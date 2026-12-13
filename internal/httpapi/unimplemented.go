@@ -1,6 +1,10 @@
 package httpapi
 
-import "net/http"
+import (
+	"net/http"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+)
 
 // Rotas publicadas no contrato que ainda não têm implementação nesta etapa.
 //
@@ -33,5 +37,35 @@ func (s *Server) ListSubscriptions(w http.ResponseWriter, r *http.Request, param
 	notImplemented(w)
 }
 func (s *Server) SetSubscriptionMark(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+// HX11 (imposto de renda): contrato da HX11-00; comportamento nas HX11-01..05.
+
+func (s *Server) ListTaxCategoryMarks(w http.ResponseWriter, r *http.Request) {
+	notImplemented(w)
+}
+
+func (s *Server) SetTaxCategoryMark(w http.ResponseWriter, r *http.Request, categoryId CategoryId) {
+	notImplemented(w)
+}
+
+func (s *Server) DeleteTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID) {
+	notImplemented(w)
+}
+
+func (s *Server) GetTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID) {
+	notImplemented(w)
+}
+
+func (s *Server) SetTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID) {
+	notImplemented(w)
+}
+
+func (s *Server) GetTaxReport(w http.ResponseWriter, r *http.Request, params GetTaxReportParams) {
+	notImplemented(w)
+}
+
+func (s *Server) ExportTaxReport(w http.ResponseWriter, r *http.Request, params ExportTaxReportParams) {
 	notImplemented(w)
 }

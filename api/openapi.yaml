@@ -43,6 +43,7 @@ tags:
   - name: cost-centers
   - name: tags
   - name: subscriptions
+  - name: tax
 
 paths:
   /api/health:
@@ -1991,12 +1992,134 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SubscriptionMark"
+
+  # ---------- imposto de renda (HX11) ----------
+  /api/v1/tax/category-marks:
+    get:
+      operationId: listTaxCategoryMarks
+      tags: [tax]
+      summary: Lista as marcas de IR das categorias
+      responses:
+        "200":
+          description: Marcas próprias; categoria sem marca não aparece
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaxCategoryMarkList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/tax/category-marks/{categoryId}:
+    parameters:
+      - $ref: "#/components/parameters/CategoryId"
+    put:
+      operationId: setTaxCategoryMark
+      tags: [tax]
+      summary: Marca uma categoria de despesa para o IR
+      description: |
+        Só a pessoa marca; `inherit` apaga a marca própria e volta a herdar da mãe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+
+
+  /api/v1/tax/documents/{transactionId}:
+    parameters:
+      - name: transactionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getTaxDocument
+      tags: [tax]
+      summary: Ano de IR do documento deste lançamento
+      responses:
+        "200":
+          description: Vem sem `year` quando o lançamento não está marcado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaxDocument"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setTaxDocument
+      tags: [tax]
+      summary: Marca o lançamento como documento de IR de um ano
+      description: |
+        Um lançamento tem no máximo um ano. Documento não entra na soma.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaxDocumentUpdate"
       responses:
         "204":
           description: Marca gravada
         default:
           $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTaxDocument
+      tags: [tax]
+      summary: Tira a marca de documento de IR
+      responses:
+        "204":
+          description: Marca removida
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/tax/report:
+    get:
+      operationId: getTaxReport
+      tags: [tax]
+      summary: Relatório de IR do ano
+      description: |
+        O app só junta e soma: não diz o que é dedutível, não aplica limite e não calcula
+        imposto. Dado sensível: a resposta leva `Cache-Control: no-store`.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/TaxYear"
+      responses:
+        "200":
+          description: Relatório
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaxReport"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/tax/report/export:
+    get:
+      operationId: exportTaxReport
+      tags: [tax]
+      summary: Relatório de IR do ano em CSV
+      description: |
+        Dado sensível: a resposta leva `Cache-Control: no-store`.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/TaxYear"
+      responses:
+        "200":
+          description: Arquivo CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -5179,3 +5302,146 @@ components:
           type: string
           enum: [normal, unused, ignored]
 
+    # ---------- imposto de renda (HX11) ----------
+    TaxGroup:
+      type: string
+      enum: [health, education, other, none]
+
+    TaxYear:
+      type: integer
+      minimum: 2000
+      maximum: 2100
+
+    TaxCategoryMark:
+      type: object
+      additionalProperties: false
+      required: [categoryId, group]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        group:
+          $ref: "#/components/schemas/TaxGroup"
+
+    TaxCategoryMarkList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxCategoryMark"
+
+    TaxCategoryMarkUpdate:
+      type: object
+      additionalProperties: false
+      required: [group]
+      properties:
+        group:
+          type: string
+          enum: [health, education, other, none, inherit]
+
+    TaxDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        year:
+          $ref: "#/components/schemas/TaxYear"
+
+    TaxDocumentUpdate:
+      type: object
+      additionalProperties: false
+      required: [year]
+      properties:
+        year:
+          $ref: "#/components/schemas/TaxYear"
+
+    TaxAttachment:
+      type: object
+      additionalProperties: false
+      required: [id, mime, sizeBytes]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        mime:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png]
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+
+    TaxItem:
+      type: object
+      additionalProperties: false
+      required: [transactionId, occurredOn, description, kind, amount, attachments]
+      properties:
+        transactionId:
+          $ref: "#/components/schemas/Uuid"
+        occurredOn:
+          $ref: "#/components/schemas/Data"
+        description:
+          type: string
+        kind:
+          $ref: "#/components/schemas/TransactionKind"
+        amount:
+          description: Estorno vem negativo.
+          allOf:
+            - $ref: "#/components/schemas/Cents"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxAttachment"
+
+    TaxCategoryTotal:
+      type: object
+      additionalProperties: false
+      required: [categoryId, name, total, items]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        total:
+          $ref: "#/components/schemas/Cents"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxItem"
+
+    TaxGroupTotal:
+      type: object
+      additionalProperties: false
+      required: [group, total, categories]
+      properties:
+        group:
+          $ref: "#/components/schemas/TaxGroup"
+        total:
+          $ref: "#/components/schemas/Cents"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxCategoryTotal"
+
+    TaxReport:
+      type: object
+      additionalProperties: false
+      required: [year, total, withoutReceipt, groups, documents]
+      properties:
+        year:
+          $ref: "#/components/schemas/TaxYear"
+        total:
+          $ref: "#/components/schemas/Cents"
+        withoutReceipt:
+          type: integer
+          minimum: 0
+          description: Quantas despesas somadas não têm nenhum anexo (estorno não conta).
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxGroupTotal"
+        documents:
+          description: Documentos marcados para o ano; não entram no total.
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxItem"

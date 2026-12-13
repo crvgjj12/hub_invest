@@ -128,3 +128,11 @@ Aulas em `C:\dev\Projetos\_orquestrador\aulas\hub\`; ids em `INDEX.md`. Marque `
 - [ ] HX10-03 (backend) assinaturas - serviço da lista, totais e alertas
 - [ ] HX10-04 (backend) assinaturas - handlers HTTP (troca os 501)
 - [x] HX10-05 (frontend) assinaturas - tela /assinaturas
+
+## HX11 — Imposto de Renda
+- [x] HX11-00 (backend) imposto de renda - contrato OpenAPI + stubs 501 + regras I1-I9
+- [ ] HX11-01 (backend) imposto de renda - migration das marcas, RLS, LGPD e queries
+- [ ] HX11-02 (backend) imposto de renda - API do relatorio
+- [ ] HX11-03 (backend) imposto de renda - CSV
+- [ ] HX11-04 (frontend) imposto de renda - tela
+- [ ] HX11-05 (revisao) gate do epico Imposto de Renda

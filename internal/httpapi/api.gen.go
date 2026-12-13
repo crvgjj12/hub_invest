@@ -98,19 +98,19 @@ func (e AccountUpdateKind) Valid() bool {
 
 // Defines values for AttachmentContentType.
 const (
-	Applicationpdf AttachmentContentType = "application/pdf"
-	Imagejpeg      AttachmentContentType = "image/jpeg"
-	Imagepng       AttachmentContentType = "image/png"
+	AttachmentContentTypeApplicationpdf AttachmentContentType = "application/pdf"
+	AttachmentContentTypeImagejpeg      AttachmentContentType = "image/jpeg"
+	AttachmentContentTypeImagepng       AttachmentContentType = "image/png"
 )
 
 // Valid indicates whether the value is a known member of the AttachmentContentType enum.
 func (e AttachmentContentType) Valid() bool {
 	switch e {
-	case Applicationpdf:
+	case AttachmentContentTypeApplicationpdf:
 		return true
-	case Imagejpeg:
+	case AttachmentContentTypeImagejpeg:
 		return true
-	case Imagepng:
+	case AttachmentContentTypeImagepng:
 		return true
 	default:
 		return false
@@ -683,19 +683,19 @@ func (e Necessity) Valid() bool {
 
 // Defines values for SubscriptionStatus.
 const (
-	SubscriptionStatusIgnored SubscriptionStatus = "ignored"
-	SubscriptionStatusNormal  SubscriptionStatus = "normal"
-	SubscriptionStatusUnused  SubscriptionStatus = "unused"
+	Ignored SubscriptionStatus = "ignored"
+	Normal  SubscriptionStatus = "normal"
+	Unused  SubscriptionStatus = "unused"
 )
 
 // Valid indicates whether the value is a known member of the SubscriptionStatus enum.
 func (e SubscriptionStatus) Valid() bool {
 	switch e {
-	case SubscriptionStatusIgnored:
+	case Ignored:
 		return true
-	case SubscriptionStatusNormal:
+	case Normal:
 		return true
-	case SubscriptionStatusUnused:
+	case Unused:
 		return true
 	default:
 		return false
@@ -720,21 +720,45 @@ func (e SubscriptionAlertCode) Valid() bool {
 	}
 }
 
-// Defines values for SubscriptionMarkStatus.
+// Defines values for TaxAttachmentMime.
 const (
-	SubscriptionMarkStatusIgnored SubscriptionMarkStatus = "ignored"
-	SubscriptionMarkStatusNormal  SubscriptionMarkStatus = "normal"
-	SubscriptionMarkStatusUnused  SubscriptionMarkStatus = "unused"
+	TaxAttachmentMimeApplicationpdf TaxAttachmentMime = "application/pdf"
+	TaxAttachmentMimeImagejpeg      TaxAttachmentMime = "image/jpeg"
+	TaxAttachmentMimeImagepng       TaxAttachmentMime = "image/png"
 )
 
-// Valid indicates whether the value is a known member of the SubscriptionMarkStatus enum.
-func (e SubscriptionMarkStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the TaxAttachmentMime enum.
+func (e TaxAttachmentMime) Valid() bool {
 	switch e {
-	case SubscriptionMarkStatusIgnored:
+	case TaxAttachmentMimeApplicationpdf:
 		return true
-	case SubscriptionMarkStatusNormal:
+	case TaxAttachmentMimeImagejpeg:
 		return true
-	case SubscriptionMarkStatusUnused:
+	case TaxAttachmentMimeImagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaxGroup.
+const (
+	TaxGroupEducation TaxGroup = "education"
+	TaxGroupHealth    TaxGroup = "health"
+	TaxGroupNone      TaxGroup = "none"
+	TaxGroupOther     TaxGroup = "other"
+)
+
+// Valid indicates whether the value is a known member of the TaxGroup enum.
+func (e TaxGroup) Valid() bool {
+	switch e {
+	case TaxGroupEducation:
+		return true
+	case TaxGroupHealth:
+		return true
+	case TaxGroupNone:
+		return true
+	case TaxGroupOther:
 		return true
 	default:
 		return false
@@ -2625,15 +2649,6 @@ type SubscriptionList struct {
 	TotalSemUso Cents `json:"totalSemUso"`
 }
 
-// SubscriptionMark defines model for SubscriptionMark.
-type SubscriptionMark struct {
-	Key    string                 `json:"key"`
-	Status SubscriptionMarkStatus `json:"status"`
-}
-
-// SubscriptionMarkStatus defines model for SubscriptionMark.Status.
-type SubscriptionMarkStatus string
-
 // Tag R3: o `name` é sempre normalizado (trim, minúsculas, espaços internos
 // colapsados) e tem de 1 a 30 caracteres.
 type Tag struct {
@@ -2645,6 +2660,92 @@ type Tag struct {
 type TagList struct {
 	Items []Tag `json:"items"`
 }
+
+// TaxAttachment defines model for TaxAttachment.
+type TaxAttachment struct {
+	Id        Uuid              `json:"id"`
+	Mime      TaxAttachmentMime `json:"mime"`
+	SizeBytes int               `json:"sizeBytes"`
+}
+
+// TaxAttachmentMime defines model for TaxAttachment.Mime.
+type TaxAttachmentMime string
+
+// TaxCategoryMark defines model for TaxCategoryMark.
+type TaxCategoryMark struct {
+	CategoryId Uuid     `json:"categoryId"`
+	Group      TaxGroup `json:"group"`
+}
+
+// TaxCategoryMarkList defines model for TaxCategoryMarkList.
+type TaxCategoryMarkList struct {
+	Items []TaxCategoryMark `json:"items"`
+}
+
+// TaxCategoryTotal defines model for TaxCategoryTotal.
+type TaxCategoryTotal struct {
+	CategoryId Uuid      `json:"categoryId"`
+	Items      []TaxItem `json:"items"`
+	Name       string    `json:"name"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+}
+
+// TaxDocument defines model for TaxDocument.
+type TaxDocument struct {
+	Year *TaxYear `json:"year,omitempty"`
+}
+
+// TaxDocumentUpdate defines model for TaxDocumentUpdate.
+type TaxDocumentUpdate struct {
+	Year TaxYear `json:"year"`
+}
+
+// TaxGroup defines model for TaxGroup.
+type TaxGroup string
+
+// TaxGroupTotal defines model for TaxGroupTotal.
+type TaxGroupTotal struct {
+	Categories []TaxCategoryTotal `json:"categories"`
+	Group      TaxGroup           `json:"group"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+}
+
+// TaxItem defines model for TaxItem.
+type TaxItem struct {
+	// Amount Estorno vem negativo.
+	Amount      Cents           `json:"amount"`
+	Attachments []TaxAttachment `json:"attachments"`
+	Description string          `json:"description"`
+	Kind        TransactionKind `json:"kind"`
+
+	// OccurredOn Data no formato `YYYY-MM-DD`.
+	OccurredOn    Data `json:"occurredOn"`
+	TransactionId Uuid `json:"transactionId"`
+}
+
+// TaxReport defines model for TaxReport.
+type TaxReport struct {
+	// Documents Documentos marcados para o ano; não entram no total.
+	Documents []TaxItem       `json:"documents"`
+	Groups    []TaxGroupTotal `json:"groups"`
+
+	// Total Valor em centavos. Sempre inteiro, dentro do intervalo seguro do
+	// JavaScript (`-9007199254740991` a `9007199254740991`).
+	Total Cents `json:"total"`
+
+	// WithoutReceipt Quantas despesas somadas não têm nenhum anexo (estorno não conta).
+	WithoutReceipt int     `json:"withoutReceipt"`
+	Year           TaxYear `json:"year"`
+}
+
+// TaxYear defines model for TaxYear.
+type TaxYear = int
 
 // Timestamp defines model for Timestamp.
 type Timestamp = time.Time
@@ -3024,6 +3125,22 @@ type ListSubscriptionsParams struct {
 	Competencia *Competencia `form:"competencia,omitempty" json:"competencia,omitempty"`
 }
 
+// SetSubscriptionMarkJSONBody defines parameters for SetSubscriptionMark.
+type SetSubscriptionMarkJSONBody interface{}
+
+// SetTaxCategoryMarkJSONBody defines parameters for SetTaxCategoryMark.
+type SetTaxCategoryMarkJSONBody interface{}
+
+// GetTaxReportParams defines parameters for GetTaxReport.
+type GetTaxReportParams struct {
+	Year TaxYear `form:"year" json:"year"`
+}
+
+// ExportTaxReportParams defines parameters for ExportTaxReport.
+type ExportTaxReportParams struct {
+	Year TaxYear `form:"year" json:"year"`
+}
+
 // ListTransactionsParams defines parameters for ListTransactions.
 type ListTransactionsParams struct {
 	// Cursor Cursor opaco da página anterior.
@@ -3161,7 +3278,13 @@ type CreateSeasonalExpenseJSONRequestBody = SeasonalExpenseCreate
 type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
 
 // SetSubscriptionMarkJSONRequestBody defines body for SetSubscriptionMark for application/json ContentType.
-type SetSubscriptionMarkJSONRequestBody = SubscriptionMark
+type SetSubscriptionMarkJSONRequestBody SetSubscriptionMarkJSONBody
+
+// SetTaxCategoryMarkJSONRequestBody defines body for SetTaxCategoryMark for application/json ContentType.
+type SetTaxCategoryMarkJSONRequestBody SetTaxCategoryMarkJSONBody
+
+// SetTaxDocumentJSONRequestBody defines body for SetTaxDocument for application/json ContentType.
+type SetTaxDocumentJSONRequestBody = TaxDocumentUpdate
 
 // CreateTransactionJSONRequestBody defines body for CreateTransaction for application/json ContentType.
 type CreateTransactionJSONRequestBody = TransactionCreate
@@ -3435,6 +3558,27 @@ type ServerInterface interface {
 	// ListTags Lista as tags do usuário
 	// (GET /api/v1/tags)
 	ListTags(w http.ResponseWriter, r *http.Request)
+	// ListTaxCategoryMarks Lista as marcas de IR das categorias
+	// (GET /api/v1/tax/category-marks)
+	ListTaxCategoryMarks(w http.ResponseWriter, r *http.Request)
+	// SetTaxCategoryMark Marca uma categoria de despesa para o IR
+	// (PUT /api/v1/tax/category-marks/{categoryId})
+	SetTaxCategoryMark(w http.ResponseWriter, r *http.Request, categoryId CategoryId)
+	// DeleteTaxDocument Tira a marca de documento de IR
+	// (DELETE /api/v1/tax/documents/{transactionId})
+	DeleteTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID)
+	// GetTaxDocument Ano de IR do documento deste lançamento
+	// (GET /api/v1/tax/documents/{transactionId})
+	GetTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID)
+	// SetTaxDocument Marca o lançamento como documento de IR de um ano
+	// (PUT /api/v1/tax/documents/{transactionId})
+	SetTaxDocument(w http.ResponseWriter, r *http.Request, transactionId openapi_types.UUID)
+	// GetTaxReport Relatório de IR do ano
+	// (GET /api/v1/tax/report)
+	GetTaxReport(w http.ResponseWriter, r *http.Request, params GetTaxReportParams)
+	// ExportTaxReport Relatório de IR do ano em CSV
+	// (GET /api/v1/tax/report/export)
+	ExportTaxReport(w http.ResponseWriter, r *http.Request, params ExportTaxReportParams)
 	// ListTransactions Lista transações com filtros
 	// (GET /api/v1/transactions)
 	ListTransactions(w http.ResponseWriter, r *http.Request, params ListTransactionsParams)
@@ -5794,6 +5938,190 @@ func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// ListTaxCategoryMarks operation middleware
+func (siw *ServerInterfaceWrapper) ListTaxCategoryMarks(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTaxCategoryMarks(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTaxCategoryMark operation middleware
+func (siw *ServerInterfaceWrapper) SetTaxCategoryMark(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTaxCategoryMark(w, r, categoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTaxDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTaxDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "transactionId" -------------
+	var transactionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "transactionId", r.PathValue("transactionId"), &transactionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "transactionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTaxDocument(w, r, transactionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTaxDocument operation middleware
+func (siw *ServerInterfaceWrapper) GetTaxDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "transactionId" -------------
+	var transactionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "transactionId", r.PathValue("transactionId"), &transactionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "transactionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTaxDocument(w, r, transactionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTaxDocument operation middleware
+func (siw *ServerInterfaceWrapper) SetTaxDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "transactionId" -------------
+	var transactionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "transactionId", r.PathValue("transactionId"), &transactionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "transactionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTaxDocument(w, r, transactionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTaxReport operation middleware
+func (siw *ServerInterfaceWrapper) GetTaxReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTaxReportParams
+
+	// ------------- Required query parameter "year" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "year", r.URL.Query(), &params.Year, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "year"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTaxReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportTaxReport operation middleware
+func (siw *ServerInterfaceWrapper) ExportTaxReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportTaxReportParams
+
+	// ------------- Required query parameter "year" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "year", r.URL.Query(), &params.Year, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "year"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportTaxReport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTransactions operation middleware
 func (siw *ServerInterfaceWrapper) ListTransactions(w http.ResponseWriter, r *http.Request) {
 
@@ -6376,6 +6704,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/transactions/{id}/attachments/{attId}", wrapper.GetTransactionAttachment)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/subscriptions", wrapper.ListSubscriptions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/subscriptions/marks", wrapper.SetSubscriptionMark)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/category-marks", wrapper.ListTaxCategoryMarks)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/tax/category-marks/{categoryId}", wrapper.SetTaxCategoryMark)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/tax/documents/{transactionId}", wrapper.DeleteTaxDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/documents/{transactionId}", wrapper.GetTaxDocument)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/tax/documents/{transactionId}", wrapper.SetTaxDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/report", wrapper.GetTaxReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/tax/report/export", wrapper.ExportTaxReport)
 
 	return m
 }

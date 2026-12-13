@@ -39,6 +39,14 @@ func TestRotasSemImplementacaoRespondem501(t *testing.T) {
 		{http.MethodPost, "/api/v1/transactions/" + catID + "/attachments", false},
 		{http.MethodGet, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
 		{http.MethodDelete, "/api/v1/transactions/" + catID + "/attachments/" + catID, false},
+		// HX11-00: imposto de renda.
+		{http.MethodGet, "/api/v1/tax/category-marks", false},
+		{http.MethodPut, "/api/v1/tax/category-marks/" + catID, false},
+		{http.MethodGet, "/api/v1/tax/documents/" + catID, false},
+		{http.MethodPut, "/api/v1/tax/documents/" + catID, false},
+		{http.MethodDelete, "/api/v1/tax/documents/" + catID, false},
+		{http.MethodGet, "/api/v1/tax/report?year=2026", false},
+		{http.MethodGet, "/api/v1/tax/report/export?year=2026", false},
 		// Rotas com Idempotency-Key obrigatório: o gerador valida antes do
 		// handler, então o header precisa vir para chegar ao 501.
 		{http.MethodPost, "/api/v1/import/legacy", true},

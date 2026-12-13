@@ -1345,6 +1345,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tax/category-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as marcas de IR das categorias */
+        get: operations["listTaxCategoryMarks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax/category-marks/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca uma categoria de despesa para o IR
+         * @description Só a pessoa marca; `inherit` apaga a marca própria e volta a herdar da mãe.
+         */
+        put: operations["setTaxCategoryMark"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax/documents/{transactionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        /** Ano de IR do documento deste lançamento */
+        get: operations["getTaxDocument"];
+        /**
+         * Marca o lançamento como documento de IR de um ano
+         * @description Um lançamento tem no máximo um ano. Documento não entra na soma.
+         */
+        put: operations["setTaxDocument"];
+        post?: never;
+        /** Tira a marca de documento de IR */
+        delete: operations["deleteTaxDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relatório de IR do ano
+         * @description O app só junta e soma: não diz o que é dedutível, não aplica limite e não calcula
+         *     imposto. Dado sensível: a resposta leva `Cache-Control: no-store`.
+         */
+        get: operations["getTaxReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax/report/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relatório de IR do ano em CSV
+         * @description Dado sensível: a resposta leva `Cache-Control: no-store`.
+         */
+        get: operations["exportTaxReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2716,6 +2820,61 @@ export interface components {
             key: string;
             /** @enum {string} */
             status: "normal" | "unused" | "ignored";
+        };
+        /** @enum {string} */
+        TaxGroup: "health" | "education" | "other" | "none";
+        TaxYear: number;
+        TaxCategoryMark: {
+            categoryId: components["schemas"]["Uuid"];
+            group: components["schemas"]["TaxGroup"];
+        };
+        TaxCategoryMarkList: {
+            items: components["schemas"]["TaxCategoryMark"][];
+        };
+        TaxCategoryMarkUpdate: {
+            /** @enum {string} */
+            group: "health" | "education" | "other" | "none" | "inherit";
+        };
+        TaxDocument: {
+            year?: components["schemas"]["TaxYear"];
+        };
+        TaxDocumentUpdate: {
+            year: components["schemas"]["TaxYear"];
+        };
+        TaxAttachment: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png";
+            sizeBytes: number;
+        };
+        TaxItem: {
+            transactionId: components["schemas"]["Uuid"];
+            occurredOn: components["schemas"]["Data"];
+            description: string;
+            kind: components["schemas"]["TransactionKind"];
+            /** @description Estorno vem negativo. */
+            amount: components["schemas"]["Cents"];
+            attachments: components["schemas"]["TaxAttachment"][];
+        };
+        TaxCategoryTotal: {
+            categoryId: components["schemas"]["Uuid"];
+            name: string;
+            total: components["schemas"]["Cents"];
+            items: components["schemas"]["TaxItem"][];
+        };
+        TaxGroupTotal: {
+            group: components["schemas"]["TaxGroup"];
+            total: components["schemas"]["Cents"];
+            categories: components["schemas"]["TaxCategoryTotal"][];
+        };
+        TaxReport: {
+            year: components["schemas"]["TaxYear"];
+            total: components["schemas"]["Cents"];
+            /** @description Quantas despesas somadas não têm nenhum anexo (estorno não conta). */
+            withoutReceipt: number;
+            groups: components["schemas"]["TaxGroupTotal"][];
+            /** @description Documentos marcados para o ano; não entram no total. */
+            documents: components["schemas"]["TaxItem"][];
         };
     };
     responses: {
@@ -5185,7 +5344,83 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SubscriptionMark"];
+                "application/json": unknown;
+            };
+        };
+        responses: never;
+    };
+    listTaxCategoryMarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marcas próprias; categoria sem marca não aparece */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCategoryMarkList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setTaxCategoryMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: never;
+    };
+    getTaxDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vem sem `year` quando o lançamento não está marcado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocument"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setTaxDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxDocumentUpdate"];
             };
         };
         responses: {
@@ -5195,6 +5430,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTaxDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marca removida */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTaxReport: {
+        parameters: {
+            query: {
+                year: components["schemas"]["TaxYear"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Relatório */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportTaxReport: {
+        parameters: {
+            query: {
+                year: components["schemas"]["TaxYear"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arquivo CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
             };
             default: components["responses"]["Error"];
         };
