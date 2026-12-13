@@ -2024,7 +2024,12 @@ paths:
         content:
           application/json:
             schema:
-
+              $ref: "#/components/schemas/TaxCategoryMarkUpdate"
+      responses:
+        "204":
+          description: Marca gravada
+        default:
+          $ref: "#/components/responses/Error"
 
   /api/v1/tax/documents/{transactionId}:
     parameters:

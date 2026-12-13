@@ -741,6 +741,33 @@ func (e TaxAttachmentMime) Valid() bool {
 	}
 }
 
+// Defines values for TaxCategoryMarkUpdateGroup.
+const (
+	TaxCategoryMarkUpdateGroupEducation TaxCategoryMarkUpdateGroup = "education"
+	TaxCategoryMarkUpdateGroupHealth    TaxCategoryMarkUpdateGroup = "health"
+	TaxCategoryMarkUpdateGroupInherit   TaxCategoryMarkUpdateGroup = "inherit"
+	TaxCategoryMarkUpdateGroupNone      TaxCategoryMarkUpdateGroup = "none"
+	TaxCategoryMarkUpdateGroupOther     TaxCategoryMarkUpdateGroup = "other"
+)
+
+// Valid indicates whether the value is a known member of the TaxCategoryMarkUpdateGroup enum.
+func (e TaxCategoryMarkUpdateGroup) Valid() bool {
+	switch e {
+	case TaxCategoryMarkUpdateGroupEducation:
+		return true
+	case TaxCategoryMarkUpdateGroupHealth:
+		return true
+	case TaxCategoryMarkUpdateGroupInherit:
+		return true
+	case TaxCategoryMarkUpdateGroupNone:
+		return true
+	case TaxCategoryMarkUpdateGroupOther:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaxGroup.
 const (
 	TaxGroupEducation TaxGroup = "education"
@@ -3004,6 +3031,14 @@ type TaxCategoryMarkList struct {
 	Items []TaxCategoryMark `json:"items"`
 }
 
+// TaxCategoryMarkUpdate defines model for TaxCategoryMarkUpdate.
+type TaxCategoryMarkUpdate struct {
+	Group TaxCategoryMarkUpdateGroup `json:"group"`
+}
+
+// TaxCategoryMarkUpdateGroup defines model for TaxCategoryMarkUpdate.Group.
+type TaxCategoryMarkUpdateGroup string
+
 // TaxCategoryTotal defines model for TaxCategoryTotal.
 type TaxCategoryTotal struct {
 	CategoryId Uuid      `json:"categoryId"`
@@ -3549,9 +3584,6 @@ type ListSubscriptionsParams struct {
 // SetSubscriptionMarkJSONBody defines parameters for SetSubscriptionMark.
 type SetSubscriptionMarkJSONBody interface{}
 
-// SetTaxCategoryMarkJSONBody defines parameters for SetTaxCategoryMark.
-type SetTaxCategoryMarkJSONBody interface{}
-
 // GetTaxReportParams defines parameters for GetTaxReport.
 type GetTaxReportParams struct {
 	Year TaxYear `form:"year" json:"year"`
@@ -3702,7 +3734,7 @@ type UpdateSeasonalExpenseJSONRequestBody = SeasonalExpenseUpdate
 type SetSubscriptionMarkJSONRequestBody SetSubscriptionMarkJSONBody
 
 // SetTaxCategoryMarkJSONRequestBody defines body for SetTaxCategoryMark for application/json ContentType.
-type SetTaxCategoryMarkJSONRequestBody SetTaxCategoryMarkJSONBody
+type SetTaxCategoryMarkJSONRequestBody = TaxCategoryMarkUpdate
 
 // SetTaxDocumentJSONRequestBody defines body for SetTaxDocument for application/json ContentType.
 type SetTaxDocumentJSONRequestBody = TaxDocumentUpdate
