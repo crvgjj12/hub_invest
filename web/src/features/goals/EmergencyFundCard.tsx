@@ -86,7 +86,8 @@ export function EmergencyFundCard() {
           {query.data.monthsWithData < 6 && (
             <p role="note" className="rounded-md border border-border bg-surface-elevated p-3 text-sm">
               Só há {query.data.monthsWithData} {query.data.monthsWithData === 1 ? "mês" : "meses"} com
-              dados: a média de gastos usa menos de 6 meses e pode mudar.
+              dados: a média de gastos considera apenas meses fechados (o mês atual ainda em aberto
+              não entra) e pode mudar.
             </p>
           )}
           <dl className="grid gap-2 text-sm sm:grid-cols-2">

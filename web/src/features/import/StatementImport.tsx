@@ -52,6 +52,7 @@ export function StatementImport() {
 
   const [kind, setKind] = useState<ImportTargetKind>("account");
   const [targetId, setTargetId] = useState("");
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [chosenProfile, setChosenProfile] = useState("");
@@ -100,7 +101,20 @@ export function StatementImport() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!file) return;
+    let invalid = false;
+    if (!targetId) {
+      setTargetError(
+        kind === "account" ? "Selecione a conta que recebe o extrato." : "Selecione o cartão que recebe o extrato.",
+      );
+      invalid = true;
+    } else {
+      setTargetError(null);
+    }
+    if (!file) {
+      setFileError("Escolha um arquivo .ofx ou .csv para ver a prévia.");
+      invalid = true;
+    }
+    if (invalid || !file || needsProfile) return;
     reset();
     preview.mutate({ ...target(), contentText: file.text });
   }
@@ -138,7 +152,7 @@ export function StatementImport() {
         />
       ) : (
         <>
-          <form onSubmit={submit} aria-label="Enviar extrato" className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={submit} noValidate aria-label="Enviar extrato" className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm font-medium">
               <span>Destino</span>
               <select
@@ -154,14 +168,18 @@ export function StatementImport() {
                 <option value="card">Cartão</option>
               </select>
             </label>
-            <label className="space-y-1 text-sm font-medium">
+            <label className="space-y-1 text-sm font-medium" htmlFor="import-target">
               <span>{kind === "account" ? "Conta" : "Cartão"} que recebe o extrato</span>
               <select
+                id="import-target"
                 required
                 className={FIELD_INPUT}
                 value={targetId}
+                aria-invalid={targetError ? true : undefined}
+                aria-describedby={targetError ? "import-target-error" : undefined}
                 onChange={(e) => {
                   reset();
+                  setTargetError(null);
                   setTargetId(e.target.value);
                 }}
               >
@@ -172,14 +190,22 @@ export function StatementImport() {
                   </option>
                 ))}
               </select>
+              {targetError && (
+                <p id="import-target-error" role="alert" className="text-sm text-destructive">
+                  {targetError}
+                </p>
+              )}
             </label>
-            <label className="space-y-1 text-sm font-medium sm:col-span-2">
+            <label className="space-y-1 text-sm font-medium sm:col-span-2" htmlFor="import-file">
               <span>Arquivo do extrato (.ofx ou .csv)</span>
               <input
+                id="import-file"
                 type="file"
                 required
                 accept=".ofx,.csv"
                 className={FIELD_INPUT}
+                aria-invalid={fileError ? true : undefined}
+                aria-describedby={fileError ? "import-file-error" : undefined}
                 onChange={(e) => void pickFile(e.target.files?.[0])}
               />
             </label>
@@ -208,7 +234,7 @@ export function StatementImport() {
               </p>
             )}
             {fileError && (
-              <p role="alert" className="text-sm text-destructive sm:col-span-2">
+              <p id="import-file-error" role="alert" className="text-sm text-destructive sm:col-span-2">
                 {fileError}
               </p>
             )}

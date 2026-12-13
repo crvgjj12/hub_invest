@@ -280,3 +280,22 @@ describe("BudgetsPage: ligar o modo discreto com a edição aberta (#2412)", () 
     expect(campo().value).toBe("700,00");
   });
 });
+
+describe("BudgetsPage: validação de categoria e label do checkbox Envelope (#2540)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("exibe erro inline ao enviar sem categoria e associa label htmlFor ao Envelope", async () => {
+    renderPage();
+    const form = await screen.findByRole("form", { name: "Adicionar orçamento" });
+    fireEvent.submit(form);
+    expect(await within(form).findByText("Escolha uma categoria.")).toBeInTheDocument();
+    const checkbox = within(form).getByLabelText(/Envelope/i);
+    expect(checkbox).toHaveAttribute("type", "checkbox");
+    expect(checkbox.id).toBeTruthy();
+  });
+});

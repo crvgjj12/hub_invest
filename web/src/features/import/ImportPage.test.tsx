@@ -138,4 +138,20 @@ describe("ImportPage", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Assistente de planejamento" }));
     expect(document.body.textContent).not.toMatch(/etapa F0\d/i);
   });
+
+  it("mostra erros inline ao enviar sem conta ou sem arquivo (#2540)", async () => {
+    open();
+    const form = await screen.findByRole("form", { name: "Enviar extrato" });
+    fireEvent.submit(form);
+    expect(await screen.findByText("Selecione a conta que recebe o extrato.")).toBeInTheDocument();
+    expect(screen.getByText("Escolha um arquivo .ofx ou .csv para ver a prévia.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Arquivo do extrato (.ofx ou .csv)"), {
+      target: { files: [new File(["<OFX></OFX>"], "sintetico.ofx")] },
+    });
+    const send = screen.getByRole("button", { name: "Ver prévia" });
+    await waitFor(() => expect(send).toHaveProperty("disabled", false));
+    fireEvent.click(send);
+    expect(await screen.findByText("Selecione a conta que recebe o extrato.")).toBeInTheDocument();
+  });
 });

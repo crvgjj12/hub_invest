@@ -64,6 +64,7 @@ export default function BudgetsPage() {
   const [rolloverDigitado, setRolloverDigitado] = useState(false);
   const [erroValor, setErroValor] = useState<string | null>(null);
   const [novaCategoria, setNovaCategoria] = useState("");
+  const [erroNovaCategoria, setErroNovaCategoria] = useState<string | null>(null);
   const [novoValor, setNovoValor] = useState("");
   const [novoRollover, setNovoRollover] = useState(false);
   const [erroNovoValor, setErroNovoValor] = useState<string | null>(null);
@@ -134,7 +135,11 @@ export default function BudgetsPage() {
 
   function submeterNova(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!novaCategoria) return;
+    if (!novaCategoria) {
+      setErroNovaCategoria("Escolha uma categoria.");
+      return;
+    }
+    setErroNovaCategoria(null);
     const centavos = parseBRL(novoValor);
     if (centavos === null || centavos < 0) {
       setErroNovoValor("Use um valor como 500,00.");
@@ -402,14 +407,17 @@ export default function BudgetsPage() {
                         {valorEdicao.dica}
                       </p>
                     </Field>
-                    <label className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-sm">
                       <input
+                        id={`orcamento-envelope-${item.categoryId}`}
                         type="checkbox"
                         checked={rolloverDigitado}
                         onChange={(e) => setRolloverDigitado(e.target.checked)}
                       />
-                      Envelope (leva a sobra para o próximo mês)
-                    </label>
+                      <label htmlFor={`orcamento-envelope-${item.categoryId}`}>
+                        Envelope (leva a sobra para o próximo mês)
+                      </label>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" size="sm" disabled={pendente}>
                         Salvar
@@ -474,13 +482,22 @@ export default function BudgetsPage() {
         >
           <h2 className="text-base font-semibold">Adicionar categoria</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Categoria" htmlFor="orcamento-nova-categoria">
+            <Field
+              label="Categoria"
+              htmlFor="orcamento-nova-categoria"
+              error={erroNovaCategoria ?? undefined}
+            >
               <select
                 id="orcamento-nova-categoria"
                 ref={selectAdicionar}
                 className={FIELD_INPUT}
                 value={novaCategoria}
-                onChange={(e) => setNovaCategoria(e.target.value)}
+                aria-invalid={erroNovaCategoria ? true : undefined}
+                aria-describedby={erroNovaCategoria ? "orcamento-nova-categoria-error" : undefined}
+                onChange={(e) => {
+                  setNovaCategoria(e.target.value);
+                  setErroNovaCategoria(null);
+                }}
               >
                 <option value="">Escolha uma categoria de despesa</option>
                 {categoriasDeDespesa.map((c) => (
@@ -501,14 +518,17 @@ export default function BudgetsPage() {
               />
             </Field>
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <input
+              id="orcamento-novo-envelope"
               type="checkbox"
               checked={novoRollover}
               onChange={(e) => setNovoRollover(e.target.checked)}
             />
-            Envelope (leva a sobra para o próximo mês)
-          </label>
+            <label htmlFor="orcamento-novo-envelope">
+              Envelope (leva a sobra para o próximo mês)
+            </label>
+          </div>
           <Button type="submit" size="sm" disabled={pendente || !novaCategoria}>
             Adicionar
           </Button>
