@@ -85,7 +85,7 @@ export default function PrivacyPage() {
         <p className="text-sm text-muted">Seus dados são seus (LGPD).</p>
       </div>
 
-      <Card className="space-y-3">
+      <Card className="space-y-3 p-5">
         <h2 className="text-lg font-semibold">Baixar meus dados</h2>
         <p className="text-sm text-muted">
           Um arquivo com contas, lançamentos, cartões e demais registros da sua conta.
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
       </Card>
 
       {anexos.length > 0 && (
-        <Card className="space-y-3">
+        <Card className="space-y-3 p-5">
           <h2 className="text-lg font-semibold">Seus anexos ({anexos.length})</h2>
           <p className="text-sm text-muted">
             O arquivo de dados não inclui os anexos em si: baixe cada um aqui.
