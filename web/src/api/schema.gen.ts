@@ -2324,6 +2324,7 @@ export interface components {
             costCenters?: components["schemas"]["ExportCostCenter"][];
             categoryRules?: components["schemas"]["ExportCategoryRule"][];
             categoryCorrections?: components["schemas"]["ExportCategoryCorrection"][];
+            subscriptionMarks?: components["schemas"]["ExportSubscriptionMark"][];
             importBatches?: components["schemas"]["ExportImportBatch"][];
             importProfiles?: components["schemas"]["ExportImportProfile"][];
             importedItems?: components["schemas"]["ExportImportedItem"][];
@@ -2454,6 +2455,12 @@ export interface components {
             toCategoryId: components["schemas"]["Uuid"];
             count: number;
             dismissed: boolean;
+            updatedAt: components["schemas"]["Timestamp"];
+        };
+        ExportSubscriptionMark: {
+            patternNorm: string;
+            /** @enum {string} */
+            status: "normal" | "unused" | "ignored";
             updatedAt: components["schemas"]["Timestamp"];
         };
         ExportImportBatch: {

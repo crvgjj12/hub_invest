@@ -125,6 +125,7 @@ type ExportacaoDados struct {
 	CentrosCusto       []CentroCustoExport
 	RegrasCategoria    []RegraCategoriaExport
 	CorrecoesCategoria []CorrecaoCategoriaExport
+	MarcasAssinatura   []MarcaAssinaturaExport
 	// EncargosTransacoes e EncargosRecorrencias: só linhas com algum valor fora
 	// do padrão, como o contrato pede.
 	EncargosTransacoes   []EncargosTransacao
@@ -175,6 +176,7 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		CentrosCusto:         make([]CentroCustoExport, 0),
 		RegrasCategoria:      make([]RegraCategoriaExport, 0),
 		CorrecoesCategoria:   make([]CorrecaoCategoriaExport, 0),
+		MarcasAssinatura:     make([]MarcaAssinaturaExport, 0),
 		EncargosTransacoes:   make([]EncargosTransacao, 0),
 		EncargosRecorrencias: make([]EncargosRecorrencia, 0),
 		LotesImportacao:      make([]LoteImportacaoExport, 0),
@@ -252,6 +254,9 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.Anexos, err = listarAnexosExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.MarcasAssinatura, err = listarMarcasAssinaturaExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil

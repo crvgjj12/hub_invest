@@ -117,6 +117,14 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 	for _, c := range dados.CorrecoesCategoria {
 		correcoes = append(correcoes, correcaoCategoriaExportParaContrato(c))
 	}
+	marcas := make([]ExportSubscriptionMark, 0, len(dados.MarcasAssinatura))
+	for _, m := range dados.MarcasAssinatura {
+		marcas = append(marcas, ExportSubscriptionMark{
+			PatternNorm: m.PadraoNorm,
+			Status:      ExportSubscriptionMarkStatus(m.Status),
+			UpdatedAt:   m.AtualizadoEm,
+		})
+	}
 
 	lotes := make([]ExportImportBatch, 0, len(dados.LotesImportacao))
 	for _, x := range dados.LotesImportacao {
@@ -163,6 +171,7 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 		ImportProfiles:      &perfis,
 		ImportedItems:       &itens,
 		Attachments:         &anexos,
+		SubscriptionMarks:   &marcas,
 	})
 }
 

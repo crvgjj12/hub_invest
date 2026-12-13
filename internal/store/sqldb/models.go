@@ -237,6 +237,13 @@ type AppSeasonalExpense struct {
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type AppSubscriptionMark struct {
+	UserID      uuid.UUID `json:"user_id"`
+	PatternNorm string    `json:"pattern_norm"`
+	Status      string    `json:"status"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
 type AppTag struct {
 	ID        uuid.UUID `json:"id"`
 	UserID    uuid.UUID `json:"user_id"`

@@ -1,4 +1,4 @@
-package app_test
+﻿package app_test
 
 import (
 	"context"
@@ -207,6 +207,9 @@ func TestExportCobreTodasAsColunas(t *testing.T) {
 		"transaction_attachments.sha256":         "sha256",
 		"transaction_attachments.size_bytes":     "size",
 		"transaction_attachments.transaction_id": "transactionId",
+		"subscription_marks.pattern_norm":        "subscriptionMarks[].patternNorm",
+		"subscription_marks.status":              "subscriptionMarks[].status",
+		"subscription_marks.updated_at":          "subscriptionMarks[].updatedAt",
 	}
 
 	excluidas := map[string]string{
@@ -237,6 +240,7 @@ func TestExportCobreTodasAsColunas(t *testing.T) {
 		"invoices.user_id":                "dono do dado: o export e por usuario",
 		"recurrences.user_id":             "dono do dado: o export e por usuario",
 		"seasonal_expenses.user_id":       "dono do dado: o export e por usuario",
+		"subscription_marks.user_id":      "dono do dado: o export e por usuario",
 		"tags.user_id":                    "dono do dado: o export e por usuario",
 		"transaction_attachments.content": "binario do anexo; o contrato entrega downloadPath",
 		"transaction_attachments.user_id": "dono do dado: o export e por usuario",

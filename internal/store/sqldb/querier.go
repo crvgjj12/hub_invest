@@ -172,6 +172,8 @@ type Querier interface {
 	// o mesmo "ja estornado" e a soma passa do original. A trava serializa quem
 	// estorna a mesma transacao, e o segundo espera e le o valor atualizado.
 	GetTransactionForUpdate(ctx context.Context, id uuid.UUID) (GetTransactionForUpdateRow, error)
+	// Upsert por (usuario, chave). O banco recusa status fora dos tres da aula.
+	GravarMarcaAssinatura(ctx context.Context, arg GravarMarcaAssinaturaParams) (GravarMarcaAssinaturaRow, error)
 	// Despesa por categoria e competência. A divisão (splits) manda no lugar da
 	// categoria da transação, como no dashboard; despesa soma, estorno desconta.
 	HistoryCategoryTotals(ctx context.Context, arg HistoryCategoryTotalsParams) ([]HistoryCategoryTotalsRow, error)
@@ -309,6 +311,17 @@ type Querier interface {
 	// R7: lista sem `content` de proposito; trazer o bytea aqui puxaria MBs por
 	// linha a cada abertura de lançamento.
 	ListarAnexos(ctx context.Context, transactionID uuid.UUID) ([]ListarAnexosRow, error)
+	// Assinaturas (HX10-02).
+	//
+	// O filtro por usuario NAO aparece aqui: quem filtra e a politica de RLS, a
+	// partir de `app.user_id`. user_id so entra no upsert, porque a coluna e NOT
+	// NULL e nao tem default.
+	// A1: so despesa posted, fora da lixeira, com descricao, sem parcelamento
+	// (plano preenchido ou descricao terminando em parcela k/n) e sem
+	// transferencia. O estorno posted e nao apagado abate a cobranca pelo
+	// refund_of_id; cobranca zerada some.
+	ListarCobrancasParaAssinatura(ctx context.Context, arg ListarCobrancasParaAssinaturaParams) ([]ListarCobrancasParaAssinaturaRow, error)
+	ListarMarcasAssinatura(ctx context.Context) ([]ListarMarcasAssinaturaRow, error)
 	// Paginação por cursor com ordem estável: (created_at desc, id desc). O id
 	// desempata recorrências criadas no mesmo instante.
 	ListarRecorrencias(ctx context.Context, arg ListarRecorrenciasParams) ([]AppRecurrence, error)

@@ -4147,6 +4147,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExportCategoryCorrection"
+        subscriptionMarks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportSubscriptionMark"
         importBatches:
           type: array
           items:
@@ -4433,6 +4437,19 @@ components:
           type: integer
         dismissed:
           type: boolean
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+
+    ExportSubscriptionMark:
+      type: object
+      additionalProperties: false
+      required: [patternNorm, status, updatedAt]
+      properties:
+        patternNorm:
+          type: string
+        status:
+          type: string
+          enum: [normal, unused, ignored]
         updatedAt:
           $ref: "#/components/schemas/Timestamp"
 

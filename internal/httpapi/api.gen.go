@@ -273,6 +273,27 @@ func (e DeleteUserDataRequestConfirmation) Valid() bool {
 	}
 }
 
+// Defines values for ExportSubscriptionMarkStatus.
+const (
+	ExportSubscriptionMarkStatusIgnored ExportSubscriptionMarkStatus = "ignored"
+	ExportSubscriptionMarkStatusNormal  ExportSubscriptionMarkStatus = "normal"
+	ExportSubscriptionMarkStatusUnused  ExportSubscriptionMarkStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the ExportSubscriptionMarkStatus enum.
+func (e ExportSubscriptionMarkStatus) Valid() bool {
+	switch e {
+	case ExportSubscriptionMarkStatusIgnored:
+		return true
+	case ExportSubscriptionMarkStatusNormal:
+		return true
+	case ExportSubscriptionMarkStatusUnused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GoalContributionKind.
 const (
 	Deposit  GoalContributionKind = "deposit"
@@ -2028,6 +2049,16 @@ type ExportSeasonalExpense struct {
 	Vencimento Competencia `json:"vencimento"`
 }
 
+// ExportSubscriptionMark defines model for ExportSubscriptionMark.
+type ExportSubscriptionMark struct {
+	PatternNorm string                       `json:"patternNorm"`
+	Status      ExportSubscriptionMarkStatus `json:"status"`
+	UpdatedAt   Timestamp                    `json:"updatedAt"`
+}
+
+// ExportSubscriptionMarkStatus defines model for ExportSubscriptionMark.Status.
+type ExportSubscriptionMarkStatus string
+
 // ExportTag defines model for ExportTag.
 type ExportTag struct {
 	CreatedAt Timestamp `json:"createdAt"`
@@ -3332,6 +3363,7 @@ type UserDataExport struct {
 	RecurrenceCharges   *[]ExportRecurrenceCharges  `json:"recurrenceCharges,omitempty"`
 	Recurrences         []Recurrence                `json:"recurrences"`
 	SeasonalExpenses    *[]ExportSeasonalExpense    `json:"seasonalExpenses,omitempty"`
+	SubscriptionMarks   *[]ExportSubscriptionMark   `json:"subscriptionMarks,omitempty"`
 	Tags                *[]ExportTag                `json:"tags,omitempty"`
 	TransactionBilling  *[]ExportTransactionBilling `json:"transactionBilling,omitempty"`
 	TransactionSplits   *[]ExportTransactionSplit   `json:"transactionSplits,omitempty"`
