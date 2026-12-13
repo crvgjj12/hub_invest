@@ -178,24 +178,24 @@ func montarAssinatura(chave string, cobrancas []Cobranca, ref Calendar) (Assinat
 	}
 	sort.Slice(meses, func(i, j int) bool { return comparaCalendar(meses[i], meses[j]) < 0 })
 
-	// A série é a cauda contínua de meses que fecha no mês mais recente.
+	// A série anda do mês mais antigo para o mais recente. Só uma série já
+	// confirmada (3 meses) atravessa uma alta acima de 5% (A4); queda acima de
+	// 5%, buraco ou mês desigual recomeçam a contagem (A3).
 	ultimo := meses[len(meses)-1]
 	serie := 0
 	var anterior Cents
-	var mesAnterior Calendar
-	for atual := ultimo; ; atual = atual.Prev() {
+	for atual := meses[0]; comparaCalendar(atual, ultimo) <= 0; atual = atual.Next() {
 		e := porMes[atual]
 		if e == nil || !e.uniforme {
-			break
+			serie = 0
+			continue
 		}
-		// Reajuste no próprio mês de referência não desfaz a série já confirmada
-		// (A4/armadilha 5.2): ele vira o alerta Reajuste, não um corte.
-		if serie > 0 && comparaCalendar(mesAnterior, ref) != 0 && variacaoAcimaDoLimite(e.valor, anterior) {
-			break
+		if serie > 0 && variacaoAcimaDoLimite(e.valor, anterior) &&
+			(e.valor < anterior || serie < MesesParaConfirmar) {
+			serie = 0
 		}
 		serie++
 		anterior = e.valor
-		mesAnterior = atual
 	}
 	if serie < MesesParaConfirmar {
 		return Assinatura{}, false

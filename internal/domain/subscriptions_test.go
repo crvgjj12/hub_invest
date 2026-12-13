@@ -146,6 +146,8 @@ func TestDetectorReajusteNoLimite(t *testing.T) {
 	}
 	for _, c := range casos {
 		cobrancas := []domain.Cobranca{
+			// Três meses antes do reajuste: só a série já confirmada atravessa a alta.
+			cobranca(t, "INTERNET", 10000, "2026-09-10"),
 			cobranca(t, "INTERNET", 10000, "2026-10-10"),
 			cobranca(t, "INTERNET", 10000, "2026-11-10"),
 			cobranca(t, "INTERNET", c.valorAtual, "2026-12-10"),
@@ -156,6 +158,46 @@ func TestDetectorReajusteNoLimite(t *testing.T) {
 		}
 		if itens[0].Reajuste != c.quer {
 			t.Errorf("valor %d: reajuste = %v, quer %v", c.valorAtual, itens[0].Reajuste, c.quer)
+		}
+	}
+}
+
+// TestDetectorSerieSobReajuste: a série anda do mês mais antigo para o mais
+// recente. Alta acima de 5% só atravessa série já confirmada; queda, buraco ou
+// mês desigual recomeçam a contagem. O último valor é o mês de referência.
+func TestDetectorSerieSobReajuste(t *testing.T) {
+	casos := []struct {
+		nome     string
+		valores  []int64
+		quer     int
+		reajuste bool
+	}{
+		{"alta antes de 3 meses", []int64{50, 50, 800}, 0, false},
+		{"queda antes de 3 meses", []int64{100, 100, 5}, 0, false},
+		{"queda depois de 3 meses", []int64{100, 100, 100, 5}, 0, false},
+		{"alta depois de 3 meses", []int64{50, 50, 50, 80}, 1, true},
+		{"alta depois de 3 meses mantem serie", []int64{10, 10, 10, 12, 12}, 1, false},
+		{"alta com 2 meses antes", []int64{10, 10, 12, 12}, 0, false},
+	}
+	for _, c := range casos {
+		var cobrancas []domain.Cobranca
+		for i, v := range c.valores {
+			mes := 12 - len(c.valores) + 1 + i
+			cobrancas = append(cobrancas, cobranca(t, "INTERNET", v*100,
+				time.Date(2026, time.Month(mes), 10, 0, 0, 0, 0, time.UTC).Format("2006-01-02")))
+		}
+		itens := domain.DetectarAssinaturas(cobrancas, referencia(t))
+		if len(itens) != c.quer {
+			t.Fatalf("%s: assinaturas = %+v, quer %d", c.nome, itens, c.quer)
+		}
+		if c.quer != 1 {
+			continue
+		}
+		if itens[0].Reajuste != c.reajuste {
+			t.Errorf("%s: reajuste = %v, quer %v", c.nome, itens[0].Reajuste, c.reajuste)
+		}
+		if c.nome == "alta depois de 3 meses mantem serie" && itens[0].Meses != 5 {
+			t.Errorf("%s: meses = %d, quer 5", c.nome, itens[0].Meses)
 		}
 	}
 }
