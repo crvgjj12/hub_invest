@@ -66,11 +66,8 @@ func (s *Server) ExportTaxReport(w http.ResponseWriter, r *http.Request, params 
 	notImplemented(w)
 }
 
-// HX9 (relatórios): contrato da HX9-00; comportamento nas HX9-01..06.
-func (s *Server) GetCashFlowReport(w http.ResponseWriter, r *http.Request, params GetCashFlowReportParams) {
-	notImplemented(w)
-}
-
+// HX9 (relatórios): contrato da HX9-00; fluxo de caixa em relatorios_handlers.go
+// (HX9-02), o resto nas HX9-03..06.
 func (s *Server) GetComparisonReport(w http.ResponseWriter, r *http.Request, params GetComparisonReportParams) {
 	notImplemented(w)
 }

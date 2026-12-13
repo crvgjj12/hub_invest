@@ -1,4 +1,4 @@
-package main
+﻿package main
 
 import (
 	"context"
@@ -35,14 +35,14 @@ func main() {
 	}
 }
 
-// lerFlags lê os argumentos sem depender do flag global: é o que permite
+// lerFlags lÃª os argumentos sem depender do flag global: Ã© o que permite
 // testar `-version` sem subir o servidor.
 func lerFlags(args []string) (addr string, mostrarVersao bool) {
 	fs := flag.NewFlagSet("hub_invest", flag.ContinueOnError)
-	endereco := fs.String("addr", defaultAddr(), "endereço de escuta (somente loopback)")
-	versao := fs.Bool("version", false, "imprime a versão e sai")
+	endereco := fs.String("addr", defaultAddr(), "endereÃ§o de escuta (somente loopback)")
+	versao := fs.Bool("version", false, "imprime a versÃ£o e sai")
 	if err := fs.Parse(args); err != nil {
-		// Mesmo desfecho do flag.Parse: argumento inválido termina em 2.
+		// Mesmo desfecho do flag.Parse: argumento invÃ¡lido termina em 2.
 		os.Exit(2)
 	}
 	return *endereco, *versao
@@ -55,10 +55,10 @@ func defaultAddr() string {
 	return "127.0.0.1:3333"
 }
 
-var errNotLoopback = errors.New("o servidor só pode escutar em 127.0.0.1")
+var errNotLoopback = errors.New("o servidor sÃ³ pode escutar em 127.0.0.1")
 
 func run(addr string) error {
-	// Só loopback: o app nunca escuta fora de 127.0.0.1.
+	// SÃ³ loopback: o app nunca escuta fora de 127.0.0.1.
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		return err
@@ -69,8 +69,8 @@ func run(addr string) error {
 
 	httpapi.Version = version
 
-	// Autenticação: sem as variáveis do Supabase, o verificador fica nil e
-	// toda rota /api/v1 responde 401. É proposital: falta de configuração
+	// AutenticaÃ§Ã£o: sem as variÃ¡veis do Supabase, o verificador fica nil e
+	// toda rota /api/v1 responde 401. Ã‰ proposital: falta de configuraÃ§Ã£o
 	// nunca vira porta aberta.
 	authCfg := configurarAuth()
 
@@ -81,9 +81,9 @@ func run(addr string) error {
 
 	op := httpapi.Opcoes{
 		Auth: authCfg,
-		// Exclusão de conta exige login recente (MFA feito há ≤ 5 min).
+		// ExclusÃ£o de conta exige login recente (MFA feito hÃ¡ â‰¤ 5 min).
 		ReauthWindow: 5 * time.Minute,
-		// Servindo em HTTP local, HSTS não se aplica.
+		// Servindo em HTTP local, HSTS nÃ£o se aplica.
 		HSTS: false,
 	}
 	op.Auth.RotasQueExigemReauth = []httpapi.Route{
@@ -92,8 +92,8 @@ func run(addr string) error {
 
 	mux := http.NewServeMux()
 
-	// Serviço de contas só se liga com banco configurado. Sem banco, a rota
-	// responde 501 honesto em vez de falhar em tempo de execução.
+	// ServiÃ§o de contas sÃ³ se liga com banco configurado. Sem banco, a rota
+	// responde 501 honesto em vez de falhar em tempo de execuÃ§Ã£o.
 	var servidor *httpapi.Server
 	if pool := abrirBancoSeConfigurado(); pool != nil {
 		defer pool.Close()
@@ -102,14 +102,14 @@ func run(addr string) error {
 			app.NovoCategoriasService(pool),
 			app.NovoTransacoesService(pool),
 			app.NovoRecorrenciasService(pool),
-		).WithPrivacidade(app.NovoPrivacidadeService(pool).ComRemovedorDeLogin(removedor)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool)).ComLotesImportacao(app.NovoImportacaoLotesService(pool)).ComImportacaoLegado(app.NovoImportacaoLegadoService(pool)).ComCentros(app.NovoCentrosService(pool)).ComAnexos(httpapi.NovoPostgresAnexoStore(pool)).ComParcelamentos(app.NovoParcelamentosService(pool)).ComHistorico(app.NovoHistoricoService(pool)).ComDashboard(app.NovoDashboardService(pool))
+		).WithPrivacidade(app.NovoPrivacidadeService(pool).ComRemovedorDeLogin(removedor)).ComCartoes(app.NovoCartoesService(pool)).ComFaturas(app.NovoFaturasService(pool)).ComOrcamento(app.NovoOrcamentoService(pool)).ComSazonais(app.NovoSazonaisService(pool)).ComMetas(app.NovoMetasService(pool)).ComRegrasCategoria(app.NovoRegrasCategoriaService(pool)).ComPerfisImportacao(app.NovoImportacaoService(pool)).ComLotesImportacao(app.NovoImportacaoLotesService(pool)).ComCentros(app.NovoCentrosService(pool)).ComAnexos(httpapi.NovoPostgresAnexoStore(pool)).ComParcelamentos(app.NovoParcelamentosService(pool)).ComHistorico(app.NovoHistoricoService(pool)).ComDashboard(app.NovoDashboardService(pool)).ComRelatorios(app.NovoRelatoriosServiceComRelogio(pool, time.Now))
 		servidor.ComRemocaoDeLogin(removedor != nil)
 	} else {
 		servidor = httpapi.New()
 	}
 
-	// O logger de requisição fica por fora de todas as defesas: registra a
-	// requisição que chegou, inclusive a que foi recusada por Host.
+	// O logger de requisiÃ§Ã£o fica por fora de todas as defesas: registra a
+	// requisiÃ§Ã£o que chegou, inclusive a que foi recusada por Host.
 	apiHandler := httpapi.WithRequestLog(slog.Default(), httpapi.NewHandler(servidor, op))
 	mux.Handle("/api/", apiHandler)
 
@@ -117,9 +117,9 @@ func run(addr string) error {
 	if ok {
 		mux.Handle("/", ui)
 	} else {
-		slog.Warn("front não embutido: rode 'task build' para gerar internal/webui/dist")
+		slog.Warn("front nÃ£o embutido: rode 'task build' para gerar internal/webui/dist")
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			http.Error(w, "front não compilado", http.StatusNotFound)
+			http.Error(w, "front nÃ£o compilado", http.StatusNotFound)
 		})
 	}
 
@@ -130,7 +130,7 @@ func run(addr string) error {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
-		// Limite de cabeçalhos: evita requisição com cabeçalho gigante.
+		// Limite de cabeÃ§alhos: evita requisiÃ§Ã£o com cabeÃ§alho gigante.
 		MaxHeaderBytes: 64 << 10,
 	}
 
@@ -161,11 +161,11 @@ func abrirBancoSeConfigurado() *pgxpool.Pool {
 	defer cancel()
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
-		slog.Warn("banco não abriu", "err", err)
+		slog.Warn("banco nÃ£o abriu", "err", err)
 		return nil
 	}
 	if err := pool.Ping(ctx); err != nil {
-		slog.Warn("banco não respondeu", "err", err)
+		slog.Warn("banco nÃ£o respondeu", "err", err)
 		pool.Close()
 		return nil
 	}
@@ -175,12 +175,12 @@ func abrirBancoSeConfigurado() *pgxpool.Pool {
 // configurarAuth monta o verificador a partir do ambiente.
 //
 // Exige `SUPABASE_URL`; o emissor e o JWKS derivam dela. `SUPABASE_AUDIENCE`
-// e `SUPABASE_EXIGIR_MFA` ajustam o resto (P4: aal2 ligado por padrão;
-// `SUPABASE_EXIGIR_MFA=false` só tem efeito quando `HUB_ENV=dev`).
+// e `SUPABASE_EXIGIR_MFA` ajustam o resto (P4: aal2 ligado por padrÃ£o;
+// `SUPABASE_EXIGIR_MFA=false` sÃ³ tem efeito quando `HUB_ENV=dev`).
 func configurarAuth() httpapi.AuthConfig {
 	cfg, ok := lerAuthConfig()
 	if !ok {
-		slog.Warn("SUPABASE_URL ausente: toda rota de dados responderá 401")
+		slog.Warn("SUPABASE_URL ausente: toda rota de dados responderÃ¡ 401")
 		return httpapi.AuthConfig{Limiter: httpapi.NovoLimiteTentativas(10, time.Minute)}
 	}
 
@@ -216,9 +216,9 @@ func lerAuthConfig() (auth.Config, bool) {
 	}, true
 }
 
-// configurarRemovedorDeLogin liga a remoção de auth.users (D39-A) só quando a
+// configurarRemovedorDeLogin liga a remoÃ§Ã£o de auth.users (D39-A) sÃ³ quando a
 // chave service_role existe no ambiente do servidor. Com a chave e sem URL
-// https, o servidor NÃO sobe: a mensagem nunca inclui o valor da chave.
+// https, o servidor NÃƒO sobe: a mensagem nunca inclui o valor da chave.
 func configurarRemovedorDeLogin() (auth.RemovedorDeLogin, error) {
 	chave := os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
 	if strings.TrimSpace(chave) == "" {

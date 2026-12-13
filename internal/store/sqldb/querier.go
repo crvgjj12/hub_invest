@@ -328,6 +328,24 @@ type Querier interface {
 	PayBill(ctx context.Context, arg PayBillParams) (int64, error)
 	// Apaga os anexos (inacessiveis) de lancamento excluido do usuario.
 	PurgarAnexosDeExcluidos(ctx context.Context) (int64, error)
+	// R3: fatura por cartão consolidado (titular + adicionais) e competência do
+	// vencimento. Entra compra `posted` e `planned`, estorno abate, e só desconta
+	// pagamento já `posted`. O piso em zero é do serviço.
+	RelatorioFaturas(ctx context.Context) ([]RelatorioFaturasRow, error)
+	// R2: contas (sem cartão) ainda `planned`, por competência e tipo. Transferência
+	// não é receita nem despesa (R5) e fica de fora.
+	RelatorioPrevistosConta(ctx context.Context) ([]RelatorioPrevistosContaRow, error)
+	// R4: recorrências ativas com a última competência gerada e o total de
+	// ocorrências (as excluídas contam para o teto, igual a ResumoOcorrencias).
+	RelatorioRecorrencias(ctx context.Context) ([]RelatorioRecorrenciasRow, error)
+	// Relatórios (HX9): leituras agregadas para a projeção de caixa.
+	//
+	// Quatro consultas fixas, nenhuma por conta, cartão ou recorrência. O filtro
+	// por usuário é do RLS: nenhuma consulta abaixo recebe `user_id`.
+	// A conta é feita no domínio (domain.ProjetarCaixa), não aqui.
+	// R1: saldo `posted` somado das contas ativas. Mesma regra de
+	// DashboardSaldoPorConta, somada numa linha só.
+	RelatorioSaldoContas(ctx context.Context) (int64, error)
 	// R5: renda = receitas (`income`) da competencia, realizadas ou previstas.
 	RendaDoMes(ctx context.Context, competencia string) (int64, error)
 	// Conta TODAS as ocorrências, inclusive as excluídas: a competência excluída
