@@ -74,9 +74,9 @@ func uso() {
 
   hubctl preparar --fase antes|depois --dsn-env HUB_MIGRATOR_DSN --ca-file NOME
                  banco novo: rodar "antes" e "depois" do primeiro migrate
-  hubctl migrate --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   aplica migrations
-  hubctl status  --dsn-env HUB_MIGRATOR_DSN --ca-file NOME   lista pendentes
-  hubctl check   --dsn-env HUB_APP_DSN --ca-file NOME        confere conexão
+  hubctl migrate --dsn-env HUB_MIGRATOR_DSN --ca-file NOME [--aceitar-pooler]   aplica migrations
+  hubctl status  --dsn-env HUB_MIGRATOR_DSN --ca-file NOME [--aceitar-pooler]   lista pendentes
+  hubctl check   --dsn-env HUB_APP_DSN --ca-file NOME [--aceitar-pooler]        confere conexão
   hubctl config                                              grava a DSN do app
   hubctl version                                             imprime a versão
 
@@ -154,6 +154,7 @@ func cmdMigrate(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
 	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
+	aceitarPooler := fs.Bool("aceitar-pooler", false, "aceita pooler do Supabase (.pooler.supabase.com) com TLS verificado no cliente")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -170,11 +171,14 @@ func cmdMigrate(ctx context.Context, args []string) error {
 		return err
 	}
 
-	cfg := store.Config{ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2}
+	cfg := store.Config{ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2, AceitarPooler: *aceitarPooler}
 
 	pendentes, err := store.MigrateStatus(ctx, cfg)
 	if err != nil {
 		return err
+	}
+	if *aceitarPooler {
+		fmt.Println("TLS verificado ate o pooler; o trecho pooler-banco nao e verificado")
 	}
 	if len(pendentes) == 0 {
 		fmt.Println("nenhuma migration pendente")
@@ -201,6 +205,7 @@ func cmdStatus(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
 	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
 	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
+	aceitarPooler := fs.Bool("aceitar-pooler", false, "aceita pooler do Supabase (.pooler.supabase.com) com TLS verificado no cliente")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -218,10 +223,13 @@ func cmdStatus(ctx context.Context, args []string) error {
 	}
 
 	pendentes, err := store.MigrateStatus(ctx, store.Config{
-		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2,
+		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 2, AceitarPooler: *aceitarPooler,
 	})
 	if err != nil {
 		return err
+	}
+	if *aceitarPooler {
+		fmt.Println("TLS verificado ate o pooler; o trecho pooler-banco nao e verificado")
 	}
 	if len(pendentes) == 0 {
 		fmt.Println("tudo aplicado")
@@ -239,6 +247,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	env := fs.String("dsn-env", "", "variável de ambiente com a connection string")
 	ca := fs.String("ca-file", "", "arquivo PEM com a CA do servidor")
+	aceitarPooler := fs.Bool("aceitar-pooler", false, "aceita pooler do Supabase (.pooler.supabase.com) com TLS verificado no cliente")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -256,12 +265,15 @@ func cmdCheck(ctx context.Context, args []string) error {
 	}
 
 	pool, err := store.NewPool(ctx, store.Config{
-		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 1,
+		ConnectionString: dsn, RootCertPEM: caPEM, MaxConns: 1, AceitarPooler: *aceitarPooler,
 	})
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+	if *aceitarPooler {
+		fmt.Println("TLS verificado ate o pooler; o trecho pooler-banco nao e verificado")
+	}
 
 	var tabelas int
 	if err := pool.QueryRow(ctx,

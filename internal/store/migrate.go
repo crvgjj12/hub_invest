@@ -2,17 +2,23 @@ package store
 
 import (
 	"context"
+	"crypto/tls"
 	"database/sql"
 	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
 	"path/filepath"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // driver "pgx" para database/sql
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 )
+
+// dialPoolerFunc permite redirecionar a conexão em testes locais sem DNS real.
+var dialPoolerFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 //go:embed migrations/*.sql
 var migrationsFS embed.FS
@@ -99,6 +105,10 @@ func openSQLComTLS(ctx context.Context, cfg Config) (*sql.DB, func(), error) {
 		return nil, nil, err
 	}
 
+	if cfg.AceitarPooler {
+		return openSQLPoolerComTLS(ctx, poolCfg)
+	}
+
 	dir, err := os.MkdirTemp("", "hub_invest_ca_")
 	if err != nil {
 		return nil, nil, sanitize(err)
@@ -142,6 +152,52 @@ func openSQLComTLS(ctx context.Context, cfg Config) (*sql.DB, func(), error) {
 	}
 
 	return db, limpar, nil
+}
+
+// openSQLPoolerComTLS abre conexão via pooler de sessão (5432) verificando o
+// certificado TLS e o hostname diretamente no cliente (*tls.Conn).
+func openSQLPoolerComTLS(ctx context.Context, poolCfg *pgxpool.Config) (*sql.DB, func(), error) {
+	if poolCfg.ConnConfig.Port != 5432 {
+		return nil, nil, errors.New("migration via pooler exige porta de sessao (5432); porta de transacao (6543) recusada")
+	}
+
+	connCfg := poolCfg.ConnConfig.Copy()
+	if dialPoolerFunc != nil {
+		connCfg.DialFunc = dialPoolerFunc
+	}
+
+	db := stdlib.OpenDB(*connCfg)
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		_ = db.Close()
+		return nil, nil, sanitize(err)
+	}
+
+	err = conn.Raw(func(driverConn any) error {
+		sc, ok := driverConn.(*stdlib.Conn)
+		if !ok {
+			return ErrTLSRequired
+		}
+		tlsConn, ok := sc.Conn().PgConn().Conn().(*tls.Conn)
+		if !ok {
+			return ErrTLSRequired
+		}
+		cs := tlsConn.ConnectionState()
+		if !cs.HandshakeComplete || len(cs.VerifiedChains) == 0 {
+			return ErrTLSRequired
+		}
+		if err := tlsConn.VerifyHostname(connCfg.Host); err != nil {
+			return ErrTLSRequired
+		}
+		return nil
+	})
+	_ = conn.Close()
+	if err != nil {
+		_ = db.Close()
+		return nil, nil, sanitize(err)
+	}
+
+	return db, func() {}, nil
 }
 
 // forcarParametro troca ou acrescenta um parâmetro na query da DSN.

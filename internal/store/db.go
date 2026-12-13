@@ -36,6 +36,9 @@ type Config struct {
 	RootCertPEM []byte
 	// MaxConns limita o pool. Zero usa o padrão do pgxpool.
 	MaxConns int32
+	// AceitarPooler permite conectar a hosts *.pooler.supabase.com verificando
+	// o TLS no cliente (sem exigir pg_stat_ssl=true no servidor).
+	AceitarPooler bool
 }
 
 // sanitize remove usuário, senha e host de qualquer mensagem de erro.
@@ -200,6 +203,9 @@ func parseConfig(cfg Config) (*pgxpool.Config, error) {
 	}
 
 	serverName := poolCfg.ConnConfig.TLSConfig.ServerName
+	if cfg.AceitarPooler && serverName == "" {
+		return nil, ErrTLSRequired
+	}
 	if serverName == "" {
 		serverName = poolCfg.ConnConfig.Host
 	}
@@ -212,11 +218,43 @@ func parseConfig(cfg Config) (*pgxpool.Config, error) {
 	// Sem isto o pgx aceita certificado inválido em silêncio.
 	poolCfg.ConnConfig.TLSConfig.InsecureSkipVerify = false
 
+	if cfg.AceitarPooler {
+		if !strings.EqualFold(extrairSSLModeStore(cfg.ConnectionString), "verify-full") {
+			return nil, ErrTLSRequired
+		}
+		if err := validarHostPooler(poolCfg.ConnConfig.Host); err != nil {
+			return nil, err
+		}
+	}
+
 	if cfg.MaxConns > 0 {
 		poolCfg.MaxConns = cfg.MaxConns
 	}
 	poolCfg.ConnConfig.ConnectTimeout = 10 * time.Second
 	return poolCfg, nil
+}
+
+func validarHostPooler(host string) error {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if !strings.HasSuffix(h, ".pooler.supabase.com") || len(h) <= len(".pooler.supabase.com") {
+		return errors.New("aceitar-pooler exige host terminado em .pooler.supabase.com")
+	}
+	return nil
+}
+
+func extrairSSLModeStore(dsn string) string {
+	trimmed := strings.TrimSpace(dsn)
+	if strings.Contains(trimmed, "://") {
+		if u, err := url.Parse(trimmed); err == nil {
+			return strings.TrimSpace(u.Query().Get("sslmode"))
+		}
+	}
+	for _, campo := range strings.Fields(trimmed) {
+		if k, v, ok := strings.Cut(campo, "="); ok && strings.EqualFold(k, "sslmode") {
+			return strings.Trim(v, "'\"")
+		}
+	}
+	return ""
 }
 
 // NewPool abre o pool e confirma que a conexão funciona.
