@@ -118,6 +118,25 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 		correcoes = append(correcoes, correcaoCategoriaExportParaContrato(c))
 	}
 
+	lotes := make([]ExportImportBatch, 0, len(dados.LotesImportacao))
+	for _, x := range dados.LotesImportacao {
+		lotes = append(lotes, loteImportacaoExportParaContrato(x))
+	}
+	perfis := make([]ExportImportProfile, 0, len(dados.PerfisImportacao))
+	for _, x := range dados.PerfisImportacao {
+		perfis = append(perfis, perfilImportacaoExportParaContrato(x))
+	}
+	itens := make([]ExportImportedItem, 0, len(dados.ItensImportados))
+	for _, x := range dados.ItensImportados {
+		itens = append(itens, itemImportadoExportParaContrato(x))
+	}
+	anexos := make([]ExportAttachment, 0, len(dados.Anexos))
+	for _, x := range dados.Anexos {
+		anexos = append(anexos, anexoExportParaContrato(x))
+	}
+	// Dado pessoal: nenhum cache guarda, e o navegador salva como arquivo.
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Disposition", `attachment; filename="hub_invest-export.json"`)
 	writeJSON(w, http.StatusOK, UserDataExport{
 		Version:             dados.Versao,
 		ExportedAt:          dados.ExportadoEm,
@@ -140,6 +159,10 @@ func (s *Server) ExportUserData(w http.ResponseWriter, r *http.Request, params E
 		CostCenters:         &centros,
 		CategoryRules:       &regras,
 		CategoryCorrections: &correcoes,
+		ImportBatches:       &lotes,
+		ImportProfiles:      &perfis,
+		ImportedItems:       &itens,
+		Attachments:         &anexos,
 	})
 }
 

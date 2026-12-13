@@ -34,7 +34,7 @@ func (p *privacidadeFalsa) ExportarDados(ctx context.Context, userID string) (*a
 		return d, nil
 	}
 	return &app.ExportacaoDados{
-		Versao:       "1",
+		Versao:       "2",
 		ExportadoEm:  time.Now().UTC(),
 		Contas:       []app.Conta{},
 		Categorias:   []app.Categoria{},
@@ -119,7 +119,7 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	svc := &privacidadeFalsa{
 		dadosPorUsuario: map[string]*app.ExportacaoDados{
 			subA: {
-				Versao:      "1",
+				Versao:      "2",
 				ExportadoEm: agora,
 				Contas: []app.Conta{
 					{ID: contaID, Nome: "Corrente", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora, ExcluidaEm: &agora},
@@ -169,7 +169,7 @@ func TestExportUserData_Sucesso(t *testing.T) {
 				},
 			},
 			subB: {
-				Versao:      "1",
+				Versao:      "2",
 				ExportadoEm: agora,
 				Contas:      []app.Conta{{ID: uuid.New(), Nome: "Conta B", Tipo: "checking", CriadaEm: agora, AtualizadaEm: agora}},
 			},
@@ -191,7 +191,7 @@ func TestExportUserData_Sucesso(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("json inválido: %v", err)
 	}
-	if out.Version != "1" {
+	if out.Version != "2" {
 		t.Errorf("version = %q, quer 1", out.Version)
 	}
 	if len(out.Accounts) != 1 || out.Accounts[0].Name != "Corrente" {

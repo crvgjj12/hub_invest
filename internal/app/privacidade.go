@@ -129,6 +129,10 @@ type ExportacaoDados struct {
 	// do padrão, como o contrato pede.
 	EncargosTransacoes   []EncargosTransacao
 	EncargosRecorrencias []EncargosRecorrencia
+	LotesImportacao      []LoteImportacaoExport
+	PerfisImportacao     []PerfilImportacaoExport
+	ItensImportados      []ItemImportadoExport
+	Anexos               []AnexoExport
 }
 
 // PrivacidadeService implementa exportação e exclusão LGPD.
@@ -152,7 +156,7 @@ func (s *PrivacidadeService) ComRemovedorDeLogin(r auth.RemovedorDeLogin) *Priva
 // ExportarDados devolve todos os registros do usuário autenticado (filtrado por RLS).
 func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (*ExportacaoDados, error) {
 	out := &ExportacaoDados{
-		Versao:               "1",
+		Versao:               "2",
 		ExportadoEm:          time.Now().UTC(),
 		Contas:               make([]Conta, 0),
 		Categorias:           make([]Categoria, 0),
@@ -173,6 +177,10 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 		CorrecoesCategoria:   make([]CorrecaoCategoriaExport, 0),
 		EncargosTransacoes:   make([]EncargosTransacao, 0),
 		EncargosRecorrencias: make([]EncargosRecorrencia, 0),
+		LotesImportacao:      make([]LoteImportacaoExport, 0),
+		PerfisImportacao:     make([]PerfilImportacaoExport, 0),
+		ItensImportados:      make([]ItemImportadoExport, 0),
+		Anexos:               make([]AnexoExport, 0),
 	}
 
 	err := store.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -232,6 +240,18 @@ func (s *PrivacidadeService) ExportarDados(ctx context.Context, userID string) (
 			return err
 		}
 		if out.CorrecoesCategoria, err = listarCorrecoesCategoriaExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.LotesImportacao, err = listarLotesImportacaoExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.PerfisImportacao, err = listarPerfisImportacaoExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.ItensImportados, err = listarItensImportadosExport(ctx, tx); err != nil {
+			return err
+		}
+		if out.Anexos, err = listarAnexosExport(ctx, tx); err != nil {
 			return err
 		}
 		return nil
