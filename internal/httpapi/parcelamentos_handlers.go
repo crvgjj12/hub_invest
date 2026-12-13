@@ -33,7 +33,7 @@ func (s *Server) PreviewInstallments(w http.ResponseWriter, r *http.Request) {
 
 	var corpo InstallmentPreviewRequest
 	if err := DecodificarCorpo(r, &corpo, limiteCorpoParcelamento); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo da requisição inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	inicio := 1
@@ -79,7 +79,7 @@ func (s *Server) CreateInstallments(w http.ResponseWriter, r *http.Request) {
 
 	var corpo InstallmentCreate
 	if err := DecodificarCorpo(r, &corpo, limiteCorpoParcelamento); err != nil {
-		WriteError(w, http.StatusBadRequest, "corpo_invalido", "corpo da requisição inválido")
+		responderCorpoInvalido(w, r, err)
 		return
 	}
 	inicio := 1

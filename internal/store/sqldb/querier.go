@@ -334,11 +334,11 @@ type Querier interface {
 	SoftDeleteRecurrence(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteSeasonalExpense(ctx context.Context, id uuid.UUID) (int64, error)
 	SoftDeleteTransaction(ctx context.Context, id uuid.UUID) (int64, error)
+	// Desfazer o lote apaga so as transacoes que o proprio lote criou.
+	SoftDeleteTransactionsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
 	// Cancela só o que ainda está previsto. Parcela já paga (`posted`) é histórico
 	// e fica: apagá-la mudaria o saldo e a fatura.
 	SoftDeleteUnpaidInstallmentTransactions(ctx context.Context, installmentPlanID pgtype.UUID) (int64, error)
-	// Desfazer o lote apaga so as transacoes que o proprio lote criou.
-	SoftDeleteTransactionsOfBatch(ctx context.Context, batchID pgtype.UUID) (int64, error)
 	// Cota de 50 MB por usuario: o limite e checado no servico, a soma vem daqui.
 	// Conta tudo que esta gravado; o upload purga antes os de lancamento excluido.
 	SomaBytesDoUsuario(ctx context.Context) (int64, error)
